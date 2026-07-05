@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test Image Centering</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            padding: 20px;
+            background: #f0f0f0;
+        }
+        
+        .test-container {
+            background: white;
+            padding: 40px;
+            margin: 20px auto;
+            max-width: 800px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        
+        #songContent {
+            background-color: #1a1b26;
+            color: white;
+            padding: 60px 40px;
+            text-align: center;
+            white-space: pre-wrap;
+        }
+        
+        .song-title {
+            font-size: 32px;
+            font-weight: bold;
+            margin-bottom: 40px;
+        }
+        
+        .song-lyrics {
+            font-size: 18px;
+            line-height: 1.6;
+        }
+        
+        button {
+            background: #4CAF50;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            font-size: 16px;
+            cursor: pointer;
+            border-radius: 4px;
+            margin: 10px 5px;
+        }
+        
+        button:hover {
+            background: #45a049;
+        }
+        
+        #result {
+            margin-top: 20px;
+            padding: 20px;
+            background: #e8f5e9;
+            border-radius: 4px;
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="test-container">
+        <h1>Image Centering Test</h1>
+        <p>This test uses hardcoded sample text to debug the centering issue.</p>
+        
+        <div id="songContent">
+            <div class="song-title">Test Song Title</div>
+            <div class="song-lyrics">Line one of the song
+Line two of the song
+Line three is longer text
+Short line
+Another line here
+Final line of test</div>
+            <div style="margin-top: 40px; font-size: 12px; opacity: 0.5;">GOD BLESS YOU</div>
+        </div>
+        
+        <div style="text-align: center; margin-top: 20px;">
+            <button onclick="testOriginal()">Test Original Method</button>
+            <button onclick="testWithTrim()">Test With Trim</button>
+            <button onclick="testSimple()">Test Simple Center</button>
+        </div>
+        
+        <div id="result"></div>
+    </div>
+
+    <script>
+        async function testOriginal() {
+            const element = document.getElementById('songContent');
+            const clone = element.cloneNode(true);
+            
+            // Apply the same styles as downloadUtils.js
+            clone.style.cssText = `
+                display: block !important;
+                background-color: #ffffff !important;
+                color: #000000 !important;
+                padding: 60px 40px !important;
+                width: 800px !important;
+                height: auto !important;
+                min-height: 0 !important;
+                box-sizing: border-box !important;
+                text-align: center !important;
+                font-family: serif !important;
+                position: absolute !important;
+                left: -9999px !important;
+                top: 0 !important;
+                margin: 0 auto !important;
+            `;
+            
+            const allChildren = clone.querySelectorAll('*');
+            allChildren.forEach(child => {
+                child.style.setProperty('color', '#000000', 'important');
+                child.style.setProperty('text-align', 'center', 'important');
+                child.style.setProperty('white-space', 'pre-line', 'important');
+                child.style.setProperty('padding', '0', 'important');
+                child.style.setProperty('margin-left', '0', 'important');
+                child.style.setProperty('margin-right', '0', 'important');
+            });
+            
+            document.body.appendChild(clone);
+            
+            const canvas = await html2canvas(clone, {
+                scale: 3,
+                backgroundColor: '#ffffff',
+                width: 800
+            });
+            
+            document.body.removeChild(clone);
+            downloadCanvas(canvas, 'test-original.png');
+        }
+        
+        async function testWithTrim() {
+            const element = document.getElementById('songContent');
+            const clone = element.cloneNode(true);
+            
+            clone.style.cssText = `
+                display: block !important;
+                background-color: #ffffff !important;
+                color: #000000 !important;
+                padding: 60px 40px !important;
+                width: 800px !important;
+                text-align: center !important;
+                font-family: serif !important;
+                position: absolute !important;
+                left: -9999px !important;
+            `;
+            
+            const allChildren = clone.querySelectorAll('*');
+            allChildren.forEach(child => {
+                // Trim text content
+                if (child.childNodes.length > 0) {
+                    child.childNodes.forEach(node => {
+                        if (node.nodeType === Node.TEXT_NODE && node.textContent) {
+                            const trimmedText = node.textContent
+                                .split('\n')
+                                .map(line => line.trim())
+                                .join('\n');
+                            node.textContent = trimmedText;
+                        }
+                    });
+                }
+                
+                child.style.setProperty('color', '#000000', 'important');
+                child.style.setProperty('text-align', 'center', 'important');
+                child.style.setProperty('white-space', 'pre-line', 'important');
+                child.style.setProperty('padding', '0', 'important');
+            });
+            
+            document.body.appendChild(clone);
+            
+            const canvas = await html2canvas(clone, {
+                scale: 3,
+                backgroundColor: '#ffffff',
+                width: 800
+            });
+            
+            document.body.removeChild(clone);
+            downloadCanvas(canvas, 'test-with-trim.png');
+        }
+        
+        async function testSimple() {
+            const element = document.getElementById('songContent');
+            const clone = element.cloneNode(true);
+            
+            // Very simple approach - just center everything
+            clone.style.cssText = `
+                background-color: #ffffff !important;
+                color: #000000 !important;
+                padding: 60px 40px !important;
+                width: 800px !important;
+                text-align: center !important;
+                position: absolute !important;
+                left: -9999px !important;
+            `;
+            
+            // Replace all text content to be simple
+            clone.innerHTML = `
+                <div style="font-size: 32px; font-weight: bold; margin-bottom: 40px; text-align: center;">Test Song Title</div>
+                <div style="font-size: 18px; line-height: 1.6; text-align: center;">
+                    <div>Line one of the song</div>
+                    <div>Line two of the song</div>
+                    <div>Line three is longer text</div>
+                    <div>Short line</div>
+                    <div>Another line here</div>
+                    <div>Final line of test</div>
+                </div>
+                <div style="margin-top: 40px; font-size: 12px; opacity: 0.5; text-align: center;">GOD BLESS YOU</div>
+            `;
+            
+            document.body.appendChild(clone);
+            
+            const canvas = await html2canvas(clone, {
+                scale: 3,
+                backgroundColor: '#ffffff',
+                width: 800
+            });
+            
+            document.body.removeChild(clone);
+            downloadCanvas(canvas, 'test-simple.png');
+        }
+        
+        function downloadCanvas(canvas, filename) {
+            canvas.toBlob((blob) => {
+                const url = URL.createObjectURL(blob);
+                const link = document.createElement('a');
+                link.href = url;
+                link.download = filename;
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                URL.revokeObjectURL(url);
+                
+                const result = document.getElementById('result');
+                result.style.display = 'block';
+                result.innerHTML = `✅ Downloaded: ${filename}`;
+                setTimeout(() => {
+                    result.style.display = 'none';
+                }, 3000);
+            }, 'image/png');
+        }
+    </script>
+</body>
+</html>

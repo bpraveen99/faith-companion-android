@@ -1,0 +1,24 @@
+[36mvite v5.4.21 [32mbuilding for production...[36m[39m
+transforming...
+[32m✓[39m 1725 modules transformed.
+[31mx[39m Build failed in 11.31s
+[31merror during build:
+[31msrc/pages/AddSong.jsx (3:19): "getLocalSongs" is not exported by "src/utils/songStorage.js", imported by "src/pages/AddSong.jsx".[31m
+file: [36mC:/Users/DELL/.gemini/antigravity/scratch/church-songs-app/src/pages/AddSong.jsx:3:19[31m
+[33m
+1: import React, { useState } from 'react';
+2: import { ArrowLeft, Save, Trash2, Check, RefreshCw } from 'lucide-react';
+3: import { saveSong, getLocalSongs, deleteLocalSong, saveBulkSongs } from '../utils/songStorage';
+                      ^
+4: import { CATEGORIES } from '../data/categories';
+[31m
+    at getRollupError (file:///C:/Users/DELL/.gemini/antigravity/scratch/church-songs-app/node_modules/rollup/dist/es/shared/parseAst.js:400:41)
+    at error (file:///C:/Users/DELL/.gemini/antigravity/scratch/church-songs-app/node_modules/rollup/dist/es/shared/parseAst.js:396:42)
+    at Module.error (file:///C:/Users/DELL/.gemini/antigravity/scratch/church-songs-app/node_modules/rollup/dist/es/shared/node-entry.js:17036:16)
+    at Module.traceVariable (file:///C:/Users/DELL/.gemini/antigravity/scratch/church-songs-app/node_modules/rollup/dist/es/shared/node-entry.js:17448:29)
+    at ModuleScope.findVariable (file:///C:/Users/DELL/.gemini/antigravity/scratch/church-songs-app/node_modules/rollup/dist/es/shared/node-entry.js:15066:39)
+    at ReturnValueScope.findVariable (file:///C:/Users/DELL/.gemini/antigravity/scratch/church-songs-app/node_modules/rollup/dist/es/shared/node-entry.js:5673:38)
+    at FunctionBodyScope.findVariable (file:///C:/Users/DELL/.gemini/antigravity/scratch/church-songs-app/node_modules/rollup/dist/es/shared/node-entry.js:5673:38)
+    at Identifier.bind (file:///C:/Users/DELL/.gemini/antigravity/scratch/church-songs-app/node_modules/rollup/dist/es/shared/node-entry.js:5447:40)
+    at CallExpression.bind (file:///C:/Users/DELL/.gemini/antigravity/scratch/church-songs-app/node_modules/rollup/dist/es/shared/node-entry.js:2829:23)
+    at CallExpression.bind (file:///C:/Users/DELL/.gemini/antigravity/scratch/church-songs-app/node_modules/rollup/dist/es/shared/node-entry.js:12179:15)[39m

@@ -1,0 +1,6 @@
+[0:v]trim=start=0:end=9,setpts=PTS-STARTPTS,drawtext=fontfile=/Windows/Fonts/arialbd.ttf:text='Your Ultimate Faith Companion':fontcolor=white:fontsize=90:box=1:boxcolor=black@0.6:boxborderw=20:x=(w-text_w)/2:y=(h-text_h)/2[v0];
+[1:v]trim=start=30:end=39,setpts=PTS-STARTPTS,drawtext=fontfile=/Windows/Fonts/arialbd.ttf:text='Thousands of Songs & Lyrics':fontcolor=white:fontsize=80:box=1:boxcolor=black@0.6:boxborderw=20:x=(w-text_w)/2:y=(h-text_h)/2[v1];
+[2:v]trim=start=70:end=79,setpts=PTS-STARTPTS,drawtext=fontfile=/Windows/Fonts/arialbd.ttf:text='Daily Bread & Devotionals':fontcolor=white:fontsize=90:box=1:boxcolor=black@0.6:boxborderw=20:x=(w-text_w)/2:y=(h-text_h)/2[v2];
+[3:v]trim=start=120:end=129,setpts=PTS-STARTPTS,drawtext=fontfile=/Windows/Fonts/arialbd.ttf:text='Build Your Daily Streak':fontcolor=white:fontsize=90:box=1:boxcolor=black@0.6:boxborderw=20:x=(w-text_w)/2:y=(h-text_h)/2[v3];
+[4:v]trim=start=210:end=219,setpts=PTS-STARTPTS,drawtext=fontfile=/Windows/Fonts/arialbd.ttf:text='Download Now!':fontcolor=white:fontsize=120:box=1:boxcolor=black@0.6:boxborderw=20:x=(w-text_w)/2:y=(h-text_h)/2[v4];
+[v0][v1][v2][v3][v4]concat=n=5:v=1:a=0[v]

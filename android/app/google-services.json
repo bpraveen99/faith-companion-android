@@ -1,0 +1,48 @@
+{
+  "project_info": {
+    "project_number": "582969678862",
+    "project_id": "faith-companion-2a624",
+    "storage_bucket": "faith-companion-2a624.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:582969678862:android:2b22c8b7df89af9423305f",
+        "android_client_info": {
+          "package_name": "com.churchsongs.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAta4QacArarZAoSECN6bVxxNr4gVBbzN8"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:582969678862:android:1492c40b2048108723305f",
+        "android_client_info": {
+          "package_name": "com.faithcompanion.lyrics"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAta4QacArarZAoSECN6bVxxNr4gVBbzN8"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

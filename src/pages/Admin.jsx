@@ -1,0 +1,778 @@
+import React, { useState, useEffect } from 'react';
+import { loginUser, logoutUser, getCurrentUser, publishMultipleStreams, getStreamsSermon } from '../services/firebase';
+import { collection, addDoc, serverTimestamp, query, orderBy, limit, getDocs, doc, updateDoc, getDoc, setDoc } from 'firebase/firestore';
+import { db } from '../config/firebase';
+import { PlayCircle, LogOut, Check, PauseCircle, SkipForward, Music, Layers, Trash2, Plus, Volume2, Save, X, Eye, Edit2, Upload, BookOpen, Sun, Download, Search, Lock, AlignCenter, Italic, ArrowLeft, Bookmark } from 'lucide-react';
+import streamsEnBase from '../data/importedStreamsEn.json';
+import streamsTeBase from '../data/importedStreamsTe.json';
+import hymnsData from '../data/books/hymns.json';
+import chorusesData from '../data/books/choruses.json';
+
+import { getAllSongs } from '../utils/songStorage';
+
+const Admin = ({ onBack }) => {
+    const [user, setUser] = useState(null);
+    const [email, setEmail] = useState('');
+    const [password, setPassword] = useState('');
+    const [activeTab, setActiveTab] = useState('song'); // 'song', 'sermon', 'streams', 'manage', 'editor', 'telugu', 'verify'
+    const [message, setMessage] = useState('');
+    const [isUploading, setIsUploading] = useState(false);
+
+    // Song Form State
+    const [songTitle, setSongTitle] = useState('');
+    const [songNumber, setSongNumber] = useState('');
+    const [songCategory, setSongCategory] = useState('');
+    const [songLyrics, setSongLyrics] = useState('');
+    const [englishLyrics, setEnglishLyrics] = useState('');
+    const [teluguLyrics, setTeluguLyrics] = useState('');
+
+    // Streams in the Desert State (Publish Mode)
+    const [streamsDate, setStreamsDate] = useState(new Date().toISOString().split('T')[0]);
+    const [streamsLang, setStreamsLang] = useState('en');
+    const [streamsTitle, setStreamsTitle] = useState('');
+    const [streamsContent, setStreamsContent] = useState('');
+
+    // Streams Editor State (Manual Fix Mode)
+    const [editorDate, setEditorDate] = useState(new Date().toISOString().split('T')[0]); // YYYY-MM-DD
+    const [editorLang, setEditorLang] = useState('en');
+    const [editorTitle, setEditorTitle] = useState('');
+    const [editorContent, setEditorContent] = useState('');
+    const [streamsDataEn, setStreamsDataEn] = useState(null);
+    const [streamsDataTe, setStreamsDataTe] = useState(null);
+    const [pendingEdits, setPendingEdits] = useState({});
+
+    useEffect(() => {
+        const stored = localStorage.getItem('church_admin_streams_pending');
+        if (stored) {
+            try {
+                setPendingEdits(JSON.parse(stored));
+            } catch (e) {}
+        }
+    }, []);
+
+    // Tagger State
+    const [taggerBook, setTaggerBook] = useState('hymns');
+    const [taggerSongs, setTaggerSongs] = useState([]);
+    const [taggerSelectedSong, setTaggerSelectedSong] = useState(null);
+    const [taggerSearchQuery, setTaggerSearchQuery] = useState('');
+
+    // Verify All State
+    const [verifyLang, setVerifyLang] = useState('en');
+
+
+
+    useEffect(() => {
+        const currentUser = getCurrentUser();
+        if (currentUser) setUser(currentUser);
+    }, []);
+
+    useEffect(() => {
+        if (activeTab === 'tagger') {
+            setTaggerSongs(taggerBook === 'hymns' ? hymnsData : chorusesData);
+            setTaggerSelectedSong(null);
+        }
+    }, [activeTab, taggerBook]);
+
+    // Load Local JSONs for Editor and Verify
+    useEffect(() => {
+        if ((activeTab === 'editor' || activeTab === 'verify') && !streamsDataEn) {
+            setStreamsDataEn(streamsEnBase);
+            setStreamsDataTe(streamsTeBase);
+        }
+    }, [activeTab]);
+
+    // Update Editor Inputs when Date/Lang changes
+    useEffect(() => {
+        if (activeTab === 'editor' && streamsDataEn && streamsDataTe) {
+            const dateParts = editorDate.split('-'); // YYYY-MM-DD -> [0]YYYY, [1]MM, [2]DD
+            const key = `${dateParts[1]}-${dateParts[2]}`; // MM-DD
+
+            const data = editorLang === 'en' ? streamsDataEn : streamsDataTe;
+            const entry = data[key];
+
+            if (entry) {
+                setEditorTitle(entry.title || '');
+                setEditorContent(entry.content || '');
+            } else {
+                setEditorTitle('');
+                setEditorContent('');
+            }
+        }
+    }, [editorDate, editorLang, streamsDataEn, streamsDataTe, activeTab]);
+
+    // Check for existing Streams Sermon when Date/Lang changes (Publish Mode)
+    useEffect(() => {
+        const checkExistingStreams = async () => {
+            if (activeTab === 'streams' && streamsDate && streamsLang) {
+                setMessage('Checking for existing devotional...');
+
+                // 1. Try to load from Firestore (Override)
+                const { getStreamsSermonFromFirestore, getStreamsSermon } = await import('../services/firebase');
+                const remote = await getStreamsSermonFromFirestore(streamsDate, streamsLang);
+
+                if (remote) {
+                    setStreamsTitle(remote.title || '');
+                    setStreamsContent(remote.content || '');
+                    setMessage(`Loaded EXISTING OVERRIDE for ${streamsLang === 'en' ? 'English' : 'Telugu'} devotional from Cloud.`);
+                } else {
+                    // 2. Fallback to Local JSON (Base)
+                    const local = await getStreamsSermon(streamsDate, streamsLang);
+
+                    if (local) {
+                        setStreamsTitle(local.title || '');
+                        setStreamsContent(local.content || '');
+                        setMessage(`Loaded LOCAL BASE for ${streamsLang === 'en' ? 'English' : 'Telugu'} devotional. Editing this will create an override.`);
+                    } else {
+                        setStreamsTitle('');
+                        setStreamsContent('');
+                        setMessage('No content found locally or in cloud.');
+                    }
+                }
+            }
+        };
+        checkExistingStreams();
+    }, [streamsDate, streamsLang, activeTab]);
+
+    // ... (keep fetchRecentSongs, handleCategoryChange, handleLogin, handleLogout, handleDeleteSong, handleAddSong)
+
+    const handleCategoryChange = (e) => {
+        const newCategory = e.target.value;
+        setSongCategory(newCategory);
+        const allSongs = getAllSongs();
+        const categorySongs = allSongs.filter(s =>
+            s.category &&
+            s.category.toLowerCase() === newCategory.toLowerCase() &&
+            !isNaN(parseInt(s.number))
+        );
+        if (categorySongs.length > 0) {
+            const maxNum = Math.max(...categorySongs.map(s => parseInt(s.number)));
+            setSongNumber((maxNum + 1).toString());
+        } else {
+            setSongNumber('1');
+        }
+    };
+
+
+
+    const handleLogin = async (e) => {
+        e.preventDefault();
+        try {
+            const userCredential = await loginUser(email, password);
+            setUser(userCredential.user);
+            setMessage('');
+        } catch (error) {
+            setMessage('Login failed: ' + error.message);
+        }
+    };
+
+    const handleLogout = async () => {
+        await logoutUser();
+        setUser(null);
+    };
+
+
+
+    const handleAddSong = async (e) => {
+        e.preventDefault();
+        if (!songTitle || !songLyrics || !songCategory) { setMessage('Please fill in Title, Category, and Lyrics.'); return; }
+        setIsUploading(true);
+        try {
+            const safeCategory = songCategory.replace(/\s+/g, '');
+            const bookRef = doc(db, 'songbooks', safeCategory);
+            const bookDoc = await getDoc(bookRef);
+            let songs = bookDoc.exists() ? bookDoc.data().songs || [] : [];
+            const safeId = `${safeCategory}-${songNumber}`;
+
+            const newSong = {
+                id: safeId,
+                title: songTitle,
+                number: songNumber,
+                category: songCategory,
+                lyrics: songLyrics,
+                tags: [],
+                createdAt: Date.now(),
+                deleted: false
+            };
+
+            if (songCategory === 'Telugu' && englishLyrics.trim()) {
+                newSong.englishLyrics = englishLyrics;
+            }
+            if (songCategory === 'Choruses' && teluguLyrics.trim()) {
+                newSong.teluguLyrics = teluguLyrics;
+            }
+
+            songs = songs.filter(s => s.id !== safeId);
+            songs.push(newSong);
+            const nowTime = Date.now();
+            await setDoc(bookRef, { category: songCategory, songs: songs, version: nowTime, updatedAt: serverTimestamp() });
+            await setDoc(doc(db, 'system', 'metadata'), { bookVersions: { [safeCategory]: nowTime } }, { merge: true });
+            setMessage(`Song "${songTitle}" added successfully!`);
+            setSongTitle(''); setSongNumber(''); setSongCategory(''); setSongLyrics(''); setEnglishLyrics(''); setTeluguLyrics('');
+        } catch (error) {
+            setMessage('Error adding song: ' + error.message);
+        } finally {
+            setIsUploading(false);
+        }
+    };
+
+    const handlePublishToCloud = async (e) => {
+        if (e) e.preventDefault();
+        
+        let totalPending = 0;
+        Object.keys(pendingEdits).forEach(lang => {
+            totalPending += Object.keys(pendingEdits[lang]).length;
+        });
+
+        if (totalPending === 0) {
+            setMessage('No pending changes to publish. Edit and click "Save Changes (Memory)" first.');
+            return;
+        }
+        setIsUploading(true);
+        try {
+            await publishMultipleStreams(pendingEdits);
+            
+            setMessage(`Successfully published ${totalPending} Streams updates to Cloud!`);
+            setPendingEdits({});
+            localStorage.removeItem('church_admin_streams_pending');
+        } catch (error) {
+            setMessage('Error posting Streams sermon: ' + error.message);
+        } finally {
+            setIsUploading(false);
+        }
+    };
+
+    // Editor Functions
+    const handleSaveEditor = () => {
+        if (!streamsDataEn || !streamsDataTe) return;
+
+        const dateParts = editorDate.split('-');
+        const key = `${dateParts[1]}-${dateParts[2]}`; // MM-DD
+
+        const newData = editorLang === 'en' ? { ...streamsDataEn } : { ...streamsDataTe };
+
+        const entry = {
+            title: editorTitle,
+            content: editorContent,
+            language: editorLang,
+            updatedAt: Date.now()
+        };
+
+        newData[key] = entry;
+
+        if (editorLang === 'en') setStreamsDataEn(newData);
+        else setStreamsDataTe(newData);
+
+        // Save to pending edits
+        const updatedPending = { ...pendingEdits };
+        if (!updatedPending[editorLang]) updatedPending[editorLang] = {};
+        updatedPending[editorLang][key] = entry;
+        
+        setPendingEdits(updatedPending);
+        localStorage.setItem('church_admin_streams_pending', JSON.stringify(updatedPending));
+
+        setMessage(`Saved ${editorLang.toUpperCase()} entry for ${key} to MEMORY.`);
+    };
+
+    const handleDownloadJSON = () => {
+        const data = editorLang === 'en' ? streamsDataEn : streamsDataTe;
+        const filename = editorLang === 'en' ? 'importedStreamsEn.json' : 'importedStreamsTe.json';
+
+        if (!data) return;
+
+        const jsonStr = JSON.stringify(data, null, 2);
+        const blob = new Blob([jsonStr], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+    };
+
+
+
+    if (!user) {
+        return (
+            <div className="min-h-screen bg-bg-dark flex items-center justify-center p-6">
+                <div className="card-glass w-full max-w-md p-8">
+                    <div className="flex justify-center mb-6">
+                        <div className="w-16 h-16 rounded-full bg-white/5 flex items-center justify-center">
+                            <Lock className="text-accent-violet" size={32} />
+                        </div>
+                    </div>
+                    <h2 className="text-2xl font-bold text-white text-center mb-6">Admin Access</h2>
+                    <form onSubmit={handleLogin} className="space-y-4">
+                        <div>
+                            <input type="email" placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-accent-violet transition-colors" />
+                        </div>
+                        <div>
+                            <input type="password" placeholder="Password" value={password} onChange={(e) => setPassword(e.target.value)} className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-accent-violet transition-colors" />
+                        </div>
+                        {message && <p className="text-red-400 text-sm text-center">{message}</p>}
+                        <button type="submit" className="w-full bg-accent-violet hover:bg-accent-violet/90 text-white font-bold py-3 rounded-xl transition-colors">Login</button>
+                    </form>
+                </div>
+            </div>
+        );
+    }
+
+    return (
+        <div className="min-h-screen bg-bg-dark p-6 pb-24" style={{ paddingTop: 'calc(1.5rem + env(safe-area-inset-top, 0px))' }}>
+            <header className="flex justify-between items-center mb-8">
+                <div className="flex items-center gap-3">
+                    {onBack && (
+                        <button onClick={onBack} className="p-2 rounded-full bg-white/5 hover:bg-white/10 transition-colors">
+                            <ArrowLeft size={20} className="text-white" />
+                        </button>
+                    )}
+                    <h1 className="text-2xl font-bold text-white">Admin Dashboard</h1>
+                </div>
+                <button onClick={handleLogout} className="p-2 rounded-full bg-white/5 hover:bg-white/10">
+                    <LogOut size={20} className="text-red-400" />
+                </button>
+            </header>
+
+            {message && (
+                <div className={`px-4 py-3 rounded-xl mb-6 text-center border ${message.includes('Error') ? 'bg-red-500/20 text-red-300 border-red-500/30' : 'bg-green-500/20 text-green-300 border-green-500/30'}`}>
+                    {message}
+                </div>
+            )}
+
+
+
+                        {/* Toggle Tabs */}
+            <div className="grid grid-cols-3 gap-1 bg-white/5 p-1 rounded-xl mb-8">
+                <button onClick={() => setActiveTab('song')} className={`py-2 rounded-lg font-medium text-xs flex flex-col items-center justify-center gap-1 transition-all ${activeTab === 'song' ? 'bg-accent-violet text-white shadow-lg' : 'text-muted hover:bg-white/5 hover:text-white'}`}>
+                    <Music size={14} /> Song
+                </button>
+                <button onClick={() => setActiveTab('editor')} className={`py-2 rounded-lg font-medium text-xs flex flex-col items-center justify-center gap-1 transition-all ${activeTab === 'editor' ? 'bg-emerald-600 text-white shadow-lg' : 'text-muted hover:bg-white/5 hover:text-white'}`}>
+                    <BookOpen size={14} /> Editor
+                </button>
+                <button onClick={() => setActiveTab('tagger')} className={`py-2 rounded-lg font-medium text-xs flex flex-col items-center justify-center gap-1 transition-all ${activeTab === 'tagger' ? 'bg-fuchsia-600 text-white shadow-lg' : 'text-muted hover:bg-white/5 hover:text-white'}`}>
+                    <Bookmark size={14} /> Tagger
+                </button>
+            </div>
+
+            {activeTab === 'song' && (
+                <form onSubmit={handleAddSong} className="space-y-4">
+                    <div className="grid grid-cols-3 gap-4">
+                        <div className="col-span-2">
+                            <label className="block text-xs font-bold text-muted uppercase tracking-wider mb-2">Title</label>
+                            <input type="text" value={songTitle} onChange={(e) => setSongTitle(e.target.value)} className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-accent-violet" placeholder="Song Title" />
+                        </div>
+                        <div>
+                            <label className="block text-xs font-bold text-muted uppercase tracking-wider mb-2">No.</label>
+                            <input type="text" value={songNumber} onChange={(e) => setSongNumber(e.target.value)} className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-accent-violet" placeholder="#" />
+                        </div>
+                    </div>
+                    <div>
+                        <label className="block text-xs font-bold text-muted uppercase tracking-wider mb-2">Category</label>
+                        <select value={songCategory} onChange={handleCategoryChange} className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-accent-violet">
+                            <option value="" disabled className="bg-bg-dark">Select Category</option>
+                            <option value="Hymns" className="bg-bg-dark">Hymns</option>
+                            <option value="Supplement" className="bg-bg-dark">Supplement</option>
+                            <option value="Telugu" className="bg-bg-dark">Telugu</option>
+                            <option value="Choruses" className="bg-bg-dark">Choruses</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label className="block text-xs font-bold text-muted uppercase tracking-wider mb-2">
+                            {songCategory === 'Telugu' ? 'Telugu Lyrics' : songCategory === 'Choruses' ? 'English Lyrics' : 'Lyrics'}
+                        </label>
+                        <textarea value={songLyrics} onChange={(e) => setSongLyrics(e.target.value)} className="w-full h-64 bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-accent-violet font-serif leading-relaxed" placeholder="Paste main lyrics here..." />
+                    </div>
+                    {songCategory === 'Telugu' && (
+                        <div>
+                            <label className="block text-xs font-bold text-muted uppercase tracking-wider mb-2">English Lyrics</label>
+                            <textarea value={englishLyrics} onChange={(e) => setEnglishLyrics(e.target.value)} className="w-full h-64 bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-accent-violet font-serif leading-relaxed" placeholder="Paste English lyrics here..." />
+                        </div>
+                    )}
+                    {songCategory === 'Choruses' && (
+                        <div>
+                            <label className="block text-xs font-bold text-muted uppercase tracking-wider mb-2">Telugu Lyrics</label>
+                            <textarea value={teluguLyrics} onChange={(e) => setTeluguLyrics(e.target.value)} className="w-full h-64 bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-accent-violet font-serif leading-relaxed" placeholder="Paste Telugu lyrics here..." />
+                        </div>
+                    )}
+                    <button
+                        type="submit"
+                        disabled={isUploading}
+                        className={`w-full font-bold py-4 rounded-xl flex items-center justify-center gap-2 transition-all ${isUploading
+                            ? 'bg-white/10 text-white/50 cursor-not-allowed'
+                            : 'bg-accent-violet hover:bg-accent-violet/90 text-white shadow-lg shadow-accent-violet/20'
+                            }`}
+                    >
+                        {isUploading ? (
+                            <>
+                                <div className="w-5 h-5 border-2 border-white/20 border-t-white rounded-full animate-spin"></div>
+                                Uploading to Cloud...
+                            </>
+                        ) : (
+                            <>
+                                <Plus size={20} /> Add Song to Cloud
+                            </>
+                        )}
+                    </button>
+                </form>
+            )}
+
+
+
+            {activeTab === 'editor' && (
+                <div className="space-y-4">
+                    <div className="bg-emerald-500/10 border border-emerald-500/20 p-4 rounded-xl mb-4">
+                        <p className="text-sm text-emerald-300">
+                            <strong>Manual Editor Mode</strong>: Use this to fix mistakes in the bulk content.
+                            Changes are saved to memory until you click <strong>Download JSON</strong>.
+                        </p>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-4">
+                        <div>
+                            <label className="block text-xs font-bold text-muted uppercase tracking-wider mb-2">Date (to Edit)</label>
+                            <input
+                                type="date"
+                                value={editorDate}
+                                onChange={(e) => setEditorDate(e.target.value)}
+                                className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-emerald-500"
+                            />
+                        </div>
+                        <div>
+                            <label className="block text-xs font-bold text-muted uppercase tracking-wider mb-2">Language</label>
+                            <select
+                                value={editorLang}
+                                onChange={(e) => setEditorLang(e.target.value)}
+                                className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-emerald-500"
+                            >
+                                <option value="en" className="bg-bg-dark">English</option>
+                                <option value="te" className="bg-bg-dark">Telugu</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label className="block text-xs font-bold text-muted uppercase tracking-wider mb-2">Title</label>
+                        <input
+                            type="text"
+                            value={editorTitle}
+                            onChange={(e) => setEditorTitle(e.target.value)}
+                            className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-emerald-500"
+                            placeholder="Devotional Title"
+                        />
+                    </div>
+
+                    <div className="flex flex-col gap-8">
+                        {/* Editor Column */}
+                        <div className="flex flex-col">
+                            <label className="block text-xs font-bold text-muted uppercase tracking-wider mb-2">Editor (Markdown/HTML)</label>
+                            <div className="flex gap-2 mb-2">
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        const textarea = document.getElementById('streams-editor-content');
+                                        if (!textarea) return;
+                                        const start = textarea.selectionStart;
+                                        const end = textarea.selectionEnd;
+                                        if (start === end) return;
+
+                                        const selectedText = editorContent.substring(start, end);
+                                        const newText = editorContent.substring(0, start) + `<i>${selectedText}</i>` + editorContent.substring(end);
+                                        setEditorContent(newText);
+                                    }}
+                                    className="px-3 py-1 bg-white/10 hover:bg-white/20 rounded-lg text-xs font-bold text-white transition-colors border border-white/10"
+                                >
+                                    <Italic size={14} className="inline mr-1" /> Italic
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        const textarea = document.getElementById('streams-editor-content');
+                                        if (!textarea) return;
+                                        const start = textarea.selectionStart;
+                                        const end = textarea.selectionEnd;
+                                        if (start === end) return;
+
+                                        const selectedText = editorContent.substring(start, end);
+                                        const newText = editorContent.substring(0, start) + `<center>${selectedText}</center>` + editorContent.substring(end);
+                                        setEditorContent(newText);
+                                    }}
+                                    className="px-3 py-1 bg-white/10 hover:bg-white/20 rounded-lg text-xs font-bold text-white transition-colors border border-white/10"
+                                >
+                                    <AlignCenter size={14} className="inline mr-1" /> Center Selection
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        if (!window.confirm('Auto-format this text? This will join split lines and remove hyphens.')) return;
+
+                                        let text = editorContent;
+                                        text = text.replace(/\n\s*\n/g, '__PARAGRAPH__');
+                                        text = text.replace(/-\s*\n\s*/g, '');
+                                        text = text.replace(/\n/g, ' ');
+                                        text = text.replace(/__PARAGRAPH__/g, '\n\n');
+                                        text = text.replace(/  +/g, ' ');
+                                        setEditorContent(text.trim());
+                                    }}
+                                    className="px-3 py-1 bg-white/10 hover:bg-white/20 rounded-lg text-xs font-bold text-white transition-colors border border-white/10"
+                                >
+                                    <Sun size={14} className="inline mr-1" /> Clean PDF Text
+                                </button>
+                            </div>
+                            <textarea
+                                id="streams-editor-content"
+                                value={editorContent}
+                                onChange={(e) => setEditorContent(e.target.value)}
+                                className="w-full h-96 bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-emerald-500 font-serif leading-relaxed text-sm resize-y"
+                                placeholder="Devotional Content..."
+                            />
+                        </div>
+
+                        {/* Preview Column */}
+                        <div className="flex flex-col">
+                            <label className="block text-xs font-bold text-muted uppercase tracking-wider mb-2">Live Preview (How it looks in App)</label>
+                            <div className="bg-[#1a1200] border border-white/10 rounded-xl p-6 shadow-inner min-h-[300px]">
+                                <h2 className="text-2xl font-bold text-white mb-2 font-serif">{editorTitle || 'Title Preview'}</h2>
+                                <p className="text-sm text-yellow-500 font-medium mb-6 uppercase tracking-wider">
+                                    {new Date(editorDate).toLocaleDateString(undefined, { month: 'long', day: 'numeric' })}
+                                </p>
+                                <div className="prose prose-invert prose-p:text-white/80 prose-headings:text-white">
+                                    <div className="whitespace-pre-wrap break-words leading-relaxed font-serif text-lg text-white/90 text-justify hyphens-auto" lang={editorLang}>
+                                        {editorContent ? (
+                                            editorContent.split(/<center>(.*?)<\/center>/gs).map((part, index) => {
+                                                const renderItalic = (text) => text.split(/<i>(.*?)<\/i>/gs).map((sub, i) => i % 2 === 1 ? <i key={i} className="text-white font-serif">{sub}</i> : sub);
+
+                                                if (index % 2 === 1) {
+                                                    let contentToRender = part.trim();
+                                                    let extractedAuthor = null;
+
+                                                    const standaloneMatch = contentToRender.match(/\n\s*([—\-]\s*[^<\n]+)(<\/i>)?\s*$/);
+                                                    if (standaloneMatch) {
+                                                        extractedAuthor = standaloneMatch[1];
+                                                        contentToRender = contentToRender.substring(0, standaloneMatch.index) + (standaloneMatch[2] || '');
+                                                    } else {
+                                                        const inlineMatch = contentToRender.match(/([.!”?])\s+([—\-]\s*[^<\n]+)(<\/i>)?\s*$/);
+                                                        if (inlineMatch) {
+                                                            extractedAuthor = inlineMatch[2];
+                                                            const replaceStart = inlineMatch.index + inlineMatch[1].length;
+                                                            contentToRender = contentToRender.substring(0, replaceStart) + (inlineMatch[3] || '');
+                                                        }
+                                                    }
+
+                                                    return (
+                                                        <div key={index} className="my-2">
+                                                            <div className="text-center italic text-white/90">
+                                                                {renderItalic(contentToRender)}
+                                                            </div>
+                                                            {extractedAuthor && (
+                                                                <div className="text-right italic font-medium mt-1 text-white/70">
+                                                                    {renderItalic(extractedAuthor)}
+                                                                </div>
+                                                            )}
+                                                        </div>
+                                                    );
+                                                }
+                                                return (
+                                                    <span key={index}>
+                                                        {part.trim().split('\n').map((line, lineIndex, arr) => {
+                                                            const isAuthor = /^[\s]*[—\-]\s*(.+)$/.test(line);
+                                                            if (isAuthor) {
+                                                                return (
+                                                                    <div key={lineIndex} className="text-right italic font-medium mt-2 text-yellow-500/80">
+                                                                        {renderItalic(line)}
+                                                                    </div>
+                                                                );
+                                                            }
+
+                                                            const inlineMatch = line.match(/^(.*[.!”?])\s+([—\-]\s*(?:\S+\s*){1,6})$/);
+                                                            if (inlineMatch) {
+                                                                const [, mainText, authorText] = inlineMatch;
+                                                                return (
+                                                                    <span key={lineIndex}>
+                                                                        {renderItalic(mainText)}
+                                                                        <div className="text-right italic font-medium mt-1 text-yellow-500/80">
+                                                                            {renderItalic(authorText)}
+                                                                        </div>
+                                                                    </span>
+                                                                );
+                                                            }
+
+                                                            return (
+                                                                <span key={lineIndex}>
+                                                                    {renderItalic(line)}
+                                                                    {lineIndex < arr.length - 1 ? '\n' : ''}
+                                                                </span>
+                                                            );
+                                                        })}
+                                                    </span>
+                                                );
+                                            })
+                                        ) : (
+                                            <span className="text-white/30 italic">Start typing to see preview...</span>
+                                        )}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div className="flex flex-col gap-4">
+                        <button
+                            onClick={handlePublishToCloud}
+                            disabled={isUploading}
+                            className={`w-full font-bold py-4 rounded-xl shadow-lg flex items-center justify-center gap-2 transition-all ${isUploading ? 'bg-white/10 text-white/50 cursor-not-allowed' : 'bg-accent-blue hover:bg-accent-blue/80 text-white shadow-accent-blue/20'}`}
+                        >
+                            {isUploading ? (
+                                <>
+                                    <div className="w-5 h-5 border-2 border-white/20 border-t-white rounded-full animate-spin"></div>
+                                    Publishing to Cloud...
+                                </>
+                            ) : (
+                                <>
+                                    <Upload size={20} /> 
+                                    Publish to Cloud ({Object.keys(pendingEdits).reduce((sum, lang) => sum + Object.keys(pendingEdits[lang]).length, 0)} Pending)
+                                </>
+                            )}
+                        </button>
+                        <div className="flex gap-4">
+                            <button
+                                onClick={handleSaveEditor}
+                                className="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-4 rounded-xl shadow-lg shadow-emerald-600/20 flex items-center justify-center gap-2"
+                            >
+                                <BookOpen size={20} /> Save Changes (Memory)
+                            </button>
+                            <button
+                                onClick={handleDownloadJSON}
+                                className="flex-1 bg-white/10 hover:bg-white/20 text-white font-bold py-4 rounded-xl border border-white/10 flex items-center justify-center gap-2"
+                            >
+                                <Sun size={20} /> Download JSON
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
+
+
+
+            {activeTab === 'tagger' && (
+                <div className="space-y-4">
+                    <div className="bg-fuchsia-500/10 border border-fuchsia-500/20 p-4 rounded-xl mb-4">
+                        <p className="text-sm text-fuchsia-300">
+                            <strong>Chorus Tagger Mode</strong>: Manually tag choruses in song books.
+                            Click a stanza to toggle the [Chorus] tag. Click Download JSON to save.
+                        </p>
+                    </div>
+
+                    <div className="flex gap-4 mb-4">
+                        <select
+                            value={taggerBook}
+                            onChange={(e) => setTaggerBook(e.target.value)}
+                            className="w-1/3 bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-fuchsia-500"
+                        >
+                            <option value="hymns" className="bg-bg-dark">Hymns (hymns.json)</option>
+                            <option value="choruses" className="bg-bg-dark">Choruses (choruses.json)</option>
+                        </select>
+                        <input
+                            type="text"
+                            placeholder="Search songs..."
+                            value={taggerSearchQuery}
+                            onChange={(e) => setTaggerSearchQuery(e.target.value)}
+                            className="flex-1 bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-fuchsia-500"
+                        />
+                    </div>
+
+                    <div className="grid grid-cols-3 gap-6">
+                        {/* Song List */}
+                        <div className="col-span-1 bg-white/5 border border-white/10 rounded-xl max-h-[60vh] overflow-y-auto custom-scrollbar flex flex-col">
+                            {taggerSongs
+                                .filter(s => (s.title + s.number).toLowerCase().includes(taggerSearchQuery.toLowerCase()))
+                                .map(song => (
+                                    <button
+                                        key={song.songNumber || song.title}
+                                        onClick={() => setTaggerSelectedSong(song)}
+                                        className={`p-3 text-left border-b border-white/5 hover:bg-white/10 transition-colors ${taggerSelectedSong?.songNumber === song.songNumber ? 'bg-fuchsia-500/20 border-l-4 border-l-fuchsia-500' : ''}`}
+                                    >
+                                        <div className="font-bold text-white/90 text-sm">{song.songNumber}. {song.title}</div>
+                                    </button>
+                                ))
+                            }
+                        </div>
+
+                        {/* Tagger Area */}
+                        <div className="col-span-2 bg-[#1a1200] border border-white/10 rounded-xl p-6 shadow-inner max-h-[60vh] overflow-y-auto custom-scrollbar">
+                            {!taggerSelectedSong ? (
+                                <div className="text-white/30 italic flex items-center justify-center h-full">Select a song from the list to tag</div>
+                            ) : (
+                                <div>
+                                    <h2 className="text-2xl font-bold text-white mb-6 font-serif">{taggerSelectedSong.title}</h2>
+                                    <div className="space-y-4">
+                                        {taggerSelectedSong.lyrics && typeof taggerSelectedSong.lyrics === 'string' && 
+                                            taggerSelectedSong.lyrics.split(/\n\s*\n/).map((stanza, idx) => {
+                                                let isChorus = stanza.trim().startsWith('[Chorus]');
+                                                let displayStanza = stanza.trim();
+                                                if (isChorus) displayStanza = displayStanza.replace(/^\[Chorus\]\n?/i, '').trim();
+
+                                                return (
+                                                    <div
+                                                        key={idx}
+                                                        onClick={() => {
+                                                            const newSongs = [...taggerSongs];
+                                                            const songIdx = newSongs.findIndex(s => s.songNumber === taggerSelectedSong.songNumber && s.title === taggerSelectedSong.title);
+                                                            if (songIdx !== -1) {
+                                                                const stanzas = newSongs[songIdx].lyrics.split(/\n\s*\n/);
+                                                                let currentStanza = stanzas[idx].trim();
+                                                                if (currentStanza.startsWith('[Chorus]')) {
+                                                                    stanzas[idx] = currentStanza.replace(/^\[Chorus\]\n?/i, '').trim();
+                                                                } else {
+                                                                    stanzas[idx] = '[Chorus]\n' + currentStanza;
+                                                                }
+                                                                newSongs[songIdx].lyrics = stanzas.join('\n\n');
+                                                                setTaggerSongs(newSongs);
+                                                                setTaggerSelectedSong({...newSongs[songIdx]});
+                                                            }
+                                                        }}
+                                                        className={`p-4 rounded-xl cursor-pointer transition-all border ${isChorus ? 'bg-fuchsia-500/10 border-fuchsia-500/30 pl-8' : 'bg-white/5 border-transparent hover:border-white/20'}`}
+                                                    >
+                                                        {isChorus && <div className="text-[10px] uppercase tracking-[0.2em] font-bold text-fuchsia-400 mb-2">Chorus</div>}
+                                                        <div className={`whitespace-pre-wrap text-lg font-serif ${isChorus ? 'text-white italic' : 'text-white/80'}`}>
+                                                            {displayStanza}
+                                                        </div>
+                                                    </div>
+                                                );
+                                            })
+                                        }
+                                    </div>
+                                </div>
+                            )}
+                        </div>
+                    </div>
+
+                    <div className="flex justify-end gap-4 mt-4">
+                        <button
+                            onClick={() => {
+                                const filename = taggerBook === 'hymns' ? 'hymns.json' : 'choruses.json';
+                                const jsonStr = JSON.stringify(taggerSongs, null, 2);
+                                const blob = new Blob([jsonStr], { type: 'application/json' });
+                                const url = URL.createObjectURL(blob);
+                                const a = document.createElement('a');
+                                a.href = url;
+                                a.download = filename;
+                                document.body.appendChild(a);
+                                a.click();
+                                document.body.removeChild(a);
+                                URL.revokeObjectURL(url);
+                            }}
+                            className="bg-fuchsia-600 hover:bg-fuchsia-700 text-white font-bold py-3 px-6 rounded-xl shadow-lg shadow-fuchsia-600/20 flex items-center gap-2"
+                        >
+                            <Download size={20} /> Download JSON
+                        </button>
+                    </div>
+                </div>
+            )}
+
+        </div >
+    );
+};
+
+export default Admin;

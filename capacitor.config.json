@@ -1,0 +1,14 @@
+{
+  "appId": "com.faithcompanion.lyrics",
+  "appName": "Faith Companion",
+  "webDir": "dist",
+  "plugins": {
+    "PushNotifications": {
+      "presentationOptions": [
+        "badge",
+        "sound",
+        "alert"
+      ]
+    }
+  }
+}
