@@ -34,6 +34,8 @@ const parseJsonSongs = (modules) => {
                 romanizedTitle: item.romanizedTitle,
                 romanizedLyrics: item.romanizedLyrics,
                 teluguLyrics: item.teluguLyrics,
+                youtube: item.youtube,
+                spotify: item.spotify,
                 tags: item.tags || []
             };
         });

@@ -61,6 +61,13 @@ const APP_THEMES = [
     { id: 'ocean-depths', label: 'Ocean Depths', bgColor: '#010d1a', c1: '#0e7490', glow: '#67e8f9', foot: 'rgba(2,30,55,0.9)', text: '#67e8f9', muted: '#67a8b8' },
 ];
 
+const SpinnerOverlay = ({ message = "Importing..." }) => (
+    <div className="fixed inset-0 bg-black/60 z-[3000] backdrop-blur-sm flex flex-col items-center justify-center gap-4 animate-fade-in">
+        <div className="w-12 h-12 border-4 border-accent-blue/30 border-t-accent-blue rounded-full animate-spin shadow-[0_0_15px_rgba(14,165,233,0.5)]" />
+        <p className="text-white font-medium tracking-wide animate-pulse">{message}</p>
+    </div>
+);
+
 const Settings = ({
     userName,
     onNameChange,
@@ -92,7 +99,10 @@ const Settings = ({
         else sessionStorage.removeItem('settings_active_section');
         _setActiveSection(section);
     };
-    const [previewTheme, setPreviewTheme] = useState(theme);
+    const isValidTheme = (t) => APP_THEMES.some(themeObj => themeObj.id === t);
+    const safeTheme = isValidTheme(theme) ? theme : 'divine-deep';
+    
+    const [previewTheme, setPreviewTheme] = useState(safeTheme);
     const [isEditingName, setIsEditingName] = useState(false);
     const [newName, setNewName] = useState(userName || '');
     const [selectedBadge, setSelectedBadge] = useState(null);
@@ -100,11 +110,12 @@ const Settings = ({
     const [toast, setToast] = useState(null);
     const [buildClicks, setBuildClicks] = useState(0);
     const [developerMode, setDeveloperMode] = useState(() => localStorage.getItem('developerMode') === 'true');
+    const [isImporting, setIsImporting] = useState(false);
     const themeContainerRef = useRef(null);
     const fileInputRef = useRef(null);
 
     useEffect(() => {
-        setPreviewTheme(theme);
+        setPreviewTheme(isValidTheme(theme) ? theme : 'divine-deep');
     }, [theme]);
 
     useEffect(() => {
@@ -196,6 +207,8 @@ const Settings = ({
 
         // Reset input so the same file can be selected again if needed
         event.target.value = '';
+        
+        setIsImporting(true);
 
         const reader = new FileReader();
         reader.onload = async (e) => {
@@ -207,11 +220,11 @@ const Settings = ({
                 }
 
                 const { createCustomBook, addCustomSong, getCustomBooks } = await import('../services/customBooksStorage');
-                
+
                 // Handle duplicate names gracefully
                 const existingBooks = await getCustomBooks();
                 let newName = data.book.name;
-                
+
                 if (existingBooks.some(b => b.name === newName)) {
                     newName = `${data.book.name} (Imported)`;
                     let counter = 1;
@@ -222,7 +235,7 @@ const Settings = ({
                 }
 
                 const newBook = await createCustomBook(newName, data.book.icon || 'book');
-                
+
                 for (const song of data.songs) {
                     await addCustomSong(newBook.id, {
                         title: song.title,
@@ -237,7 +250,13 @@ const Settings = ({
             } catch (err) {
                 console.error("Import error", err);
                 showToast("Failed to import song book.", "error");
+            } finally {
+                setIsImporting(false);
             }
+        };
+        reader.onerror = () => {
+            setIsImporting(false);
+            showToast("Failed to read file.", "error");
         };
         reader.readAsText(file);
     };
@@ -316,14 +335,14 @@ const Settings = ({
             )}
 
             <div className="text-center pb-8 pt-4">
-                <button 
-                    onClick={handleRateApp} 
+                <button
+                    onClick={handleRateApp}
                     className="flex items-center justify-center gap-2 text-yellow-400/80 hover:text-yellow-400 text-sm mx-auto mb-4 bg-yellow-400/10 px-5 py-2 rounded-full transition-colors font-medium active:scale-95"
                 >
                     <Star size={16} className="fill-current" /> Rate us on the Play Store
                 </button>
                 <p onClick={handleBuildClick} className="text-white/20 text-xs font-mono select-none">
-                    v1.1.2 (Build 2026.3)
+                    v1.2.0 (Build 2026.4)
                 </p>
             </div>
         </div>
@@ -745,8 +764,8 @@ const Settings = ({
                     <ChevronRight size={16} className="text-white/30" />
                 </button>
 
-                <input 
-                    type="file" 
+                <input
+                    type="file"
                     accept=".json"
                     ref={fileInputRef}
                     onChange={handleImportBook}
@@ -813,7 +832,7 @@ const Settings = ({
     const renderNotes = () => {
         const allNotesData = JSON.parse(localStorage.getItem('song_sticky_notes') || '{}');
         const allSongs = getAllSongs();
-        
+
         const songsWithNotes = Object.keys(allNotesData)
             .filter(songId => allNotesData[songId] && allNotesData[songId].length > 0)
             .map(songId => {
@@ -840,8 +859,8 @@ const Settings = ({
                         </div>
                     ) : (
                         songsWithNotes.map(item => (
-                            <div 
-                                key={item.songId} 
+                            <div
+                                key={item.songId}
                                 onClick={() => item.songObject && onSongSelect(item.songObject)}
                                 className="card-glass p-5 rounded-2xl border border-white/5 bg-white/5 hover:bg-white/10 transition-colors cursor-pointer group"
                             >
@@ -853,7 +872,7 @@ const Settings = ({
                                         <h3 className="text-white font-bold text-sm truncate group-hover:text-accent-violet transition-colors">{item.songTitle}</h3>
                                     </div>
                                     <div className="flex items-center">
-                                        <button 
+                                        <button
                                             onClick={(e) => {
                                                 e.stopPropagation();
                                                 setEditingNotesForSong(item.songId);
@@ -872,7 +891,7 @@ const Settings = ({
                                             <div className="absolute top-3 right-3 text-[10px] text-white/30 font-medium">
                                                 {note.timestamp}
                                             </div>
-                                            <div 
+                                            <div
                                                 className="text-white/80 text-sm prose prose-invert prose-p:my-0 prose-sm max-w-none pr-16 line-clamp-3 break-words break-all"
                                                 dangerouslySetInnerHTML={{ __html: note.content }}
                                             />
@@ -891,7 +910,7 @@ const Settings = ({
         <SubView title="Help & Tutorial" onBack={() => setActiveSection(null)}>
             <div className="space-y-6">
                 <AppTutorial />
-                
+
                 <button
                     onClick={() => {
                         if (!navigator.onLine) {
@@ -940,6 +959,7 @@ const Settings = ({
 
             {selectedBadge && <BadgeCelebrationModal badge={selectedBadge} onClose={() => setSelectedBadge(null)} />}
             {editingNotesForSong && <StickyNotesModal songId={editingNotesForSong} onClose={() => setEditingNotesForSong(null)} />}
+            {isImporting && <SpinnerOverlay message="Importing Book..." />}
         </div>
     );
 };

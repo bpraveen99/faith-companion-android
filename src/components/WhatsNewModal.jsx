@@ -1,27 +1,13 @@
 import React, { useEffect, useState, useRef } from 'react';
-import { Sparkles, LayoutDashboard, Palette, BookPlus } from 'lucide-react';
+import { Sparkles, LayoutDashboard, Palette, BookPlus, Presentation } from 'lucide-react';
 
 const FEATURES = [
     {
-        title: "New Settings Dashboard",
-        description: "We've completely redesigned the Settings page! Enjoy a cleaner, grid-based dashboard that makes finding your preferences faster and easier.",
-        icon: LayoutDashboard,
-        iconBg: "bg-purple-500/10 border-purple-500/20",
-        iconColor: "text-purple-400"
-    },
-    {
-        title: "Custom Song Books",
-        description: "You can now create your own custom song books by combining songs from multiple languages into a single collection. To get started, go to Settings and select \"Your Data\"!",
-        icon: BookPlus,
-        iconBg: "bg-blue-500/10 border-blue-500/20",
-        iconColor: "text-blue-400"
-    },
-    {
-        title: "Live Theme Preview",
-        description: "Choosing a theme is now more visual! Try out different colors and instantly see how your app will look using the new Live Preview card before applying.",
-        icon: Palette,
-        iconBg: "bg-fuchsia-500/10 border-fuchsia-500/20",
-        iconColor: "text-fuchsia-400"
+        title: "PowerPoint Export",
+        description: "You can now export any song directly to a beautiful, ready-to-present PowerPoint (.pptx) file with a single click!",
+        icon: Presentation,
+        iconBg: "bg-orange-500/10 border-orange-500/20",
+        iconColor: "text-orange-400"
     }
 ];
 

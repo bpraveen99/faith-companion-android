@@ -9,6 +9,9 @@
         "sound",
         "alert"
       ]
+    },
+    "CapacitorHttp": {
+      "enabled": false
     }
   }
 }
