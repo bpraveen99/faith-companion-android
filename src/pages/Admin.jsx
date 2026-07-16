@@ -345,7 +345,7 @@ const Admin = ({ onBack }) => {
 
                         {/* Toggle Tabs */}
             <div className="grid grid-cols-3 gap-1 bg-white/5 p-1 rounded-xl mb-8">
-                <button onClick={() => setActiveTab('song')} className={`py-2 rounded-lg font-medium text-xs flex flex-col items-center justify-center gap-1 transition-all ${activeTab === 'song' ? 'bg-accent-violet text-white shadow-lg' : 'text-muted hover:bg-white/5 hover:text-white'}`}>
+                <button onClick={() => setActiveTab('song')} className={`py-2 rounded-lg font-medium text-xs flex flex-col items-center justify-center gap-1 transition-all ${activeTab === 'song' ? 'bg-accent-violet text-text-on-accent shadow-lg' : 'text-muted hover:bg-white/5 hover:text-white'}`}>
                     <Music size={14} /> Song
                 </button>
                 <button onClick={() => setActiveTab('editor')} className={`py-2 rounded-lg font-medium text-xs flex flex-col items-center justify-center gap-1 transition-all ${activeTab === 'editor' ? 'bg-emerald-600 text-white shadow-lg' : 'text-muted hover:bg-white/5 hover:text-white'}`}>

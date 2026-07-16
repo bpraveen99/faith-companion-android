@@ -1,7 +1,7 @@
 {
   "name": "church-songs-app",
   "private": true,
-  "version": "1.1.2",
+  "version": "1.2.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -24,11 +24,15 @@
     "@capawesome/capacitor-app-update": "^6.1.0",
     "@google/generative-ai": "^0.24.1",
     "firebase": "^12.8.0",
+    "fuse.js": "^7.4.2",
     "html2canvas": "^1.4.1",
     "lucide-react": "^0.563.0",
     "pdf-parse": "^1.1.1",
+    "pptxgenjs": "^4.0.1",
     "react": "^18.3.1",
-    "react-dom": "^18.3.1"
+    "react-dom": "^18.3.1",
+    "sanscript": "^0.0.2",
+    "yt-search": "^2.13.1"
   },
   "devDependencies": {
     "@capacitor/assets": "^3.0.5",

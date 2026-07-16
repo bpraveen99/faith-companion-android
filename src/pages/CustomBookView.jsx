@@ -1,16 +1,40 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { ArrowLeft, Search, Plus, Trash2, ChevronRight, Music, Share2 } from 'lucide-react';
+import { ArrowLeft, Search, Plus, Trash2, ChevronRight, Music, Share2, Edit2 } from 'lucide-react';
 import { getSongsForBook, deleteCustomBook } from '../services/customBooksStorage';
 import { Share } from '@capacitor/share';
 import { Filesystem, Directory, Encoding } from '@capacitor/filesystem';
 import ConfirmModal from '../components/ConfirmModal';
+import AddCustomBook from './AddCustomBook';
+import Fuse from 'fuse.js';
+
 
 const CustomBookView = ({ book, onBack, onSongSelect, onAddSong }) => {
     const [songs, setSongs] = useState([]);
     const [searchQuery, setSearchQuery] = useState('');
-    const [activeLang, setActiveLang] = useState('All');
+    const langStorageKey = `church_songs_lang_${book.id}`;
+    const [activeLang, setActiveLang] = useState(() => {
+        return sessionStorage.getItem(langStorageKey) || 'All';
+    });
+
+    useEffect(() => {
+        const saved = sessionStorage.getItem(langStorageKey);
+        if (saved) {
+            setActiveLang(saved);
+        } else {
+            setActiveLang('All');
+        }
+    }, [langStorageKey]);
+
+    useEffect(() => {
+        sessionStorage.setItem(langStorageKey, activeLang);
+    }, [activeLang, langStorageKey]);
+
     const [scrolled, setScrolled] = useState(false);
     const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+    const [isEditing, setIsEditing] = useState(false);
+
+    // Keep local copy of book details to reflect edits instantly
+    const [bookDetails, setBookDetails] = useState({ name: book.name, icon: book.icon });
 
     useEffect(() => {
         const loadSongs = async () => {
@@ -22,6 +46,18 @@ const CustomBookView = ({ book, onBack, onSongSelect, onAddSong }) => {
         window.addEventListener('app:custom_songs_updated', loadSongs);
         return () => window.removeEventListener('app:custom_songs_updated', loadSongs);
     }, [book.id]);
+
+    useEffect(() => {
+        const handleBack = (e) => {
+            if (isEditing) {
+                setIsEditing(false);
+                e.preventDefault();
+            }
+        };
+
+        window.addEventListener('app:back_requested', handleBack);
+        return () => window.removeEventListener('app:back_requested', handleBack);
+    }, [isEditing]);
 
     const handleScroll = (e) => {
         setScrolled(e.target.scrollTop > 20);
@@ -90,6 +126,23 @@ const CustomBookView = ({ book, onBack, onSongSelect, onAddSong }) => {
         }
     }, [availableLangs, activeLang]);
 
+    const fuse = useMemo(() => {
+        return new Fuse(songs, {
+            keys: [
+                { name: 'number', weight: 3 },
+                { name: 'title', weight: 2 },
+                { name: 'romanizedTitle', weight: 1.5 },
+                { name: 'searchRomanizedTitle', weight: 1.5 },
+                { name: 'lyrics', weight: 1 },
+                { name: 'romanizedLyrics', weight: 1 },
+                { name: 'searchRomanizedLyrics', weight: 1 }
+            ],
+            threshold: 0.35,
+            ignoreLocation: true,
+            useExtendedSearch: true
+        });
+    }, [songs]);
+
     const filteredSongs = useMemo(() => {
         let result = songs;
 
@@ -98,17 +151,39 @@ const CustomBookView = ({ book, onBack, onSongSelect, onAddSong }) => {
         }
 
         if (searchQuery) {
-            const query = searchQuery.toLowerCase();
-            result = result.filter(s => 
-                s.title.toLowerCase().includes(query) ||
-                String(s.number).includes(query) ||
-                s.lyrics.toLowerCase().includes(query)
-            );
+            const normalize = (text) => text.toLowerCase().replace(/[.,!?;:'"()]/g, '').replace(/\s+/g, ' ').trim();
+            const query = normalize(searchQuery);
+
+            if (query) {
+                const exactNumMatch = result.filter(s => String(s.number) === query);
+                let fuzzyResults = fuse.search(query).map(res => res.item);
+                
+                if (activeLang !== 'All') {
+                    fuzzyResults = fuzzyResults.filter(s => s.language === activeLang);
+                }
+                
+                result = [...new Set([...exactNumMatch, ...fuzzyResults])];
+            }
+        } else {
+            // Sort by number only when not searching to preserve Fuse.js relevance
+            result.sort((a, b) => (parseInt(a.number) || 0) - (parseInt(b.number) || 0));
         }
 
-        // Sort by number
-        return result.sort((a, b) => (parseInt(a.number) || 0) - (parseInt(b.number) || 0));
-    }, [songs, searchQuery, activeLang]);
+        return result;
+    }, [songs, searchQuery, activeLang, fuse]);
+
+    if (isEditing) {
+        return (
+            <AddCustomBook 
+                bookToEdit={{ ...book, ...bookDetails }}
+                onBack={() => setIsEditing(false)}
+                onSuccess={(newName, newIcon) => {
+                    setIsEditing(false);
+                    setBookDetails({ name: newName, icon: newIcon });
+                }}
+            />
+        );
+    }
 
     return (
         <div className="fixed inset-0 bg-[#0f1016] z-50 animate-fade-in flex flex-col h-screen">
@@ -117,8 +192,8 @@ const CustomBookView = ({ book, onBack, onSongSelect, onAddSong }) => {
 
             {/* Header */}
             <div className={`
-                fixed z-40 transition-all duration-300
-                ${scrolled ? 'left-2 right-2 rounded-[2rem] bg-[#0f1016]/80 backdrop-blur-3xl border border-white/10 shadow-2xl' : 'left-0 right-0 bg-transparent'}
+                fixed z-40 transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)]
+                ${scrolled ? 'left-2 right-2 rounded-[2rem] bg-[#0f1016]/80 backdrop-blur-3xl border border-white/10 shadow-2xl' : 'left-0 right-0 bg-transparent border border-transparent rounded-[2rem]'}
             `} style={{ 
                 top: scrolled ? 'calc(env(safe-area-inset-top, 0px) + 0.5rem)' : '0px',
                 paddingTop: scrolled ? '0.5rem' : 'calc(1.25rem + env(safe-area-inset-top, 0px))',
@@ -133,10 +208,13 @@ const CustomBookView = ({ book, onBack, onSongSelect, onAddSong }) => {
                             <ArrowLeft size={20} className="text-white" />
                         </button>
                         <h1 className="text-xl font-bold text-white tracking-wide font-serif truncate capitalize">
-                            {book.name}
+                            {bookDetails.name}
                         </h1>
                     </div>
                     <div className="flex items-center gap-2">
+                        <button onClick={() => setIsEditing(true)} className="w-10 h-10 rounded-full flex items-center justify-center bg-white/10 hover:bg-white/20 text-white transition-colors border border-white/20">
+                            <Edit2 size={18} />
+                        </button>
                         <button onClick={handleShareBook} className="w-10 h-10 rounded-full flex items-center justify-center bg-blue-500/10 hover:bg-blue-500/20 text-blue-400 transition-colors border border-blue-500/20">
                             <Share2 size={18} />
                         </button>
@@ -196,8 +274,8 @@ const CustomBookView = ({ book, onBack, onSongSelect, onAddSong }) => {
                             <button
                                 key={song.id}
                                 onClick={() => {
-                                    const contextWithCategory = filteredSongs.map(s => ({ ...s, category: book.name }));
-                                    onSongSelect({ ...song, category: book.name }, contextWithCategory);
+                                    const contextWithCategory = filteredSongs.map(s => ({ ...s, category: bookDetails.name }));
+                                    onSongSelect({ ...song, category: bookDetails.name }, contextWithCategory);
                                 }}
                                 className="w-full relative group px-6 py-5 flex items-center gap-5 hover:bg-white/[0.07] active:bg-white/[0.1] transition-all duration-200 border-b border-white/5 last:border-0"
                             >
@@ -245,7 +323,7 @@ const CustomBookView = ({ book, onBack, onSongSelect, onAddSong }) => {
             <ConfirmModal 
                 isOpen={showDeleteConfirm}
                 title="Delete Song Book"
-                message={`Are you sure you want to delete "${book.name}" and all its songs? This cannot be undone.`}
+                message={`Are you sure you want to delete "${bookDetails.name}" and all its songs? This cannot be undone.`}
                 onConfirm={executeDelete}
                 onCancel={() => setShowDeleteConfirm(false)}
             />

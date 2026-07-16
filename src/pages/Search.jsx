@@ -4,6 +4,7 @@ import { getAllSongs } from '../utils/songStorage';
 import { getAllCustomSongs } from '../services/customBooksStorage';
 import { CATEGORIES } from '../data/categories';
 import { addToSearchHistory, getSearchHistory, removeFromSearchHistory, clearSearchHistory } from '../utils/history';
+import Fuse from 'fuse.js';
 
 const getIconComponent = (iconId) => {
     switch (iconId) {
@@ -59,6 +60,25 @@ const Search = ({ onBack, onSongSelect }) => {
         clearSearchHistory();
     };
 
+    const fuse = React.useMemo(() => {
+        return new Fuse(allSongs, {
+            keys: [
+                { name: 'number', weight: 3 },
+                { name: 'title', weight: 2 },
+                { name: 'romanizedTitle', weight: 1.5 },
+                { name: 'searchRomanizedTitle', weight: 1.5 },
+                { name: 'lyrics', weight: 1 },
+                { name: 'teluguLyrics', weight: 1 },
+                { name: 'romanizedLyrics', weight: 1 },
+                { name: 'searchRomanizedLyrics', weight: 1 },
+                { name: 'category', weight: 0.5 }
+            ],
+            threshold: 0.35,
+            ignoreLocation: true,
+            useExtendedSearch: true
+        });
+    }, [allSongs]);
+
     const filteredResults = React.useMemo(() => {
         if (!query) return [];
 
@@ -89,78 +109,37 @@ const Search = ({ onBack, onSongSelect }) => {
         // Remove extra spaces again after removing keywords
         cleanedQuery = cleanedQuery.replace(/\s+/g, ' ').trim();
 
-        // Filter Songs
-        // Filter Songs with Deduplication
+        if (!cleanedQuery && targetCategory) {
+            return allSongs.filter(s => s.category?.toLowerCase() === targetCategory.toLowerCase()).slice(0, 100);
+        }
+
+        // Exact number match takes absolute precedence
+        const exactNumMatch = allSongs.filter(s => String(s.number) === cleanedQuery);
+        
+        // Perform fuzzy search
+        const fuzzyResults = fuse.search(cleanedQuery).map(result => result.item);
+        
+        // Merge exact numbers first, then fuzzy results
+        let results = [...new Set([...exactNumMatch, ...fuzzyResults])];
+
+        // Apply category filter if needed
+        if (targetCategory) {
+            results = results.filter(s => s.category?.toLowerCase() === targetCategory.toLowerCase());
+        }
+
+        // Deduplicate and return final
         const seen = new Set();
-
-        const results = allSongs.filter(song => {
-            // 1. If Category detected, enforce it
-            if (targetCategory && song.category !== targetCategory) return false;
-
-            // 2. Perform Match on normalized attributes
-            const normalizedTitle = normalize(song.title);
-            const normalizedNumber = String(song.number); // Numbers usually don't have commas
-
-            const normalizedLyrics = (song.lyrics && typeof song.lyrics === 'string')
-                ? normalize(song.lyrics)
-                : '';
-
-            const normalizedRomanizedTitle = (song.romanizedTitle && typeof song.romanizedTitle === 'string')
-                ? normalize(song.romanizedTitle) : '';
-            const normalizedRomanizedLyrics = (song.romanizedLyrics && typeof song.romanizedLyrics === 'string')
-                ? normalize(song.romanizedLyrics) : '';
-            const normalizedTeluguLyrics = (song.teluguLyrics && typeof song.teluguLyrics === 'string')
-                ? normalize(song.teluguLyrics) : '';
-            const normalizedCategory = normalize(song.category || '');
-
-            const matches = (
-                normalizedTitle.includes(cleanedQuery) ||
-                normalizedNumber.includes(cleanedQuery) ||
-                normalizedLyrics.includes(cleanedQuery) ||
-                normalizedRomanizedTitle.includes(cleanedQuery) ||
-                normalizedRomanizedLyrics.includes(cleanedQuery) ||
-                normalizedTeluguLyrics.includes(cleanedQuery) ||
-                (song.isCustom && normalizedCategory.includes(cleanedQuery))
-            );
-
-            if (matches) {
-                // Deduplicate
-                const key = song.number ? `${song.category}-${song.number}` : `${song.category}-${song.title}`;
-                if (seen.has(key)) return false;
+        const finalResults = [];
+        for (const song of results) {
+            const key = song.number ? `${song.category}-${song.number}` : `${song.category}-${song.title}`;
+            if (!seen.has(key)) {
                 seen.add(key);
-                return true;
+                finalResults.push(song);
             }
-            return false;
-        });
+        }
 
-        // Sort Logic:
-        results.sort((a, b) => {
-            // 1. Exact Number Match (Absolute Priority)
-            const queryExact = cleanedQuery; // Use the normalized query
-            const isExactNumA = String(a.number) === queryExact;
-            const isExactNumB = String(b.number) === queryExact;
-
-            if (isExactNumA && !isExactNumB) return -1;
-            if (!isExactNumA && isExactNumB) return 1;
-
-            // 2. English Categories Priority
-            const englishCats = ['hymns', 'choruses', 'supplement'];
-            const isAEnglish = englishCats.includes(a.category?.toLowerCase());
-            const isBEnglish = englishCats.includes(b.category?.toLowerCase());
-
-            if (isAEnglish && !isBEnglish) return -1;
-            if (!isAEnglish && isBEnglish) return 1;
-
-            // 3. Numeric Sort (Ascending)
-            const numA = parseInt(a.number) || 0;
-            const numB = parseInt(b.number) || 0;
-            if (numA !== numB) return numA - numB;
-
-            return 0;
-        });
-
-        return results.slice(0, 100);
-    }, [query]);
+        return finalResults.slice(0, 100);
+    }, [query, allSongs, fuse]);
 
     // Separate history groups
     const historyTerms = searchHistory.filter(item => typeof item === 'string');

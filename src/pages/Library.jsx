@@ -70,7 +70,7 @@ const Library = ({ favorites, playlists, onPlaylistClick, onSongClick, onCreateP
                                 <p className="text-sm text-muted mt-1 mb-6">Mark songs with the heart icon to save them here.</p>
                                 <button
                                     onClick={() => setIsAddingFavorites(true)}
-                                    className="px-6 py-3 bg-accent-violet text-white rounded-xl font-medium shadow-lg hover:bg-accent-violet/90 active:scale-95 transition-all flex items-center gap-2 mx-auto"
+                                    className="px-6 py-3 bg-accent-violet text-text-on-accent rounded-xl font-medium shadow-lg hover:bg-accent-violet/90 active:scale-95 transition-all flex items-center gap-2 mx-auto"
                                 >
                                     <Plus size={18} />
                                     Add Favourites
@@ -186,7 +186,7 @@ const Library = ({ favorites, playlists, onPlaylistClick, onSongClick, onCreateP
             {activeTab === 'favorites' && favorites.length > 0 && (
                 <button
                     onClick={() => setIsAddingFavorites(true)}
-                    className="fixed bottom-24 right-6 w-14 h-14 bg-accent-violet text-white rounded-full flex items-center justify-center shadow-[0_0_20px_rgba(139,92,246,0.4)] z-40 hover:scale-105 active:scale-95 transition-all"
+                    className="fixed bottom-24 right-6 w-14 h-14 bg-accent-violet text-text-on-accent rounded-full flex items-center justify-center shadow-[0_0_20px_rgba(139,92,246,0.4)] z-40 hover:scale-105 active:scale-95 transition-all"
                 >
                     <Plus size={24} />
                 </button>
@@ -215,7 +215,7 @@ const Library = ({ favorites, playlists, onPlaylistClick, onSongClick, onCreateP
 
             {/* Toast for Adding Favourites */}
             {toastMessage && (
-                <div className="fixed bottom-24 left-1/2 -translate-x-1/2 bg-accent-violet text-white px-5 py-2.5 rounded-full shadow-lg z-[110] animate-fade-in-up text-sm font-medium whitespace-nowrap">
+                <div className="fixed bottom-24 left-1/2 -translate-x-1/2 bg-accent-violet text-text-on-accent px-5 py-2.5 rounded-full shadow-lg z-[110] animate-fade-in-up text-sm font-medium whitespace-nowrap">
                     {toastMessage}
                 </div>
             )}

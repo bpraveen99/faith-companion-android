@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { ArrowLeft, BookPlus, BookOpen, Guitar, Flame, Users, Sun, Sparkles, Tent, Heart, Check } from 'lucide-react';
-import { createCustomBook, getCustomBooks } from '../services/customBooksStorage';
+import { createCustomBook, getCustomBooks, updateCustomBook } from '../services/customBooksStorage';
 import Toast from '../components/Toast';
 
 const PRESET_ICONS = [
@@ -14,9 +14,9 @@ const PRESET_ICONS = [
     { id: 'heart', icon: Heart, label: 'Favorite' },
 ];
 
-const AddCustomBook = ({ onBack, onSuccess }) => {
-    const [name, setName] = useState('');
-    const [selectedIcon, setSelectedIcon] = useState('book');
+const AddCustomBook = ({ onBack, onSuccess, bookToEdit = null }) => {
+    const [name, setName] = useState(bookToEdit ? bookToEdit.name : '');
+    const [selectedIcon, setSelectedIcon] = useState(bookToEdit ? bookToEdit.icon : 'book');
     const [toast, setToast] = useState(null);
 
     const handleCreate = async () => {
@@ -32,18 +32,25 @@ const AddCustomBook = ({ onBack, onSuccess }) => {
 
         try {
             const existingBooks = await getCustomBooks();
-            const isDuplicate = existingBooks.some(book => book.name.toLowerCase() === capitalizedName.toLowerCase());
+            const isDuplicate = existingBooks.some(book => 
+                book.name.toLowerCase() === capitalizedName.toLowerCase() && 
+                (!bookToEdit || book.id !== bookToEdit.id)
+            );
             
             if (isDuplicate) {
                 setToast({ message: "A book with this name already exists.", type: 'error' });
                 return;
             }
 
-            await createCustomBook(capitalizedName, selectedIcon);
+            if (bookToEdit) {
+                await updateCustomBook(bookToEdit.id, capitalizedName, selectedIcon);
+            } else {
+                await createCustomBook(capitalizedName, selectedIcon);
+            }
             window.dispatchEvent(new Event('app:custom_books_updated'));
-            onSuccess();
+            onSuccess(capitalizedName, selectedIcon);
         } catch (e) {
-            setToast({ message: "Failed to create book.", type: 'error' });
+            setToast({ message: "Failed to save book.", type: 'error' });
         }
     };
 
@@ -60,10 +67,12 @@ const AddCustomBook = ({ onBack, onSuccess }) => {
                 >
                     <ArrowLeft size={20} className="text-white" />
                 </button>
-                <h1 className="text-xl font-bold text-white tracking-wide font-serif">New Song Book</h1>
+                <h1 className="text-xl font-bold text-white tracking-wide font-serif">
+                    {bookToEdit ? 'Edit Song Book' : 'New Song Book'}
+                </h1>
             </div>
 
-            <div className="flex-1 px-5 pt-8 relative z-10">
+            <div className="flex-1 px-5 pt-8 relative z-10 overflow-y-auto pb-32">
                 <div className="card-glass p-6">
                     <div className="w-16 h-16 bg-accent-violet/10 rounded-full flex items-center justify-center mb-6 mx-auto border border-accent-violet/20 shadow-[0_0_15px_rgba(139,92,246,0.2)]">
                         {(() => {
@@ -114,7 +123,7 @@ const AddCustomBook = ({ onBack, onSuccess }) => {
                         onClick={handleCreate}
                         className="w-full bg-accent-violet hover:bg-accent-violet/90 text-text-on-accent font-bold py-3 rounded-xl transition-all shadow-lg shadow-accent-violet/20"
                     >
-                        Create Book
+                        {bookToEdit ? 'Save Changes' : 'Create Book'}
                     </button>
                 </div>
             </div>

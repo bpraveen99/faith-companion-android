@@ -1,9 +1,11 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { ArrowLeft, Heart, Music2, Type, MoreVertical, X, Share2, Youtube, SkipBack, SkipForward, Play, Plus, Home, Download, Search, Image, Languages, Globe, Edit, Trash2, FileText, ChevronRight } from 'lucide-react';
+import { ArrowLeft, Heart, Music2, Type, MoreVertical, X, Share2, Youtube, SkipBack, SkipForward, Play, Pause, Plus, Home, Download, Search, Image, Languages, Globe, Edit, Trash2, FileText, ChevronRight, Presentation, RotateCcw, Flag } from 'lucide-react';
 import { CATEGORIES } from '../data/categories';
 import { exportAsImage } from '../utils/downloadUtils';
 import Toast from '../components/Toast';
 import StickyNotesModal from '../components/StickyNotesModal';
+import { exportSongToPPTX } from '../utils/pptExport';
+import Fuse from 'fuse.js';
 
 const SongDetail = ({ song, onBack, isFavorite, onToggleFavorite, playlists = [], onCreatePlaylist, onAddToSpecificPlaylist, songList = [], onNavigate, onHome, fontSize = 20, onFontSizeChange, lowPowerMode = false, onEditCustomSong, onDeleteCustomSong }) => {
     const [showMenu, setShowMenu] = useState(false);
@@ -22,6 +24,19 @@ const SongDetail = ({ song, onBack, isFavorite, onToggleFavorite, playlists = []
     });
 
     useEffect(() => {
+        if (!window.YT) {
+            const tag = document.createElement('script');
+            tag.src = 'https://www.youtube.com/iframe_api';
+            const firstScriptTag = document.getElementsByTagName('script')[0];
+            if (firstScriptTag && firstScriptTag.parentNode) {
+                firstScriptTag.parentNode.insertBefore(tag, firstScriptTag);
+            } else {
+                document.head.appendChild(tag);
+            }
+        }
+    }, []);
+
+    useEffect(() => {
         localStorage.setItem(storageKey, showRomanized);
     }, [showRomanized, storageKey]);
 
@@ -37,6 +52,10 @@ const SongDetail = ({ song, onBack, isFavorite, onToggleFavorite, playlists = []
     // Notes State
     const [showNotesModal, setShowNotesModal] = useState(false);
     const [hasNotes, setHasNotes] = useState(false);
+
+    // Report State
+    const [showReportModal, setShowReportModal] = useState(false);
+    const [reportUrl, setReportUrl] = useState('');
 
 
     // Scroll detection for immersive header
@@ -104,9 +123,223 @@ const SongDetail = ({ song, onBack, isFavorite, onToggleFavorite, playlists = []
     const handleNext = () => { if (hasNext) onNavigate(songList[currentIndex + 1], songList); };
     const handlePrev = () => { if (hasPrev) onNavigate(songList[currentIndex - 1], songList); };
 
+    const [showYouTubePlayer, setShowYouTubePlayer] = useState(false);
+    const [isVideoVisible, setIsVideoVisible] = useState(true);
+    const [isPlaying, setIsPlaying] = useState(false);
+    const [progress, setProgress] = useState(0);
+    const [duration, setDuration] = useState(0);
+    const iframeRef = useRef(null);
+    const playerRef = useRef(null);
+
+    // Auto fade out state for media player
+    const [playerIdle, setPlayerIdle] = useState(false);
+    const idleTimerRef = useRef(null);
+
+    const resetPlayerIdle = React.useCallback(() => {
+        setPlayerIdle(false);
+        if (idleTimerRef.current) clearTimeout(idleTimerRef.current);
+        if (showYouTubePlayer && displaySong?.youtube) {
+            idleTimerRef.current = setTimeout(() => {
+                setPlayerIdle(true);
+            }, 4000); // Fade out after 4 seconds of no interaction
+        }
+    }, [showYouTubePlayer, displaySong]);
+
+    useEffect(() => {
+        resetPlayerIdle();
+        return () => { if (idleTimerRef.current) clearTimeout(idleTimerRef.current); }
+    }, [resetPlayerIdle]);
+
+    // Reset player state when changing songs
+    useEffect(() => {
+        setProgress(0);
+        setDuration(0);
+        setIsPlaying(false);
+    }, [displaySong?.id]);
+
+    const youtubeEmbedUrl = React.useMemo(() => {
+        const url = displaySong.youtube;
+        if (!url) return '';
+        let finalUrl = url;
+        if (url.includes('youtube.com/embed/')) {
+            finalUrl = url;
+        } else {
+            const match = url.match(/(?:youtu\.be\/|youtube\.com\/(?:embed\/|v\/|watch\?v=|watch\?.+&v=))([\w-]{11})/);
+            if (match) {
+                finalUrl = `https://www.youtube.com/embed/${match[1]}?autoplay=1&`;
+            } else if (url.length === 11 && /^[\w-]{11}$/.test(url)) {
+                finalUrl = `https://www.youtube.com/embed/${url}?autoplay=1&`;
+            }
+        }
+        if (!finalUrl.includes('enablejsapi=1')) {
+            finalUrl += (finalUrl.endsWith('?') ? '' : '&') + 'enablejsapi=1';
+        }
+        return finalUrl;
+    }, [displaySong.youtube]);
+
+    const youtubeThumbnailUrl = React.useMemo(() => {
+        const url = displaySong.youtube;
+        if (!url) return '';
+        const match = url.match(/(?:youtu\.be\/|youtube\.com\/(?:embed\/|v\/|watch\?v=|watch\?.+&v=))([\w-]{11})/);
+        const videoId = match ? match[1] : (url.length === 11 && /^[\w-]{11}$/.test(url) ? url : null);
+        return videoId ? `https://img.youtube.com/vi/${videoId}/mqdefault.jpg` : '';
+    }, [displaySong.youtube]);
+
+    useEffect(() => {
+        let interval;
+        if (isPlaying && showYouTubePlayer) {
+            interval = setInterval(() => {
+                if (playerRef.current && playerRef.current.getCurrentTime && playerRef.current.getDuration) {
+                    setProgress(playerRef.current.getCurrentTime());
+                    setDuration(playerRef.current.getDuration());
+                }
+            }, 1000);
+        } else if (!isPlaying && progress !== 0) {
+            clearInterval(interval);
+        }
+        return () => clearInterval(interval);
+    }, [isPlaying, showYouTubePlayer]);
+
+    const handleSeek = (e) => {
+        const rect = e.currentTarget.getBoundingClientRect();
+        const percent = (e.clientX - rect.left) / rect.width;
+        if (playerRef.current && duration > 0) {
+            const newTime = percent * duration;
+            playerRef.current.seekTo(newTime, true);
+            setProgress(newTime);
+        }
+    };
+
+    const formatTime = (seconds) => {
+        if (!seconds || isNaN(seconds)) return "0:00";
+        const m = Math.floor(seconds / 60);
+        const s = Math.floor(seconds % 60);
+        return `${m}:${s < 10 ? '0' : ''}${s}`;
+    };
+
+    useEffect(() => {
+        if (showYouTubePlayer && iframeRef.current) {
+            let attempts = 0;
+            const initPlayer = () => {
+                if (window.YT && window.YT.Player && !playerRef.current) {
+                    playerRef.current = new window.YT.Player(iframeRef.current, {
+                        events: {
+                            onReady: (event) => {
+                                event.target.playVideo();
+                            },
+                            onStateChange: (event) => {
+                                if (event.data === window.YT.PlayerState.PLAYING) {
+                                    setIsPlaying(true);
+                                } else if (event.data === window.YT.PlayerState.PAUSED || event.data === window.YT.PlayerState.ENDED) {
+                                    setIsPlaying(false);
+                                }
+                            }
+                        }
+                    });
+                } else if (!window.YT && attempts < 20) {
+                    attempts++;
+                    setTimeout(initPlayer, 500);
+                }
+            };
+            initPlayer();
+        } else {
+            playerRef.current = null;
+        }
+    }, [showYouTubePlayer, youtubeEmbedUrl]);
+
+    const getAdvancedSearchQuery = () => {
+        let searchPhrase = displaySong.title;
+        if (displaySong.lyrics && typeof displaySong.lyrics === 'string') {
+            // Extract first two meaningful lines
+            const lines = displaySong.lyrics
+                .split('\n')
+                .map(line => line.trim())
+                .filter(line => line && !line.startsWith('[') && !line.toLowerCase().startsWith('chorus'));
+
+            if (lines.length >= 2) {
+                // Strip leading numbers like "1. ", "2)", etc.
+                const cleanLine1 = lines[0].replace(/^\d+\s*[.)]?\s*/, '').trim();
+                const cleanLine2 = lines[1].replace(/^\d+\s*[.)]?\s*/, '').trim();
+                if (cleanLine1 && cleanLine2) {
+                    searchPhrase = `${cleanLine1} ${cleanLine2}`;
+                }
+            } else if (lines.length === 1) {
+                const cleanLine1 = lines[0].replace(/^\d+\s*[.)]?\s*/, '').trim();
+                if (cleanLine1) searchPhrase = cleanLine1;
+            }
+        }
+        return encodeURIComponent(`${searchPhrase} Christian song lyrics`);
+    };
+
     const handleYouTubeSearch = () => {
-        const query = encodeURIComponent(`${displaySong.title} Christian song lyrics`);
-        window.open(`https://www.youtube.com/results?search_query=${query}`, '_blank');
+        if (displaySong.youtube) {
+            setShowYouTubePlayer(true);
+            setIsVideoVisible(true);
+            setIsPlaying(true);
+            if (contentRef.current) {
+                contentRef.current.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+        } else {
+            window.open(`https://www.youtube.com/results?search_query=${getAdvancedSearchQuery()}`, '_blank');
+        }
+    };
+
+    const togglePlayPause = () => {
+        if (playerRef.current && playerRef.current.getPlayerState) {
+            const state = playerRef.current.getPlayerState();
+            if (state === 1) { // PLAYING
+                playerRef.current.pauseVideo();
+                setIsPlaying(false);
+            } else {
+                playerRef.current.playVideo();
+                setIsPlaying(true);
+            }
+        } else if (iframeRef.current) {
+            const func = isPlaying ? 'pauseVideo' : 'playVideo';
+            iframeRef.current.contentWindow.postMessage(JSON.stringify({ event: 'command', func: func, args: [] }), '*');
+            setIsPlaying(!isPlaying);
+        }
+    };
+
+    const handleReportVideo = (e) => {
+        e.stopPropagation();
+        setShowReportModal(true);
+        setReportUrl('');
+    };
+
+    const submitReport = async () => {
+        import('../services/GoogleFormService').then(({ submitFeedback }) => {
+            submitFeedback({
+                email: '',
+                issueType: 'Bug Report',
+                description: `INCORRECT VIDEO REPORT\nSong: ${displaySong.title} (ID: ${displaySong.id})\nCurrent Video: ${displaySong.youtube}\nSuggested Video: ${reportUrl || 'None provided'}`
+            });
+        });
+        setShowReportModal(false);
+        setToast({ message: 'Report submitted. Thank you!', type: 'success' });
+    };
+
+    const skipBackward = () => {
+        if (playerRef.current && playerRef.current.getCurrentTime) {
+            const currentTime = playerRef.current.getCurrentTime();
+            playerRef.current.seekTo(Math.max(0, currentTime - 10), true);
+        }
+    };
+
+    const skipForward = () => {
+        if (playerRef.current && playerRef.current.getCurrentTime && playerRef.current.getDuration) {
+            const currentTime = playerRef.current.getCurrentTime();
+            const duration = playerRef.current.getDuration();
+            playerRef.current.seekTo(Math.min(duration, currentTime + 10), true);
+        }
+    };
+
+    const replayVideo = () => {
+        if (playerRef.current && playerRef.current.seekTo) {
+            playerRef.current.seekTo(0, true);
+            playerRef.current.playVideo();
+            setIsPlaying(true);
+        }
     };
 
     const handleDownloadImage = async (share = false) => {
@@ -156,6 +389,17 @@ const SongDetail = ({ song, onBack, isFavorite, onToggleFavorite, playlists = []
         }
     };
 
+    const handleDownloadPPT = async () => {
+        try {
+            setToast({ message: "Generating Presentation...", type: 'info' });
+            await exportSongToPPTX(displaySong);
+            setToast({ message: "Presentation exported successfully!", type: 'success' });
+        } catch (e) {
+            console.error('Error generating PPT:', e);
+            setToast({ message: "Failed to generate PowerPoint.", type: 'error' });
+        }
+    };
+
     const handleCreateAndAdd = () => {
         if (!newPlaylistName.trim()) return;
         const newId = onCreatePlaylist(newPlaylistName);
@@ -175,6 +419,7 @@ const SongDetail = ({ song, onBack, isFavorite, onToggleFavorite, playlists = []
             contentRef.current.scrollTop = 0;
         }
         setScrolled(false);
+        setShowYouTubePlayer(false);
     }, [displaySong.id]);
 
     // Intercept Android back button for inner modals (close layer by layer)
@@ -198,32 +443,57 @@ const SongDetail = ({ song, onBack, isFavorite, onToggleFavorite, playlists = []
             } else if (showNotesModal) {
                 setShowNotesModal(false);
                 e.preventDefault();
+            } else if (showYouTubePlayer) {
+                setShowYouTubePlayer(false);
+                e.preventDefault();
+            } else if (showReportModal) {
+                setShowReportModal(false);
+                e.preventDefault();
             }
         };
 
         window.addEventListener('app:back_requested', handleBack);
         return () => window.removeEventListener('app:back_requested', handleBack);
-    }, [showShareModal, showPlaylistModal, showSearch, showMenu, showAppearance, showNotesModal]);
+    }, [showShareModal, showPlaylistModal, showSearch, showMenu, showAppearance, showNotesModal, showYouTubePlayer, showReportModal]);
+
+    // Fuse Search instance
+    const fuse = React.useMemo(() => {
+        return new Fuse(songList, {
+            keys: [
+                { name: 'number', weight: 3 },
+                { name: 'title', weight: 2 },
+                { name: 'romanizedTitle', weight: 1.5 },
+                { name: 'searchRomanizedTitle', weight: 1.5 },
+                { name: 'lyrics', weight: 1 },
+                { name: 'teluguLyrics', weight: 1 },
+                { name: 'romanizedLyrics', weight: 1 },
+                { name: 'searchRomanizedLyrics', weight: 1 },
+                { name: 'category', weight: 0.5 }
+            ],
+            threshold: 0.35,
+            ignoreLocation: true,
+            useExtendedSearch: true
+        });
+    }, [songList]);
 
     // Search Logic
     const filteredSongs = React.useMemo(() => {
         if (!searchQuery) return [];
-        // Remove punctuation and extra spaces for matching
         const normalize = (text) => text.toLowerCase().replace(/[.,!?;:'"()]/g, '').replace(/\s+/g, ' ').trim();
-        const query = normalize(searchQuery);
-        return songList.filter(s =>
-            normalize(s.title).includes(query) ||
-            String(s.number).includes(query) ||
-            (s.lyrics && typeof s.lyrics === 'string' && normalize(s.lyrics).includes(query)) ||
-            (s.romanizedTitle && typeof s.romanizedTitle === 'string' && normalize(s.romanizedTitle).includes(query)) ||
-            (s.romanizedLyrics && typeof s.romanizedLyrics === 'string' && normalize(s.romanizedLyrics).includes(query)) ||
-            (s.teluguLyrics && typeof s.teluguLyrics === 'string' && normalize(s.teluguLyrics).includes(query))
-        ).slice(0, 50); // Limit results for performance
-    }, [songList, searchQuery]);
+        const cleanedQuery = normalize(searchQuery);
+
+        if (!cleanedQuery) return [];
+
+        const exactNumMatch = songList.filter(s => String(s.number) === cleanedQuery);
+        const fuzzyResults = fuse.search(cleanedQuery).map(result => result.item);
+
+        const results = [...new Set([...exactNumMatch, ...fuzzyResults])];
+        return results.slice(0, 50); // Limit results for performance
+    }, [searchQuery, songList, fuse]);
 
     // Format lyrics logic
     const currentLyrics = showRomanized
-        ? (displaySong.romanizedLyrics || displaySong.teluguLyrics || displaySong.lyrics)
+        ? (displaySong.teluguLyrics || displaySong.romanizedLyrics || displaySong.lyrics)
         : displaySong.lyrics;
 
 
@@ -271,7 +541,7 @@ const SongDetail = ({ song, onBack, isFavorite, onToggleFavorite, playlists = []
 
                     {/* Center: Title Fade In */}
                     <h1 className={`text-sm font-bold text-white/90 transition-all duration-500 font-serif ${scrolled ? 'opacity-100 translate-y-0' : 'opacity-0 -translate-y-2'} truncate flex-1 text-center mx-4`}>
-                        {showRomanized ? (displaySong.romanizedTitle || displaySong.title) : displaySong.title}
+                        {showRomanized ? (displaySong.teluguTitle || displaySong.romanizedTitle || displaySong.title) : displaySong.title}
                     </h1>
 
                     {/* Right: Actions */}
@@ -302,7 +572,7 @@ const SongDetail = ({ song, onBack, isFavorite, onToggleFavorite, playlists = []
                                                 max="42"
                                                 value={fontSize}
                                                 onChange={(e) => onFontSizeChange(parseInt(e.target.value))}
-                                                className="flex-1 h-1.5 bg-white/20 rounded-lg appearance-none cursor-pointer accent-accent-violet hover:accent-accent-pink transition-all"
+                                                className="flex-1 h-1.5 bg-white/20 rounded-lg appearance-none cursor-pointer accent-accent-violet hover:accent-accent-glow transition-all"
                                             />
                                             <span className="text-lg text-white font-serif">A</span>
                                         </div>
@@ -315,23 +585,23 @@ const SongDetail = ({ song, onBack, isFavorite, onToggleFavorite, playlists = []
 
                         {/* Dynamic Action Icons */}
                         {(displaySong.romanizedLyrics || displaySong.teluguLyrics) ? (
-                            <button
-                                onClick={() => setShowRomanized(!showRomanized)}
-                                className={`h-10 px-3 rounded-full flex items-center justify-center gap-1.5 transition-all bg-black/20 hover:bg-black/30 backdrop-blur-md border border-white/5 active:scale-95 ${showRomanized ? 'border-accent-pink bg-accent-pink/10 shadow-[0_0_10px_rgba(2ec4b6,0.2)]' : ''}`}
-                                title={showRomanized ? "Show Main Lyrics" : "Translate Lyrics"}
-                            >
-                                {showRomanized ? (
-                                    <>
-                                        <Globe size={14} className="text-accent-pink" />
-                                        <span className="font-bold text-[13px] text-accent-pink">En</span>
-                                    </>
-                                ) : (
-                                    <>
-                                        <Globe size={14} className="text-white" />
-                                        <span className="font-bold text-[13px] text-white">తె</span>
-                                    </>
-                                )}
-                            </button>
+                            (() => {
+                                const isNativeEnglish = !!displaySong.teluguLyrics;
+                                const isCurrentlyEnglish = isNativeEnglish ? !showRomanized : showRomanized;
+
+                                return (
+                                    <button
+                                        onClick={() => setShowRomanized(!showRomanized)}
+                                        className={`h-10 px-3 rounded-full flex items-center justify-center gap-1.5 transition-all bg-black/20 hover:bg-black/30 backdrop-blur-md border border-white/5 active:scale-95 ${showRomanized ? 'border-accent-glow bg-accent-glow/10 shadow-[0_0_10px_rgba(2ec4b6,0.2)]' : ''}`}
+                                        title={showRomanized ? "Show Main Lyrics" : "Translate Lyrics"}
+                                    >
+                                        <Globe size={14} className={showRomanized ? "text-accent-glow" : "text-white"} />
+                                        <span className={`font-bold text-[13px] ${showRomanized ? "text-accent-glow" : "text-white"}`}>
+                                            {isCurrentlyEnglish ? 'తె' : 'En'}
+                                        </span>
+                                    </button>
+                                );
+                            })()
                         ) : (
                             <button
                                 onClick={() => setShowShareModal(true)}
@@ -424,9 +694,6 @@ const SongDetail = ({ song, onBack, isFavorite, onToggleFavorite, playlists = []
                 className="flex-1 overflow-y-auto"
                 ref={contentRef}
                 onScroll={handleScroll}
-                onTouchStart={handleTouchStart}
-                onTouchMove={handleTouchMove}
-                onTouchEnd={handleTouchEnd}
             >
                 <div className="pb-40 px-6 max-w-2xl mx-auto" style={{ paddingTop: 'calc(7rem + env(safe-area-inset-top, 0px))' }} ref={songRef}>
                     <div className="mb-10 animate-fade-in text-center flex flex-col items-center">
@@ -439,7 +706,7 @@ const SongDetail = ({ song, onBack, isFavorite, onToggleFavorite, playlists = []
                                     <span
                                         className={`text-xs font-bold px-4 py-1.5 rounded-full transition-all ${isNonLatin ? 'tracking-normal' : 'uppercase tracking-[0.2em]'} ${lowPowerMode
                                             ? 'border border-white/40 text-white/80'
-                                            : 'bg-accent-violet text-white'
+                                            : 'bg-accent-violet text-text-on-accent'
                                             }`}
                                         style={!lowPowerMode ? { boxShadow: '0 2px 8px color-mix(in srgb, var(--accent-primary) 30%, transparent)' } : {}}
                                     >
@@ -452,9 +719,45 @@ const SongDetail = ({ song, onBack, isFavorite, onToggleFavorite, playlists = []
 
                         {/* Song title — large and prominent */}
                         <h2 className="text-[28px] font-bold text-white font-serif leading-snug text-center max-w-[90%] mx-auto pb-8 border-b border-white/15">
-                            {showRomanized ? (displaySong.romanizedTitle || displaySong.title) : displaySong.title}
+                            {showRomanized ? (displaySong.teluguTitle || displaySong.romanizedTitle || displaySong.title) : displaySong.title}
                         </h2>
                     </div>
+
+                    {/* Inline YouTube Player */}
+                    {showYouTubePlayer && displaySong.youtube && (
+                        <div className={`relative z-[60] pointer-events-auto w-full max-w-lg mx-auto transition-all duration-500 ease-in-out ${isVideoVisible ? 'mb-10 opacity-100' : 'h-0 opacity-0 mb-0 overflow-hidden'}`}>
+                            <div className="bg-black rounded-t-2xl overflow-hidden shadow-[0_10px_30px_rgba(0,0,0,0.3)] border border-white/10 border-b-0 relative w-full pointer-events-auto" style={{ paddingBottom: '56.25%' }}>
+                                <iframe
+                                    ref={iframeRef}
+                                    src={youtubeEmbedUrl}
+                                    title="YouTube video player"
+                                    frameBorder="0"
+                                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                                    allowFullScreen
+                                    className="absolute top-0 left-0 w-full h-full border-0 pointer-events-auto"
+                                    style={{ touchAction: 'auto' }}
+                                ></iframe>
+                            </div>
+                            <div className="bg-black/40 backdrop-blur-md rounded-b-2xl border border-white/10 flex items-center justify-between px-5 py-2.5 transition-colors">
+                                <button
+                                    onClick={() => {
+                                        window.open(`https://www.youtube.com/results?search_query=${getAdvancedSearchQuery()}`, '_blank');
+                                    }}
+                                    className="flex items-center gap-1.5 text-white/60 hover:text-white text-[13px] font-medium transition-colors active:scale-95"
+                                >
+                                    <Search size={14} />
+                                    Other Versions
+                                </button>
+                                <button
+                                    onClick={() => setIsVideoVisible(false)}
+                                    className="flex items-center gap-1.5 text-accent-violet hover:text-accent-violet/80 text-sm font-bold tracking-wide transition-colors active:scale-95"
+                                >
+                                    Hide Video
+                                    <ChevronRight size={16} className="-rotate-90" />
+                                </button>
+                            </div>
+                        </div>
+                    )}
 
                     <div
                         className="text-white/80 leading-[1.6] transition-all duration-300 lyrics-container whitespace-pre-wrap font-medium text-center"
@@ -462,6 +765,9 @@ const SongDetail = ({ song, onBack, isFavorite, onToggleFavorite, playlists = []
                             fontSize: `${fontSize}px`,
                             textShadow: '0 1px 2px rgba(0,0,0,0.1)'
                         }}
+                        onTouchStart={handleTouchStart}
+                        onTouchMove={handleTouchMove}
+                        onTouchEnd={handleTouchEnd}
                     >
                         {typeof currentLyrics === 'string'
                             ? currentLyrics.split(/\n\s*\n/).map((stanza, idx) => {
@@ -471,7 +777,7 @@ const SongDetail = ({ song, onBack, isFavorite, onToggleFavorite, playlists = []
                                     text = text.replace(/^\[Chorus\]\n?/i, '').trim();
                                 }
                                 return (
-                                    <div key={idx} className={`mb-8 ${isChorus ? 'italic text-white/95 bg-white/5 rounded-2xl p-4' : ''}`}>
+                                    <div key={idx} className={`mb-8 ${isChorus ? 'italic text-white/95 bg-white/[0.07] rounded-2xl p-4' : ''}`}>
                                         <div>
                                             {text}
                                         </div>
@@ -480,10 +786,12 @@ const SongDetail = ({ song, onBack, isFavorite, onToggleFavorite, playlists = []
                             })
                             : Array.isArray(currentLyrics)
                                 ? currentLyrics.map((section, idx) => (
-                                    <div key={idx} className={`mb-8 ${section.type === 'chorus' ? 'bg-white/5 rounded-2xl p-4 italic text-white/95' : ''}`}>
-                                        <div className={`text-[10px] uppercase tracking-[0.2em] font-bold mb-2 ${section.type === 'chorus' ? 'text-white/40' : 'text-accent-violet/60'}`}>
-                                            {section.type === 'verse' ? `Verse ${section.number}` : 'Chorus'}
-                                        </div>
+                                    <div key={idx} className={`mb-8 ${section.type === 'chorus' ? 'bg-white/[0.07] rounded-2xl p-4 italic text-white/95' : ''}`}>
+                                        {section.type !== 'chorus' && (
+                                            <div className="text-[10px] uppercase tracking-[0.2em] font-bold text-accent-violet/60 mb-2">
+                                                Verse {section.number}
+                                            </div>
+                                        )}
                                         <div className="px-2">
                                             {Array.isArray(section.lines)
                                                 ? section.lines.map((line, i) => <p key={i} className="mb-1">{line}</p>)
@@ -514,8 +822,101 @@ const SongDetail = ({ song, onBack, isFavorite, onToggleFavorite, playlists = []
                 style={{ height: 'env(safe-area-inset-bottom, 0px)' }}
             />
 
+            {/* Sticky YouTube Mini Player Bar */}
+            <div
+                className={`fixed left-0 right-0 z-[55] px-4 transition-transform duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] ${showYouTubePlayer && displaySong.youtube ? `translate-y-0 ${playerIdle ? 'scale-95' : 'scale-100'}` : 'translate-y-[150%] pointer-events-none'}`}
+                style={{ bottom: 'calc(1rem + env(safe-area-inset-bottom, 0px))' }}
+                onMouseMove={resetPlayerIdle}
+                onTouchStart={resetPlayerIdle}
+                onClick={resetPlayerIdle}
+            >
+                <div className="max-w-md mx-auto relative group" onClick={() => {
+                    setIsVideoVisible(true);
+                    if (contentRef.current) contentRef.current.scrollTo({ top: 0, behavior: 'smooth' });
+                }}>
+                    {/* Glowing Accent Background */}
+                    {!lowPowerMode && <div className={`absolute -inset-0.5 bg-gradient-to-r from-accent-violet to-accent-glow rounded-[1.25rem] blur transition duration-700 ${playerIdle ? 'opacity-10' : 'opacity-40 group-hover:opacity-60'}`}></div>}
+
+                    {/* Main Player Content */}
+                    <div className={`relative rounded-[1.125rem] border flex flex-col cursor-pointer transition-all overflow-hidden ${lowPowerMode ? 'bg-[#1a1b26] border-white/20 shadow-[0_10px_40px_rgba(0,0,0,0.5)]' : 'bg-bg-dark/95 backdrop-blur-xl border-accent-violet/30 shadow-[0_10px_40px_rgba(0,0,0,0.5)] hover:border-accent-violet/50'}`}>
+                        {/* Subtle Theme Tint Overlay */}
+                        {!lowPowerMode && <div className="absolute inset-0 bg-gradient-to-br from-accent-violet/10 to-accent-glow/5 pointer-events-none"></div>}
+
+                        <div className={`flex flex-col relative z-10 p-2.5 gap-2 transition-opacity duration-700 ${playerIdle ? 'opacity-40' : 'opacity-100'}`}>
+                            <div className="flex items-center gap-3">
+                                {/* Thumbnail */}
+                                {youtubeThumbnailUrl ? (
+                                    <div className={`w-12 h-12 rounded-lg overflow-hidden flex-shrink-0 relative ${lowPowerMode ? 'border border-white/10' : 'shadow-md border border-accent-violet/20'}`}>
+                                        <img src={youtubeThumbnailUrl} alt="Thumbnail" className="w-full h-full object-cover scale-105" />
+                                        {/* Small audio visualizer overlay if playing */}
+                                        {isPlaying && (
+                                            <div className="absolute inset-0 bg-black/60 flex items-center justify-center gap-[3px]">
+                                                <div className="w-[3px] h-3 bg-accent-glow rounded-full animate-[bounce_1s_infinite]"></div>
+                                                <div className="w-[3px] h-4 bg-accent-glow rounded-full animate-[bounce_1.2s_infinite]"></div>
+                                                <div className="w-[3px] h-2 bg-accent-glow rounded-full animate-[bounce_0.8s_infinite]"></div>
+                                            </div>
+                                        )}
+                                    </div>
+                                ) : (
+                                    <div className={`w-12 h-12 rounded-lg flex items-center justify-center flex-shrink-0 ${lowPowerMode ? 'border border-white/10 bg-white/5' : 'bg-accent-violet/10 border border-accent-violet/20 shadow-md'}`}>
+                                        <Youtube size={20} className={lowPowerMode ? 'text-white/40' : 'text-accent-violet'} />
+                                    </div>
+                                )}
+
+                                {/* Title and Subtitle */}
+                                <div className="flex-1 min-w-0 flex flex-col justify-center">
+                                    <p className="text-[14px] font-semibold text-white truncate leading-tight tracking-wide">{displaySong.title}</p>
+                                    <p className="text-[11px] text-white/50 truncate leading-tight mt-1 flex items-center gap-1.5 font-medium">
+                                        <Youtube size={10} className={lowPowerMode ? 'text-white/40' : 'text-accent-glow'} /> YouTube
+                                    </p>
+                                </div>
+
+                                {/* Controls */}
+                                <div className="flex items-center gap-0.5 shrink-0">
+                                    <button onClick={(e) => { e.stopPropagation(); replayVideo(); }} className="p-1.5 text-white/50 hover:text-accent-violet active:scale-95 transition-all hidden sm:block" title="Replay">
+                                        <RotateCcw size={16} />
+                                    </button>
+                                    <button onClick={(e) => { e.stopPropagation(); skipBackward(); }} className="p-1.5 text-white/60 hover:text-accent-violet active:scale-95 transition-all">
+                                        <SkipBack size={18} />
+                                    </button>
+                                    <button onClick={(e) => { e.stopPropagation(); togglePlayPause(); }} className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 active:scale-95 mx-0.5 text-text-on-accent ${lowPowerMode ? 'bg-accent-violet border border-white/30' : 'bg-gradient-to-tr from-accent-violet to-accent-glow shadow-lg shadow-accent-violet/20 border border-white/20 transition-all'}`}>
+                                        {isPlaying ? <Pause size={18} fill="currentColor" /> : <Play size={18} fill="currentColor" className="ml-0.5" />}
+                                    </button>
+                                    <button onClick={(e) => { e.stopPropagation(); skipForward(); }} className="p-1.5 text-white/60 hover:text-accent-violet active:scale-95 transition-all">
+                                        <SkipForward size={18} />
+                                    </button>
+                                    <div className="w-[1px] h-5 bg-white/10 mx-1"></div>
+                                    <button onClick={handleReportVideo} className="p-1.5 text-white/40 hover:text-red-400 rounded-full transition-colors" title="Report Incorrect Video">
+                                        <Flag size={14} />
+                                    </button>
+                                    <button onClick={(e) => { e.stopPropagation(); setShowYouTubePlayer(false); setIsPlaying(false); }} className="p-1.5 text-white/40 hover:text-accent-glow hover:bg-accent-glow/10 rounded-full transition-colors">
+                                        <X size={18} />
+                                    </button>
+                                </div>
+                            </div>
+
+                            {/* Prominent Progress Bar inside padding */}
+                            <div className="w-full px-1 mb-0.5">
+                                <div
+                                    className="w-full relative h-[4px] bg-white/20 rounded-full cursor-pointer overflow-hidden"
+                                    onClick={(e) => { e.stopPropagation(); handleSeek(e); }}
+                                >
+                                    <div
+                                        className={`absolute top-0 left-0 h-full rounded-full ${lowPowerMode ? 'bg-accent-violet' : 'bg-gradient-to-r from-accent-violet to-accent-glow transition-all duration-300'}`}
+                                        style={{ width: `${duration > 0 ? (progress / duration) * 100 : 0}%` }}
+                                    ></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
             {/* Bottom Navigation Control (Sticky) */}
-            <div className="fixed bottom-0 left-0 right-0 z-50" style={{ padding: '1rem', paddingBottom: 'calc(1rem + env(safe-area-inset-bottom, 0px))' }}>
+            <div
+                className={`fixed bottom-0 left-0 right-0 z-50 transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${showYouTubePlayer && displaySong.youtube ? 'translate-y-[150%]' : 'translate-y-0'}`}
+                style={{ padding: '1rem', paddingBottom: 'calc(1rem + env(safe-area-inset-bottom, 0px))' }}
+            >
                 <div className="card-glass flex items-center justify-between h-16 px-4 bg-[#1a1b26]/90 backdrop-blur-2xl border border-white/10 shadow-2xl gap-2">
                     <button
                         onClick={handlePrev}
@@ -628,7 +1029,22 @@ const SongDetail = ({ song, onBack, isFavorite, onToggleFavorite, playlists = []
                                 <ChevronRight size={18} className="text-white/30 ml-1 group-hover:text-white/50 transition-colors" />
                             </button>
 
-
+                            <button
+                                onClick={() => {
+                                    handleDownloadPPT();
+                                    setShowShareModal(false);
+                                }}
+                                className="w-full flex items-center p-3 rounded-2xl hover:bg-white/5 transition-colors text-left border border-transparent hover:border-white/5 group relative"
+                            >
+                                <div className="w-12 h-12 bg-orange-500/10 rounded-xl flex items-center justify-center mr-4 shrink-0 border border-orange-500/20 group-hover:bg-orange-500/20 transition-colors">
+                                    <Presentation size={20} className="text-orange-500" />
+                                </div>
+                                <div className="flex-1">
+                                    <div className="font-bold text-white text-[15px] mb-0.5">PowerPoint</div>
+                                    <div className="text-[11px] text-white/50">Export lyrics as a .pptx file.</div>
+                                </div>
+                                <ChevronRight size={18} className="text-white/30 ml-2 group-hover:text-white/50 transition-colors" />
+                            </button>
                         </div>
                     </div>
                 </>
@@ -766,6 +1182,51 @@ const SongDetail = ({ song, onBack, isFavorite, onToggleFavorite, playlists = []
                     onClose={() => setShowNotesModal(false)}
                 />
             )}
+            {showReportModal && (
+                <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
+                    <div className={`fixed inset-0 bg-black/60 ${lowPowerMode ? 'backdrop-blur-none' : 'backdrop-blur-sm animate-fade-in'}`} onClick={() => setShowReportModal(false)} />
+                    <div className={`bg-[#1a1a2e] rounded-3xl p-6 w-full max-w-sm relative z-[101] border border-white/10 ${lowPowerMode ? 'shadow-none' : 'shadow-2xl animate-scale-in'}`}>
+                        <div className="flex justify-between items-start mb-4">
+                            <div>
+                                <h3 className="text-xl font-bold text-white mb-1">Report Video</h3>
+                                <p className="text-xs text-white/50 leading-relaxed">This video seems incorrect? You can report it below.</p>
+                            </div>
+                            <button onClick={() => setShowReportModal(false)} className="w-8 h-8 rounded-full bg-white/5 hover:bg-white/10 flex items-center justify-center transition-colors">
+                                <X size={18} className="text-white/70" />
+                            </button>
+                        </div>
+                        <div className="space-y-4">
+                            <div>
+                                <label className="block text-xs font-semibold text-white/70 mb-2 uppercase tracking-wide">Suggested Correct URL (Optional)</label>
+                                <input
+                                    type="text"
+                                    value={reportUrl}
+                                    onChange={(e) => setReportUrl(e.target.value)}
+                                    placeholder="https://youtube.com/watch?v=..."
+                                    className="w-full bg-black/30 border border-white/10 rounded-xl px-4 py-3 text-white placeholder-white/30 focus:outline-none focus:border-accent-violet transition-colors text-sm"
+                                    autoFocus
+                                />
+                            </div>
+                            <div className="pt-2">
+                                <button
+                                    onClick={submitReport}
+                                    className="w-full py-3 rounded-xl bg-accent-violet hover:bg-accent-violet/90 text-text-on-accent font-bold transition-all active:scale-95 flex items-center justify-center gap-2"
+                                >
+                                    <Flag size={18} />
+                                    Submit Report
+                                </button>
+                                <button
+                                    onClick={() => setShowReportModal(false)}
+                                    className="w-full py-3 rounded-xl bg-transparent hover:bg-white/5 text-white/70 font-semibold transition-all mt-2"
+                                >
+                                    Cancel
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            )}
+
         </div >
     );
 

@@ -1,15 +1,16 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Sun, Play, Search, History, Star, PlayCircle, BookOpen, Music, X, Home as HomeIcon, ChevronRight, Share2, Heart, User, Settings as SettingsIcon, Bell, Music2, Book, Bookmark, Compass, Globe, Type, ArrowLeft, Calendar, Download, Check, AlertCircle, Guitar, Flame, Users, Tent, Sparkles, Zap, Shield, Mountain, Crown } from 'lucide-react';
+import { Sun, Play, Search, History, Star, PlayCircle, BookOpen, Music, X, Home as HomeIcon, ChevronRight, Share2, Heart, User, Settings as SettingsIcon, Bell, Music2, Book, Bookmark, Compass, Globe, Type, ArrowLeft, Calendar, Download, Check, AlertCircle, Guitar, Flame, Users, Tent, Sparkles, Zap, Shield, Mountain, Crown, Plus } from 'lucide-react';
 import { Share } from '@capacitor/share';
 import { AppUpdate } from '@capawesome/capacitor-app-update';
 import { CATEGORIES } from '../data/categories';
 import { getAllSongs } from '../utils/songStorage';
-import { getCustomBooks } from '../services/customBooksStorage';
+import { getCustomBooks, createCustomBook, addCustomSong } from '../services/customBooksStorage';
 import { getStreamsSermon } from '../services/firebase';
 import dailyBreadData from '../data/dailyBread.json';
 import StreakModal from '../components/StreakModal';
 import BadgeCelebrationModal from '../components/BadgeCelebrationModal';
 import { getStreakData, markDevotionalRead, getCurrentBadge, clearJustEarnedBadge } from '../utils/streakStorage';
+import Toast from '../components/Toast';
 
 export const getIconComponent = (iconId) => {
     switch (iconId) {
@@ -88,6 +89,56 @@ const stripHtml = (html) => {
     text = text.replace(/&nbsp;/g, ' ');
     text = text.replace(/\n{3,}/g, '\n\n');
     return text.trim();
+};
+
+const SpinnerOverlay = ({ message = "Importing..." }) => (
+    <div className="fixed inset-0 bg-black/60 z-[3000] backdrop-blur-sm flex flex-col items-center justify-center gap-4 animate-fade-in">
+        <div className="w-12 h-12 border-4 border-accent-blue/30 border-t-accent-blue rounded-full animate-spin shadow-[0_0_15px_rgba(14,165,233,0.5)]" />
+        <p className="text-white font-medium tracking-wide animate-pulse">{message}</p>
+    </div>
+);
+
+const AddBookOptionsModal = ({ onClose, onCreateNew, onImport }) => {
+    return (
+        <>
+            <div className="fixed inset-0 bg-black/60 z-[2000] backdrop-blur-sm animate-fade-in" onClick={onClose} />
+            <div className="fixed bottom-0 left-0 right-0 z-[2010] bg-[#151520] border-t border-white/10 rounded-t-[2rem] p-6 shadow-2xl animate-slide-up ring-1 ring-white/5" style={{ paddingBottom: 'calc(1.5rem + env(safe-area-inset-bottom, 0px))' }}>
+                <div className="w-12 h-1.5 bg-white/10 rounded-full mx-auto mb-6" />
+                <h3 className="text-xl font-bold text-white mb-6 font-serif">Add Song Book</h3>
+                <div className="space-y-3">
+                    <button
+                        onClick={onCreateNew}
+                        className="w-full flex items-center justify-between p-4 rounded-2xl bg-white/5 hover:bg-white/10 border border-white/5 transition-all active:scale-[0.98]"
+                    >
+                        <div className="flex items-center gap-3">
+                            <div className="w-10 h-10 rounded-full bg-accent-violet/20 flex items-center justify-center">
+                                <Plus size={20} className="text-accent-violet" />
+                            </div>
+                            <div className="text-left">
+                                <span className="font-medium text-white block">Create New Book</span>
+                                <span className="text-xs text-white/50 block">Start from scratch and add your own songs</span>
+                            </div>
+                        </div>
+                        <ChevronRight size={18} className="text-white/20" />
+                    </button>
+                    
+                    <label className="w-full flex items-center justify-between p-4 rounded-2xl bg-white/5 hover:bg-white/10 border border-white/5 transition-all active:scale-[0.98] cursor-pointer">
+                        <div className="flex items-center gap-3">
+                            <div className="w-10 h-10 rounded-full bg-accent-blue/20 flex items-center justify-center">
+                                <Download size={20} className="text-accent-blue" />
+                            </div>
+                            <div className="text-left">
+                                <span className="font-medium text-white block">Import Book</span>
+                                <span className="text-xs text-white/50 block">Load a .csb.json file shared by someone</span>
+                            </div>
+                        </div>
+                        <ChevronRight size={18} className="text-white/20" />
+                        <input type="file" accept=".json" className="hidden" onChange={onImport} />
+                    </label>
+                </div>
+            </div>
+        </>
+    );
 };
 
 const SermonModal = ({ sermon, onClose, setDailySermon, lowPowerMode = false }) => {
@@ -601,12 +652,51 @@ const UpdateModal = ({ info, onClose, onConfirm }) => {
     );
 };
 
-const Home = ({ onSongClick, userName, onProfileClick, onSongSelect, lastReadSong, showContinueReading = true, layout = 'default', forceOpenSermon = false, onSermonOpened, lowPowerMode = false, hasUnreadUpdates = false, onOpenWhatsNew }) => {
+const Home = ({ onSongClick, userName, onProfileClick, onSongSelect, lastReadSong, showContinueReading = true, layout = 'default', forceOpenSermon = false, onSermonOpened, lowPowerMode = false, hasUnreadUpdates = false, onOpenWhatsNew, onAddCustomBook }) => {
     const [dailySermon, setDailySermon] = useState(null);
     const [isSermonOpen, setIsSermonOpen] = useState(false);
     const [bookUpdates, setBookUpdates] = useState({});
     const [updateModalInfo, setUpdateModalInfo] = useState(null);
     const [customBooks, setCustomBooks] = useState([]);
+    const [showAddBookOptions, setShowAddBookOptions] = useState(false);
+    const [isImporting, setIsImporting] = useState(false);
+    const [toast, setToast] = useState(null);
+
+    const handleImportBook = async (event) => {
+        const file = event.target.files[0];
+        if (!file) return;
+
+        setShowAddBookOptions(false);
+        setIsImporting(true);
+
+        try {
+            const text = await file.text();
+            const data = JSON.parse(text);
+
+            if (data.type !== 'church_songs_custom_book') {
+                setToast({ message: 'Invalid file format. Please select a valid custom song book file (.csb.json).', type: 'error' });
+                return;
+            }
+
+            const newBook = await createCustomBook(data.book.name, data.book.icon);
+            
+            if (data.songs && Array.isArray(data.songs)) {
+                for (const song of data.songs) {
+                    await addCustomSong(newBook.id, song);
+                }
+            }
+
+            setToast({ message: `Successfully imported "${data.book.name}" with ${data.songs?.length || 0} songs.`, type: 'success' });
+            window.dispatchEvent(new Event('app:custom_books_updated'));
+            
+        } catch (error) {
+            console.error('Import error:', error);
+            setToast({ message: 'Failed to import book. The file might be corrupted.', type: 'error' });
+        } finally {
+            setIsImporting(false);
+            event.target.value = '';
+        }
+    };
 
     useEffect(() => {
         const loadBooks = async () => {
@@ -855,12 +945,12 @@ const Home = ({ onSongClick, userName, onProfileClick, onSongSelect, lastReadSon
                         })() : 'Worship Song'}
                     </span>
                     <h3 className="text-2xl font-serif font-bold text-white mb-2">
-                        {preferRomanized ? (displayedSong.romanizedTitle || displayedSong.title) : displayedSong.title}
+                        {preferRomanized ? (displayedSong.teluguTitle || displayedSong.romanizedTitle || displayedSong.title) : displayedSong.title}
                     </h3>
                     <p className="text-muted text-sm line-clamp-2 max-w-[80%]">
                         {(() => {
                             const rawLyrics = preferRomanized
-                                ? (displayedSong.romanizedLyrics || displayedSong.teluguLyrics || displayedSong.lyrics)
+                                ? (displayedSong.teluguLyrics || displayedSong.romanizedLyrics || displayedSong.lyrics)
                                 : displayedSong.lyrics;
 
                             if (Array.isArray(rawLyrics)) {
@@ -1046,6 +1136,17 @@ const Home = ({ onSongClick, userName, onProfileClick, onSongSelect, lastReadSon
                         </button>
                     );
                 })}
+
+                {/* Add Custom Book Button */}
+                <button
+                    onClick={() => setShowAddBookOptions(true)}
+                    className="card-glass p-4 h-32 flex flex-col justify-center items-center hover:bg-white/5 transition-all text-center relative group w-full border border-dashed border-white/20"
+                >
+                    <div className="p-3 rounded-xl bg-white/5 group-hover:bg-accent-violet/20 transition-colors shadow-sm mb-2">
+                        <Plus size={24} className="text-white/60 group-hover:text-accent-violet" />
+                    </div>
+                    <span className="font-medium text-white/60 group-hover:text-white transition-colors text-sm">Add Book</span>
+                </button>
             </div>
         </section>
     );
@@ -1053,6 +1154,18 @@ const Home = ({ onSongClick, userName, onProfileClick, onSongSelect, lastReadSon
     return (
         <>
             {/* Full Screen Overlays */}
+            {isImporting && <SpinnerOverlay message="Importing Book..." />}
+            {toast && <Toast message={toast.message} type={toast.type} onClose={() => setToast(null)} />}
+            {showAddBookOptions && (
+                <AddBookOptionsModal 
+                    onClose={() => setShowAddBookOptions(false)}
+                    onCreateNew={() => {
+                        setShowAddBookOptions(false);
+                        onAddCustomBook();
+                    }}
+                    onImport={handleImportBook}
+                />
+            )}
             {updateModalInfo && <UpdateModal
                 info={updateModalInfo}
                 onClose={() => setUpdateModalInfo(null)}

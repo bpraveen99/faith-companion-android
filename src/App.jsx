@@ -21,20 +21,48 @@ import { checkForBookUpdates } from './services/sync';
 import { KeepAwake } from '@capacitor-community/keep-awake';
 
 // Constants
-const APP_VERSION = '1.1.2';
-const WHATS_NEW_VERSION = '1.1.0'; // Update this ONLY when there are new features to show in the popup
+const APP_VERSION = '1.2.0';
+const WHATS_NEW_VERSION = '1.2.0'; // Update this ONLY when there are new features to show in the popup
 
 function App() {
   const [userName, setUserName] = useState(localStorage.getItem('userName') || null);
   const [activeTab, setActiveTab] = useState('home');
+  const previousMainTabRef = React.useRef('home');
+
+  useEffect(() => {
+    if (['home', 'search', 'library', 'profile'].includes(activeTab)) {
+      previousMainTabRef.current = activeTab;
+    }
+  }, [activeTab]);
 
   // Reset scroll position to top whenever the active tab changes
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'instant' });
   }, [activeTab]);
+
   const [selectedSong, setSelectedSong] = useState(null);
   const [selectedCategory, setSelectedCategory] = useState(null);
   const [activeCustomSongForm, setActiveCustomSongForm] = useState(null);
+
+  const saveScrollPosition = () => {
+    if (!selectedSong && !selectedCategory && !activeCustomSongForm) {
+      sessionStorage.setItem(`scroll_tab_${activeTab}`, window.scrollY);
+    }
+  };
+
+  const wasOverlayOpen = React.useRef(false);
+  useEffect(() => {
+    const isOverlayOpen = !!(selectedSong || selectedCategory || activeCustomSongForm);
+    if (!isOverlayOpen && wasOverlayOpen.current) {
+      const savedScroll = sessionStorage.getItem(`scroll_tab_${activeTab}`);
+      if (savedScroll) {
+        requestAnimationFrame(() => {
+          window.scrollTo({ top: parseInt(savedScroll, 10), behavior: 'instant' });
+        });
+      }
+    }
+    wasOverlayOpen.current = isOverlayOpen;
+  }, [selectedSong, selectedCategory, activeCustomSongForm, activeTab]);
   const [songToDelete, setSongToDelete] = useState(null);
   const [lastReadSong, setLastReadSong] = useState(() => JSON.parse(localStorage.getItem('lastReadSong')) || null);
 
@@ -231,7 +259,9 @@ function App() {
           setSelectedSong(null);
         } else if (selectedCategory) {
           setSelectedCategory(null);
-        } else if (activeTab === 'feedback' || activeTab === 'admin' || activeTab === 'add-song' || activeTab === 'add-custom-book') {
+        } else if (activeTab === 'add-custom-book') {
+          setActiveTab(previousMainTabRef.current);
+        } else if (activeTab === 'feedback' || activeTab === 'admin' || activeTab === 'add-song') {
           setActiveTab('profile');
         } else if (activeTab !== 'home') {
           setActiveTab('home');
@@ -321,6 +351,11 @@ function App() {
 
   // Handle Category Click -> Show Song List
   const handleCategoryClick = (category) => {
+    saveScrollPosition();
+    // Reset vertical scroll position when opening a book fresh from Home
+    if (category?.id) {
+        sessionStorage.removeItem(`scroll_${category.id}`);
+    }
     setSelectedCategory(category);
   };
 
@@ -328,6 +363,7 @@ function App() {
 
   // Handle Song Click -> Show Song Detail
   const handleSongSelect = (song, contextList = []) => {
+    saveScrollPosition();
     setSelectedSong(song);
     setSongContext(contextList);
     setLastReadSong(song);
@@ -474,6 +510,7 @@ function App() {
           lowPowerMode={lowPowerMode}
           hasUnreadUpdates={hasUnreadUpdates}
           onOpenWhatsNew={() => setShowWhatsNew(true)}
+          onAddCustomBook={() => setActiveTab('add-custom-book')}
         />;
       case 'search':
         return <Search onBack={() => setActiveTab('home')} onSongSelect={handleSongSelect} />;
@@ -516,7 +553,7 @@ function App() {
           onToggleLowPowerMode={setLowPowerMode}
         />;
       case 'add-custom-book':
-        return <AddCustomBook onBack={() => setActiveTab('profile')} onSuccess={() => setActiveTab('home')} />;
+        return <AddCustomBook onBack={() => setActiveTab(previousMainTabRef.current)} onSuccess={() => setActiveTab('home')} />;
       case 'add-song':
         return <AddSong onBack={() => setActiveTab('profile')} />;
       case 'feedback':
@@ -536,6 +573,7 @@ function App() {
           onSermonOpened={() => setTriggerSermonOpen(false)}
           hasUnreadUpdates={hasUnreadUpdates}
           onOpenWhatsNew={() => setShowWhatsNew(true)}
+          onAddCustomBook={() => setActiveTab('add-custom-book')}
         />;
     }
   };
