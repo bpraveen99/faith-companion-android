@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { ArrowLeft, Search as SearchIcon, X, Clock, ChevronRight, Music, BookOpen, Guitar, Flame, Users, Sun, Sparkles, Tent, Heart } from 'lucide-react';
+import React, { useState, useDeferredValue } from 'react';
+import { ArrowLeft, Search as SearchIcon, X, Clock, ChevronRight, Music, BookOpen, Guitar, Flame, Users, Sun, Sparkles, Tent, Heart, Zap } from 'lucide-react';
 import { getAllSongs } from '../utils/songStorage';
 import { getAllCustomSongs } from '../services/customBooksStorage';
 import { CATEGORIES } from '../data/categories';
@@ -22,15 +22,24 @@ const getIconComponent = (iconId) => {
 
 const Search = ({ onBack, onSongSelect }) => {
     const [query, setQuery] = useState('');
+    const deferredQuery = useDeferredValue(query);
     const [searchHistory, setSearchHistory] = useState(getSearchHistory());
     const [allSongs, setAllSongs] = useState(() => getAllSongs());
+
+    const [isPowerSearchEnabled, setIsPowerSearchEnabled] = useState(() => {
+        return localStorage.getItem('deepSearchEnabled') === 'true';
+    });
+
+    React.useEffect(() => {
+        localStorage.setItem('deepSearchEnabled', isPowerSearchEnabled);
+    }, [isPowerSearchEnabled]);
+    const [showPowerModal, setShowPowerModal] = useState(false);
 
     React.useEffect(() => {
         const loadCustomSongs = async () => {
             try {
                 const customSongsList = await getAllCustomSongs();
                 setAllSongs(prev => {
-                    // Filter out existing to avoid duplicates in case of strict mode double mounts
                     const existingIds = new Set(prev.map(s => s.id));
                     const newSongs = customSongsList.filter(s => !existingIds.has(s.id));
                     return [...prev, ...newSongs];
@@ -52,7 +61,7 @@ const Search = ({ onBack, onSongSelect }) => {
     };
 
     const handleRemove = (e, item) => {
-        e.stopPropagation(); // Prevent clicking the item itself
+        e.stopPropagation();
         removeFromSearchHistory(item);
     };
 
@@ -61,37 +70,40 @@ const Search = ({ onBack, onSongSelect }) => {
     };
 
     const fuse = React.useMemo(() => {
+        const keys = isPowerSearchEnabled ? [
+            { name: 'number', weight: 3 },
+            { name: 'title', weight: 2 },
+            { name: 'romanizedTitle', weight: 1.5 },
+            { name: 'searchRomanizedTitle', weight: 1.5 },
+            { name: 'lyrics', weight: 1 },
+            { name: 'teluguLyrics', weight: 1 },
+            { name: 'romanizedLyrics', weight: 1 },
+            { name: 'searchRomanizedLyrics', weight: 1 },
+            { name: 'category', weight: 0.5 }
+        ] : [
+            { name: 'number', weight: 3 },
+            { name: 'title', weight: 2 },
+            { name: 'romanizedTitle', weight: 1.5 },
+            { name: 'searchRomanizedTitle', weight: 1.5 },
+            { name: 'category', weight: 0.5 }
+        ];
+
         return new Fuse(allSongs, {
-            keys: [
-                { name: 'number', weight: 3 },
-                { name: 'title', weight: 2 },
-                { name: 'romanizedTitle', weight: 1.5 },
-                { name: 'searchRomanizedTitle', weight: 1.5 },
-                { name: 'lyrics', weight: 1 },
-                { name: 'teluguLyrics', weight: 1 },
-                { name: 'romanizedLyrics', weight: 1 },
-                { name: 'searchRomanizedLyrics', weight: 1 },
-                { name: 'category', weight: 0.5 }
-            ],
-            threshold: 0.35,
+            keys: keys,
+            threshold: 0.55,
             ignoreLocation: true,
             useExtendedSearch: true
         });
-    }, [allSongs]);
+    }, [allSongs, isPowerSearchEnabled]);
 
     const filteredResults = React.useMemo(() => {
-        if (!query) return [];
+        if (!deferredQuery) return [];
 
-        // Helper to normalize text: lower case, remove punctuation, collapse multiple spaces
         const normalize = (text) => text.toLowerCase().replace(/[.,!?;:'"()]/g, '').replace(/\s+/g, ' ').trim();
+        let cleanedQuery = normalize(deferredQuery);
 
-        // Clean the query first
-        let cleanedQuery = normalize(query);
-
-        // Smart Search Logic
         let targetCategory = null;
 
-        // Detect Category Keywords
         if (cleanedQuery.includes('hymn')) {
             targetCategory = 'hymns';
             cleanedQuery = cleanedQuery.replace(/hymns?/g, '').trim();
@@ -106,28 +118,32 @@ const Search = ({ onBack, onSongSelect }) => {
             cleanedQuery = cleanedQuery.replace(/supplements?/g, '').trim();
         }
 
-        // Remove extra spaces again after removing keywords
         cleanedQuery = cleanedQuery.replace(/\s+/g, ' ').trim();
 
         if (!cleanedQuery && targetCategory) {
             return allSongs.filter(s => s.category?.toLowerCase() === targetCategory.toLowerCase()).slice(0, 100);
         }
 
-        // Exact number match takes absolute precedence
         const exactNumMatch = allSongs.filter(s => String(s.number) === cleanedQuery);
-        
-        // Perform fuzzy search
-        const fuzzyResults = fuse.search(cleanedQuery).map(result => result.item);
-        
-        // Merge exact numbers first, then fuzzy results
-        let results = [...new Set([...exactNumMatch, ...fuzzyResults])];
 
-        // Apply category filter if needed
+        const fuzzyResults = fuse.search(cleanedQuery).map(result => result.item);
+
+        let exactLyricsMatches = [];
+        if (!isPowerSearchEnabled && cleanedQuery.length > 2) {
+            exactLyricsMatches = allSongs.filter(s =>
+                (s.lyrics && s.lyrics.toLowerCase().includes(cleanedQuery)) ||
+                (s.teluguLyrics && s.teluguLyrics.includes(cleanedQuery)) ||
+                (s.romanizedLyrics && s.romanizedLyrics.toLowerCase().includes(cleanedQuery)) ||
+                (s.searchRomanizedLyrics && s.searchRomanizedLyrics.toLowerCase().includes(cleanedQuery))
+            );
+        }
+
+        let results = [...new Set([...exactNumMatch, ...fuzzyResults, ...exactLyricsMatches])];
+
         if (targetCategory) {
             results = results.filter(s => s.category?.toLowerCase() === targetCategory.toLowerCase());
         }
 
-        // Deduplicate and return final
         const seen = new Set();
         const finalResults = [];
         for (const song of results) {
@@ -139,7 +155,7 @@ const Search = ({ onBack, onSongSelect }) => {
         }
 
         return finalResults.slice(0, 100);
-    }, [query, allSongs, fuse]);
+    }, [deferredQuery, allSongs, fuse, isPowerSearchEnabled]);
 
     // Separate history groups
     const historyTerms = searchHistory.filter(item => typeof item === 'string');
@@ -243,9 +259,26 @@ const Search = ({ onBack, onSongSelect }) => {
                         className="w-full bg-white/10 backdrop-blur-md border border-white/10 shadow-[0_0_15px_rgba(0,0,0,0.2)] text-lg text-white placeholder-white/40 pl-5 pr-20 py-4 rounded-2xl focus:outline-none focus:ring-1 focus:ring-accent-violet/50 focus:shadow-[0_0_25px_rgba(139,92,246,0.15)] transition-all duration-300"
                     />
 
-                    <div className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-2">
+                    <div className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-1">
+                        <button
+                            onClick={() => {
+                                if (!isPowerSearchEnabled) {
+                                    if (localStorage.getItem('church_songs_hide_power_modal') === 'true') {
+                                        setIsPowerSearchEnabled(true);
+                                    } else {
+                                        setShowPowerModal(true);
+                                    }
+                                } else {
+                                    setIsPowerSearchEnabled(false);
+                                }
+                            }}
+                            className={`p-2 rounded-full transition-all duration-300 ${isPowerSearchEnabled ? 'bg-accent-violet/20 text-accent-violet' : 'text-white/40 hover:text-white/60'}`}
+                            title="Toggle Power Search"
+                        >
+                            <Zap size={18} className={isPowerSearchEnabled ? 'fill-accent-violet' : ''} />
+                        </button>
                         {query && (
-                            <button onClick={() => setQuery('')} className="p-1">
+                            <button onClick={() => setQuery('')} className="p-2">
                                 <X size={18} className="text-white/60" />
                             </button>
                         )}
@@ -257,7 +290,7 @@ const Search = ({ onBack, onSongSelect }) => {
             <div className="flex-1 overflow-y-auto px-4 pb-20 relative z-10">
 
                 <div className="mt-4">
-                    {query ? (
+                    {deferredQuery ? (
                         /* Search Results */
                         filteredResults.length > 0 ? (
                             <div className="space-y-2 animate-fade-in-up">
@@ -292,7 +325,7 @@ const Search = ({ onBack, onSongSelect }) => {
                                 </div>
                                 <h3 className="text-white font-bold text-xl mb-2">No matches found</h3>
                                 <p className="text-white/50 max-w-xs mx-auto mb-6">
-                                    We couldn't find any songs matching <span className="text-white font-medium">"{query}"</span>
+                                    We couldn't find any songs matching <span className="text-white font-medium">"{deferredQuery}"</span>
                                 </p>
                                 <div className="bg-white/5 rounded-xl p-4 text-sm text-left max-w-xs w-full border border-white/5">
                                     <p className="text-white/40 font-medium mb-2 uppercase tracking-wide text-xs">Search Tips:</p>
@@ -332,7 +365,7 @@ const Search = ({ onBack, onSongSelect }) => {
                                             (catId === 'choruses' && s.category?.toLowerCase() === 'choruses')
                                         );
                                     }).map(cat => renderCategoryChip(cat))}
-                                    
+
                                     {(() => {
                                         const customBooksSet = new Map();
                                         allSongs.forEach(s => {
@@ -460,6 +493,64 @@ const Search = ({ onBack, onSongSelect }) => {
                     )}
                 </div>
             </div>
+
+            {/* Custom Deep Search Modal */}
+            {showPowerModal && (
+                <div className="fixed top-0 left-0 w-[100vw] h-[100dvh] z-[9999] flex items-center justify-center p-4" style={{ position: 'fixed' }}>
+                    <div className="absolute inset-0 bg-black/70 backdrop-blur-md" onClick={() => setShowPowerModal(false)}></div>
+                    <div className="bg-[#151520] border border-white/10 p-6 rounded-3xl shadow-2xl relative z-10 max-w-xs w-full animate-fade-in-up ring-1 ring-white/5">
+                        <div className="w-14 h-14 bg-white/5 rounded-full flex items-center justify-center mb-5 mx-auto border border-white/10">
+                            <Zap size={28} className="text-accent-violet" />
+                        </div>
+                        <h3 className="text-white text-[1.35rem] font-bold text-center mb-2">Deep Search</h3>
+                        <p className="text-white/60 text-center text-[13px] mb-6 leading-relaxed px-2">
+                            Deep search helps find songs even if words are misspelled. However, it uses more battery power and you may feel a slight lag when typing.
+                        </p>
+                        
+                        <div className="flex justify-center mb-6">
+                            <label className="flex items-center gap-2.5 cursor-pointer group select-none">
+                                <div className="relative flex items-center justify-center">
+                                    <input 
+                                        type="checkbox" 
+                                        defaultChecked={localStorage.getItem('church_songs_hide_power_modal') === 'true'}
+                                        className="peer sr-only"
+                                        onChange={(e) => {
+                                            if (e.target.checked) {
+                                                localStorage.setItem('church_songs_hide_power_modal', 'true');
+                                            } else {
+                                                localStorage.removeItem('church_songs_hide_power_modal');
+                                            }
+                                        }}
+                                    />
+                                    <div className="w-4 h-4 rounded-[4px] border border-white/20 bg-white/5 peer-checked:bg-accent-violet peer-checked:border-accent-violet transition-all"></div>
+                                    <svg className="absolute w-3 h-3 text-white scale-0 peer-checked:scale-100 transition-transform duration-200 pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="3">
+                                        <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+                                    </svg>
+                                </div>
+                                <span className="text-white/60 text-[13px] group-hover:text-white/90 transition-colors">Don't show this again</span>
+                            </label>
+                        </div>
+
+                        <div className="flex flex-col gap-3">
+                            <button
+                                onClick={() => {
+                                    setIsPowerSearchEnabled(true);
+                                    setShowPowerModal(false);
+                                }}
+                                className="w-full py-3.5 px-4 rounded-xl font-bold text-white bg-accent-violet hover:bg-accent-violet/90 transition-all active:scale-95"
+                            >
+                                Enable Deep Search
+                            </button>
+                            <button
+                                onClick={() => setShowPowerModal(false)}
+                                className="w-full py-3 px-4 rounded-xl font-semibold text-white/50 hover:text-white hover:bg-white/5 transition-colors active:scale-95"
+                            >
+                                Cancel
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
         </div>
     );
 };

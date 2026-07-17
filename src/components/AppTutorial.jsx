@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ChevronRight, ChevronLeft, BookOpen, Music, Star, Mic2, Sun, Calendar, X, MessageCircle, Globe, Search, SlidersHorizontal, ArrowLeft, Type, MoreVertical, Youtube, Heart, FileText, Music2, Download, SkipBack, SkipForward, Home, Plus, Flame, Zap, Shield, Mountain, Crown, Palette, BookPlus } from 'lucide-react';
+import { ChevronRight, ChevronLeft, BookOpen, Music, Star, Mic2, Sun, Calendar, X, MessageCircle, Globe, Search, SlidersHorizontal, ArrowLeft, Type, MoreVertical, Youtube, Heart, FileText, Music2, Download, SkipBack, SkipForward, Home, Plus, Flame, Zap, Shield, Mountain, Crown, Palette, BookPlus, Maximize, Presentation } from 'lucide-react';
 
 const AppTutorial = () => {
     const [currentStep, setCurrentStep] = useState(0);
@@ -590,6 +590,46 @@ const AppTutorial = () => {
                         }
                     `}
                     </style>
+                </div>
+            )
+        },
+        {
+            title: "Advanced Features",
+            description: "Use Deep Search for typo-tolerant matching, Immersive Reading for a distraction-free view, and export any song to PowerPoint!",
+            renderMock: () => (
+                <div className="bg-[#0f0c1a] rounded-xl border border-white/10 p-4 h-full relative overflow-hidden flex flex-col justify-center gap-4">
+                    {/* Deep Search */}
+                    <div className="bg-[#1f1b2e]/40 border border-purple-500/30 p-4 flex items-center gap-4 rounded-2xl relative overflow-hidden shadow-[0_0_15px_rgba(168,85,247,0.1)]">
+                        <div className="w-12 h-12 rounded-full flex items-center justify-center bg-purple-500/20 text-purple-400 shrink-0">
+                            <Zap size={20} />
+                        </div>
+                        <div className="flex-1">
+                            <h3 className="text-white font-bold text-sm mb-1">Deep Search</h3>
+                            <p className="text-[10px] text-white/60">Fuzzy matching with typos</p>
+                        </div>
+                    </div>
+
+                    {/* Immersive Reading */}
+                    <div className="bg-[#1f1b2e]/40 border border-teal-500/30 p-4 flex items-center gap-4 rounded-2xl relative overflow-hidden shadow-[0_0_15px_rgba(20,184,166,0.1)]">
+                        <div className="w-12 h-12 rounded-full flex items-center justify-center bg-teal-500/20 text-teal-400 shrink-0">
+                            <Maximize size={20} />
+                        </div>
+                        <div className="flex-1">
+                            <h3 className="text-white font-bold text-sm mb-1">Immersive Reading</h3>
+                            <p className="text-[10px] text-white/60">Auto-hide navigation bars</p>
+                        </div>
+                    </div>
+
+                    {/* PowerPoint */}
+                    <div className="bg-[#1f1b2e]/40 border border-orange-500/30 p-4 flex items-center gap-4 rounded-2xl relative overflow-hidden shadow-[0_0_15px_rgba(249,115,22,0.1)]">
+                        <div className="w-12 h-12 rounded-full flex items-center justify-center bg-orange-500/20 text-orange-400 shrink-0">
+                            <Presentation size={20} />
+                        </div>
+                        <div className="flex-1">
+                            <h3 className="text-white font-bold text-sm mb-1">PowerPoint Export</h3>
+                            <p className="text-[10px] text-white/60">Generate .pptx with one click</p>
+                        </div>
+                    </div>
                 </div>
             )
         },

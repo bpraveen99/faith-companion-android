@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect, useRef } from 'react';
+import React, { useState, useMemo, useEffect, useRef, useDeferredValue } from 'react';
 import { ArrowLeft, Search as SearchIcon, SlidersHorizontal, ArrowUpDown, ChevronRight, Plus, Trash2, Music } from 'lucide-react';
 
 import { getAllSongs } from '../utils/songStorage';
@@ -9,7 +9,7 @@ const SongList = ({ category, onBack, onSongSelect, onAddSongToPlaylist, onRemov
     const [showSearch, setShowSearch] = useState(false);
     const [isAddingSongs, setIsAddingSongs] = useState(false);
     const [toastMessage, setToastMessage] = useState(null);
-    
+
     const categoryId = category?.id || 'default';
     const storageKey = `church_songs_sort_${categoryId}`;
 
@@ -48,7 +48,7 @@ const SongList = ({ category, onBack, onSongSelect, onAddSongToPlaylist, onRemov
     }, [showSortMenu, showSearch, isAddingSongs]);
     const [searchQuery, setSearchQuery] = useState('');
     const tagStorageKey = `church_songs_tag_${categoryId}`;
-    
+
     const [selectedTag, setSelectedTag] = useState(() => {
         return sessionStorage.getItem(tagStorageKey) || 'All';
     });
@@ -75,7 +75,7 @@ const SongList = ({ category, onBack, onSongSelect, onAddSongToPlaylist, onRemov
         const savedPos = sessionStorage.getItem(`scroll_${categoryId}`);
         if (savedPos && scrollContainerRef.current) {
             const pos = parseInt(savedPos, 10);
-            
+
             // Give DOM time to layout
             setTimeout(() => {
                 if (scrollContainerRef.current) {
@@ -157,7 +157,7 @@ const SongList = ({ category, onBack, onSongSelect, onAddSongToPlaylist, onRemov
                     const tagLeft = activeTag.offsetLeft;
                     const tagWidth = activeTag.offsetWidth;
                     const containerWidth = container.offsetWidth;
-                    
+
                     // Safely scroll only horizontally without affecting parent's vertical scroll
                     container.scrollTo({
                         left: tagLeft - (containerWidth / 2) + (tagWidth / 2),
@@ -181,11 +181,13 @@ const SongList = ({ category, onBack, onSongSelect, onAddSongToPlaylist, onRemov
                 { name: 'searchRomanizedLyrics', weight: 1 },
                 { name: 'category', weight: 0.5 }
             ],
-            threshold: 0.35,
+            threshold: 0.55,
             ignoreLocation: true,
             useExtendedSearch: true
         });
     }, [songs]);
+
+    const deferredQuery = useDeferredValue(searchQuery);
 
     const filteredSongs = useMemo(() => {
         let result = [...songs];
@@ -194,19 +196,19 @@ const SongList = ({ category, onBack, onSongSelect, onAddSongToPlaylist, onRemov
             result = result.filter(song => song.tags && song.tags.includes(selectedTag));
         }
 
-        if (searchQuery) {
+        if (deferredQuery) {
             const normalize = (text) =>
                 text.toLowerCase().replace(/[.,!?;:'"()]/g, '').replace(/\s+/g, ' ').trim();
-            const query = normalize(searchQuery);
+            const query = normalize(deferredQuery);
 
             if (query) {
                 const exactNumMatch = result.filter(s => String(s.number) === query);
                 let fuzzyResults = fuse.search(query).map(res => res.item);
-                
+
                 if (selectedTag !== 'All') {
                     fuzzyResults = fuzzyResults.filter(song => song.tags && song.tags.includes(selectedTag));
                 }
-                
+
                 result = [...new Set([...exactNumMatch, ...fuzzyResults])];
             }
         } else {
@@ -220,7 +222,7 @@ const SongList = ({ category, onBack, onSongSelect, onAddSongToPlaylist, onRemov
         }
 
         return result;
-    }, [songs, searchQuery, sortBy, sortDirection, selectedTag, fuse]);
+    }, [songs, deferredQuery, sortBy, sortDirection, selectedTag, fuse]);
 
     const navigationSongs = useMemo(() => {
         // Always sort by NUMBER for navigation context, regardless of view sort
@@ -234,7 +236,7 @@ const SongList = ({ category, onBack, onSongSelect, onAddSongToPlaylist, onRemov
             <div className="absolute bottom-[-10%] left-[-10%] w-[400px] h-[400px] bg-blue-600/10 rounded-full blur-[100px] pointer-events-none" />
 
             {/* Top Navigation Protector to hide scrolling text above the dynamic island pill */}
-            <div 
+            <div
                 className={`fixed top-0 left-0 right-0 z-[39] bg-[#0f1016] pointer-events-none transition-opacity duration-500 ${scrolled ? 'opacity-100' : 'opacity-0'}`}
                 style={{ height: 'calc(env(safe-area-inset-top, 0px) + 0.6rem)' }}
             />
@@ -245,11 +247,11 @@ const SongList = ({ category, onBack, onSongSelect, onAddSongToPlaylist, onRemov
                 ${scrolled
                     ? 'left-2 right-2 rounded-[2rem] bg-[#0f1016]/80 backdrop-blur-3xl border border-white/10 shadow-2xl'
                     : 'left-0 right-0 bg-transparent border border-transparent rounded-[2rem]'}
-            `} style={{ 
-                top: scrolled ? 'calc(env(safe-area-inset-top, 0px) + 0.5rem)' : '0px',
-                paddingTop: scrolled ? '0.5rem' : 'calc(1.25rem + env(safe-area-inset-top, 0px))',
-                paddingBottom: scrolled ? '0.5rem' : '1.25rem'
-            }}>
+            `} style={{
+                    top: scrolled ? 'calc(env(safe-area-inset-top, 0px) + 0.5rem)' : '0px',
+                    paddingTop: scrolled ? '0.5rem' : 'calc(1.25rem + env(safe-area-inset-top, 0px))',
+                    paddingBottom: scrolled ? '0.5rem' : '1.25rem'
+                }}>
                 <div className={`px-5 flex items-center justify-between gap-4 transition-all duration-500 ${scrolled ? 'px-2' : ''}`}>
                     {showSearch ? (
                         <div className="flex-1 flex items-center gap-3 animate-fade-in-right">
@@ -307,7 +309,7 @@ const SongList = ({ category, onBack, onSongSelect, onAddSongToPlaylist, onRemov
             <div
                 ref={scrollContainerRef}
                 className="flex-1 overflow-y-auto custom-scrollbar"
-                style={{ 
+                style={{
                     paddingTop: 'calc(6rem + env(safe-area-inset-top, 0px))',
                     paddingBottom: 'calc(6rem + env(safe-area-inset-bottom, 0px))'
                 }}
@@ -391,7 +393,7 @@ const SongList = ({ category, onBack, onSongSelect, onAddSongToPlaylist, onRemov
                             </div>
                             <p className="text-lg text-white font-medium">{category?.isPlaylist ? 'Playlist is empty' : 'No songs found'}</p>
                             <p className="text-sm text-white/40 mt-2 mb-6">{category?.isPlaylist ? 'Add some songs to get started' : 'Try a different search term'}</p>
-                            
+
                             {category?.isPlaylist && (
                                 <button
                                     onClick={() => setIsAddingSongs(true)}

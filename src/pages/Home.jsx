@@ -922,6 +922,9 @@ const Home = ({ onSongClick, userName, onProfileClick, onSongSelect, lastReadSon
     })();
 
     // --- Sections Render Helpers ---
+    const isChorus = displayedSong?.documentId === 'EnglishChoruses' || displayedSong?.category?.toLowerCase() === 'choruses';
+    const currentDisplayTitle = displayedSong ? (preferRomanized ? (displayedSong.teluguTitle || (!isChorus && displayedSong.romanizedTitle) || displayedSong.title) : displayedSong.title) : '';
+
     const ContinueReadingSection = displayedSong ? (
         <section className="mb-8">
             <div className="flex justify-between items-end mb-4">
@@ -945,7 +948,7 @@ const Home = ({ onSongClick, userName, onProfileClick, onSongSelect, lastReadSon
                         })() : 'Worship Song'}
                     </span>
                     <h3 className="text-2xl font-serif font-bold text-white mb-2">
-                        {preferRomanized ? (displayedSong.teluguTitle || displayedSong.romanizedTitle || displayedSong.title) : displayedSong.title}
+                        {currentDisplayTitle}
                     </h3>
                     <p className="text-muted text-sm line-clamp-2 max-w-[80%]">
                         {(() => {
