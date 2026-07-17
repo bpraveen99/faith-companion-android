@@ -1,5 +1,5 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { ArrowLeft, Heart, Music2, Type, MoreVertical, X, Share2, Youtube, SkipBack, SkipForward, Play, Pause, Plus, Home, Download, Search, Image, Languages, Globe, Edit, Trash2, FileText, ChevronRight, Presentation, RotateCcw, Flag } from 'lucide-react';
+import React, { useState, useEffect, useRef, useDeferredValue } from 'react';
+import { ArrowLeft, ArrowUp, Heart, Music2, Type, MoreVertical, X, Share2, Youtube, SkipBack, SkipForward, Play, Pause, Plus, Home, Download, Search, Image, Languages, Globe, Edit, Trash2, FileText, ChevronRight, Presentation, RotateCcw, Flag } from 'lucide-react';
 import { CATEGORIES } from '../data/categories';
 import { exportAsImage } from '../utils/downloadUtils';
 import Toast from '../components/Toast';
@@ -60,11 +60,20 @@ const SongDetail = ({ song, onBack, isFavorite, onToggleFavorite, playlists = []
 
     // Scroll detection for immersive header
     const [scrolled, setScrolled] = useState(false);
+    const [showScrollTop, setShowScrollTop] = useState(false);
     const contentRef = useRef(null);
     const songRef = useRef(null);
 
     const handleScroll = (e) => {
         setScrolled(e.target.scrollTop > 40);
+        setShowScrollTop(e.target.scrollTop > 200);
+        if (typeof resetNavHideTimer === 'function') resetNavHideTimer();
+    };
+
+    const scrollToTop = () => {
+        if (contentRef.current) {
+            contentRef.current.scrollTo({ top: 0, behavior: 'smooth' });
+        }
     };
 
     // Pinch to Zoom
@@ -72,6 +81,7 @@ const SongDetail = ({ song, onBack, isFavorite, onToggleFavorite, playlists = []
 
     const handleTouchStart = (e) => {
         if (e.touches.length === 2) {
+            if (typeof resetNavHideTimer === 'function') resetNavHideTimer();
             const d = Math.hypot(
                 e.touches[0].clientX - e.touches[1].clientX,
                 e.touches[0].clientY - e.touches[1].clientY
@@ -82,6 +92,7 @@ const SongDetail = ({ song, onBack, isFavorite, onToggleFavorite, playlists = []
 
     const handleTouchMove = (e) => {
         if (e.touches.length === 2 && pinchDistance !== null) {
+            if (typeof resetNavHideTimer === 'function') resetNavHideTimer();
             e.preventDefault(); // Prevent native browser zoom
             const d = Math.hypot(
                 e.touches[0].clientX - e.touches[1].clientX,
@@ -149,6 +160,7 @@ const SongDetail = ({ song, onBack, isFavorite, onToggleFavorite, playlists = []
         resetPlayerIdle();
         return () => { if (idleTimerRef.current) clearTimeout(idleTimerRef.current); }
     }, [resetPlayerIdle]);
+
 
     // Reset player state when changing songs
     useEffect(() => {
@@ -413,6 +425,38 @@ const SongDetail = ({ song, onBack, isFavorite, onToggleFavorite, playlists = []
     const [showSearch, setShowSearch] = useState(false);
     const [searchQuery, setSearchQuery] = useState('');
 
+    const [isNavHidden, setIsNavHidden] = useState(false);
+    const navHideTimerRef = useRef(null);
+
+    const resetNavHideTimer = React.useCallback(() => {
+        setIsNavHidden(false);
+        if (navHideTimerRef.current) clearTimeout(navHideTimerRef.current);
+        navHideTimerRef.current = setTimeout(() => {
+            if (!showMenu && !showAppearance && !showShareModal && !showPlaylistModal && !showSearch && !showNotesModal && !showReportModal) {
+                setIsNavHidden(true);
+            }
+        }, 3500);
+    }, [showMenu, showAppearance, showShareModal, showPlaylistModal, showSearch, showNotesModal, showReportModal]);
+
+    useEffect(() => {
+        resetNavHideTimer();
+        return () => { if (navHideTimerRef.current) clearTimeout(navHideTimerRef.current); }
+    }, [resetNavHideTimer]);
+
+    const handleScreenTap = (e) => {
+        if (e.target.closest('button') || e.target.closest('input')) {
+            resetNavHideTimer();
+            return;
+        }
+
+        if (isNavHidden) {
+            resetNavHideTimer();
+        } else {
+            setIsNavHidden(true);
+            if (navHideTimerRef.current) clearTimeout(navHideTimerRef.current);
+        }
+    };
+
     // Scroll to top when song changes
     useEffect(() => {
         if (contentRef.current) {
@@ -470,17 +514,18 @@ const SongDetail = ({ song, onBack, isFavorite, onToggleFavorite, playlists = []
                 { name: 'searchRomanizedLyrics', weight: 1 },
                 { name: 'category', weight: 0.5 }
             ],
-            threshold: 0.35,
+            threshold: 0.55,
             ignoreLocation: true,
             useExtendedSearch: true
         });
     }, [songList]);
 
-    // Search Logic
+    const deferredQuery = useDeferredValue(searchQuery);
+
     const filteredSongs = React.useMemo(() => {
-        if (!searchQuery) return [];
+        if (!deferredQuery) return [];
         const normalize = (text) => text.toLowerCase().replace(/[.,!?;:'"()]/g, '').replace(/\s+/g, ' ').trim();
-        const cleanedQuery = normalize(searchQuery);
+        const cleanedQuery = normalize(deferredQuery);
 
         if (!cleanedQuery) return [];
 
@@ -489,16 +534,18 @@ const SongDetail = ({ song, onBack, isFavorite, onToggleFavorite, playlists = []
 
         const results = [...new Set([...exactNumMatch, ...fuzzyResults])];
         return results.slice(0, 50); // Limit results for performance
-    }, [searchQuery, songList, fuse]);
+    }, [deferredQuery, songList, fuse]);
 
     // Format lyrics logic
     const currentLyrics = showRomanized
         ? (displaySong.teluguLyrics || displaySong.romanizedLyrics || displaySong.lyrics)
         : displaySong.lyrics;
 
+    const isChorus = displaySong.documentId === 'EnglishChoruses' || displaySong.category?.toLowerCase() === 'choruses';
+    const currentDisplayTitle = showRomanized ? (displaySong.teluguTitle || (!isChorus && displaySong.romanizedTitle) || displaySong.title) : displaySong.title;
 
     return (
-        <div className="fixed inset-0 bg-bg-dark z-[100] animate-fade-in flex flex-col h-screen">
+        <div className="fixed inset-0 bg-bg-dark z-[100] animate-fade-in flex flex-col h-screen" onClick={handleScreenTap}>
             {toast && (
                 <Toast
                     message={toast.message}
@@ -519,7 +566,7 @@ const SongDetail = ({ song, onBack, isFavorite, onToggleFavorite, playlists = []
             />
 
             {/* Immersive Glass Header - Dynamic Island Style */}
-            <header className={`fixed z-50 transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${scrolled
+            <header className={`fixed z-50 transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${isNavHidden ? '-translate-y-[150%] opacity-0 pointer-events-none' : 'translate-y-0 opacity-100'} ${scrolled
                 ? 'left-2 right-2'
                 : 'left-0 right-0'
                 }`} style={{
@@ -541,7 +588,7 @@ const SongDetail = ({ song, onBack, isFavorite, onToggleFavorite, playlists = []
 
                     {/* Center: Title Fade In */}
                     <h1 className={`text-sm font-bold text-white/90 transition-all duration-500 font-serif ${scrolled ? 'opacity-100 translate-y-0' : 'opacity-0 -translate-y-2'} truncate flex-1 text-center mx-4`}>
-                        {showRomanized ? (displaySong.teluguTitle || displaySong.romanizedTitle || displaySong.title) : displaySong.title}
+                        {currentDisplayTitle}
                     </h1>
 
                     {/* Right: Actions */}
@@ -719,7 +766,7 @@ const SongDetail = ({ song, onBack, isFavorite, onToggleFavorite, playlists = []
 
                         {/* Song title — large and prominent */}
                         <h2 className="text-[28px] font-bold text-white font-serif leading-snug text-center max-w-[90%] mx-auto pb-8 border-b border-white/15">
-                            {showRomanized ? (displaySong.teluguTitle || displaySong.romanizedTitle || displaySong.title) : displaySong.title}
+                            {currentDisplayTitle}
                         </h2>
                     </div>
 
@@ -824,7 +871,7 @@ const SongDetail = ({ song, onBack, isFavorite, onToggleFavorite, playlists = []
 
             {/* Sticky YouTube Mini Player Bar */}
             <div
-                className={`fixed left-0 right-0 z-[55] px-4 transition-transform duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] ${showYouTubePlayer && displaySong.youtube ? `translate-y-0 ${playerIdle ? 'scale-95' : 'scale-100'}` : 'translate-y-[150%] pointer-events-none'}`}
+                className={`fixed left-0 right-0 z-[55] px-4 transition-transform duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] ${showYouTubePlayer && displaySong.youtube ? `translate-y-0 ${playerIdle ? 'scale-95' : 'scale-100'}` : 'translate-y-[calc(100%+2rem+env(safe-area-inset-bottom,0px))] pointer-events-none'}`}
                 style={{ bottom: 'calc(1rem + env(safe-area-inset-bottom, 0px))' }}
                 onMouseMove={resetPlayerIdle}
                 onTouchStart={resetPlayerIdle}
@@ -913,8 +960,19 @@ const SongDetail = ({ song, onBack, isFavorite, onToggleFavorite, playlists = []
             </div>
 
             {/* Bottom Navigation Control (Sticky) */}
+
+            {/* Scroll to Top Button */}
+            <div className={`fixed bottom-24 left-1/2 -translate-x-1/2 z-[60] transition-all duration-300 ${showScrollTop && !isNavHidden ? 'translate-y-0 opacity-100' : 'translate-y-10 opacity-0 pointer-events-none'}`}>
+                <button
+                    onClick={scrollToTop}
+                    className="w-10 h-10 rounded-full bg-accent-violet/90 text-white flex items-center justify-center shadow-[0_4px_15px_rgba(0,0,0,0.3)] hover:bg-accent-glow hover:scale-105 active:scale-95 transition-all border border-white/20 backdrop-blur-md"
+                >
+                    <ArrowUp size={20} strokeWidth={2.5} />
+                </button>
+            </div>
+
             <div
-                className={`fixed bottom-0 left-0 right-0 z-50 transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${showYouTubePlayer && displaySong.youtube ? 'translate-y-[150%]' : 'translate-y-0'}`}
+                className={`fixed bottom-0 left-0 right-0 z-50 transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${isNavHidden ? 'translate-y-[150%]' : (showYouTubePlayer && displaySong.youtube ? 'translate-y-[150%]' : 'translate-y-0')}`}
                 style={{ padding: '1rem', paddingBottom: 'calc(1rem + env(safe-area-inset-bottom, 0px))' }}
             >
                 <div className="card-glass flex items-center justify-between h-16 px-4 bg-[#1a1b26]/90 backdrop-blur-2xl border border-white/10 shadow-2xl gap-2">

@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useRef } from 'react';
-import { Sparkles, LayoutDashboard, Palette, BookPlus, Presentation } from 'lucide-react';
+import { Sparkles, LayoutDashboard, Palette, BookPlus, Presentation, Zap, Maximize, Youtube } from 'lucide-react';
 
 const FEATURES = [
     {
@@ -8,6 +8,34 @@ const FEATURES = [
         icon: Presentation,
         iconBg: "bg-orange-500/10 border-orange-500/20",
         iconColor: "text-orange-400"
+    },
+    {
+        title: "Deep Search",
+        description: "Find songs even with typos! Tap the lightning bolt icon in the search bar to enable deep search. It uses advanced fuzzy matching to find exactly what you're looking for.",
+        customVisual: () => (
+            <div className="w-full px-8 mb-6 mt-2">
+                <div className="relative w-full h-12 bg-white/5 rounded-2xl border border-white/10 flex items-center px-4 shadow-[0_0_15px_rgba(0,0,0,0.3)]">
+                    <div className="text-white/30 flex-1 text-sm font-medium text-left">Search...</div>
+                    <div className="w-8 h-8 rounded-full bg-accent-violet/20 flex items-center justify-center">
+                        <Zap size={16} className="text-accent-violet fill-accent-violet drop-shadow-[0_0_8px_rgba(139,92,246,0.8)]" />
+                    </div>
+                </div>
+            </div>
+        )
+    },
+    {
+        title: "Immersive Reading",
+        description: "Navigation bars will now auto-hide after a few seconds of inactivity, giving you a full-screen, distraction-free reading experience. Tap anywhere to bring them back!",
+        icon: Maximize,
+        iconBg: "bg-teal-500/10 border-teal-500/20",
+        iconColor: "text-teal-400"
+    },
+    {
+        title: "In-App Music Player",
+        description: "Learn new songs easily! Selected songs now feature a built-in YouTube player so you can listen to the tune while reading the lyrics, right inside the app.",
+        icon: Youtube,
+        iconBg: "bg-red-500/10 border-red-500/20",
+        iconColor: "text-red-500"
     }
 ];
 
@@ -85,9 +113,13 @@ const WhatsNewModal = ({ version, onClose }) => {
                         >
                             {FEATURES.map((feature, idx) => (
                                 <div key={idx} className="w-full flex-shrink-0 flex flex-col items-center justify-start pt-2 pb-4">
-                                    <div className={`w-16 h-16 rounded-2xl ${feature.iconBg} flex items-center justify-center border mb-6`}>
-                                        <feature.icon size={32} className={feature.iconColor} />
-                                    </div>
+                                    {feature.customVisual ? (
+                                        feature.customVisual()
+                                    ) : (
+                                        <div className={`w-16 h-16 rounded-2xl ${feature.iconBg} flex items-center justify-center border mb-6`}>
+                                            <feature.icon size={32} className={feature.iconColor} />
+                                        </div>
+                                    )}
                                     <h4 className="text-text-main font-bold text-lg mb-3 text-center">{feature.title}</h4>
                                     <p className="text-text-muted text-sm text-center leading-relaxed px-2">{feature.description}</p>
                                 </div>
