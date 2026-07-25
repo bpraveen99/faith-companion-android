@@ -523,7 +523,7 @@ const Search = ({ onBack, onSongSelect }) => {
                                         }}
                                     />
                                     <div className="w-4 h-4 rounded-[4px] border border-white/20 bg-white/5 peer-checked:bg-accent-violet peer-checked:border-accent-violet transition-all"></div>
-                                    <svg className="absolute w-3 h-3 text-white scale-0 peer-checked:scale-100 transition-transform duration-200 pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="3">
+                                    <svg className="absolute w-3 h-3 text-text-on-accent scale-0 peer-checked:scale-100 transition-transform duration-200 pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="3">
                                         <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
                                     </svg>
                                 </div>
@@ -537,7 +537,7 @@ const Search = ({ onBack, onSongSelect }) => {
                                     setIsPowerSearchEnabled(true);
                                     setShowPowerModal(false);
                                 }}
-                                className="w-full py-3.5 px-4 rounded-xl font-bold text-white bg-accent-violet hover:bg-accent-violet/90 transition-all active:scale-95"
+                                className="w-full py-3.5 px-4 rounded-xl font-bold text-text-on-accent bg-accent-violet hover:bg-accent-violet/90 transition-all active:scale-95"
                             >
                                 Enable Deep Search
                             </button>
