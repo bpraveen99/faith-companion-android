@@ -12,7 +12,7 @@ import BadgeCelebrationModal from '../components/BadgeCelebrationModal';
 import { getStreakData, markDevotionalRead, getCurrentBadge, clearJustEarnedBadge } from '../utils/streakStorage';
 import Toast from '../components/Toast';
 
-export const getIconComponent = (iconId) => {
+const getIconComponent = (iconId) => {
     switch (iconId) {
         case 'guitar': return Guitar;
         case 'flame': return Flame;
@@ -878,12 +878,22 @@ const Home = ({ onSongClick, userName, onProfileClick, onSongSelect, lastReadSon
             } else if (isStreamsOpen) {
                 setIsStreamsOpen(false);
                 e.preventDefault();
+            } else if (showAddBookOptions) {
+                setShowAddBookOptions(false);
+                e.preventDefault();
+            } else if (isStreakModalOpen) {
+                setIsStreakModalOpen(false);
+                e.preventDefault();
+            } else if (celebrationBadge) {
+                setCelebrationBadge(null);
+                clearJustEarnedBadge();
+                e.preventDefault();
             }
         };
 
         window.addEventListener('app:back_requested', handleBack);
         return () => window.removeEventListener('app:back_requested', handleBack);
-    }, [isSermonOpen, isStreamsOpen, updateModalInfo]);
+    }, [isSermonOpen, isStreamsOpen, updateModalInfo, showAddBookOptions, isStreakModalOpen, celebrationBadge]);
 
     const getGreeting = () => {
         const hour = new Date().getHours();
@@ -898,9 +908,10 @@ const Home = ({ onSongClick, userName, onProfileClick, onSongSelect, lastReadSon
     const displayedSong = lastReadSong;
     const sectionTitle = "Continue Singing 🎵 🎶";
 
-    // Filter categories to only show those with songs
+    // Filter categories to only show those with songs (always show Christmas Carols)
     const allSongs = getAllSongs();
     const categories = CATEGORIES.filter(cat => {
+        if (cat.id === 'christmasCarols') return true;
         const catId = cat.id.toLowerCase();
         return allSongs.some(s =>
             s.category?.toLowerCase() === catId ||
@@ -943,11 +954,15 @@ const Home = ({ onSongClick, userName, onProfileClick, onSongSelect, lastReadSon
                             if (cat.includes('hymn')) return `Hymn #${displayedSong.number}`;
                             if (cat.includes('chorus') || cat.includes('child')) return `Chorus #${displayedSong.number}`;
                             if (cat.includes('supple')) return `Supplement #${displayedSong.number}`;
+                            if (cat.includes('christmas') || cat.includes('carol')) return `Carol #${displayedSong.number}`;
                             if (cat.includes('gospel')) return `Gospel #${displayedSong.number}`;
                             return `Song #${displayedSong.number}`;
                         })() : 'Worship Song'}
                     </span>
-                    <h3 className="text-2xl font-serif font-bold text-white mb-2">
+                    <h3
+                        className="text-2xl font-serif font-bold text-white mb-2 break-words"
+                        style={{ overflowWrap: 'anywhere' }}
+                    >
                         {currentDisplayTitle}
                     </h3>
                     <p className="text-muted text-sm line-clamp-2 max-w-[80%]">

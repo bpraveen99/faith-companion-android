@@ -4,12 +4,15 @@ import { CATEGORIES } from '../data/categories';
 // Load all JSON files from the data/books directory
 const jsonModules = import.meta.glob('../data/books/*.json', { eager: true });
 
-// Map legacy documentIds to our internal category IDs
+// Map legacy documentIds and category names to our internal category IDs
 const CATEGORY_MAPPING = {
     'EnglishHymns': 'hymns',
     'EnglishChoruses': 'choruses',
     'TeluguSongs': 'Aradhana Geethalu',
     'EnglishSupplement': 'supplement',
+    'ChristmasCarols': 'christmasCarols',
+    'Christmas Carols': 'christmasCarols',
+    'christmasCarols': 'christmasCarols',
 };
 
 const parseJsonSongs = (modules) => {
@@ -21,16 +24,25 @@ const parseJsonSongs = (modules) => {
         if (!Array.isArray(content)) continue;
         if (content.length === 0) continue;
 
-        if (!content[0].songNumber) continue;
+        if (!content[0].songNumber && !content[0].number && !content[0].title) continue;
+
+        const fileFallbackCategory = path.toLowerCase().includes('christmascarols')
+            ? 'christmasCarols'
+            : 'supplement';
 
         const songs = content.map((item, index) => {
-            const categoryId = CATEGORY_MAPPING[item.documentId] || 'supplement';
+            const songNumber = item.songNumber ?? item.number ?? (index + 1);
+            const categoryId = CATEGORY_MAPPING[item.documentId]
+                || CATEGORY_MAPPING[item.category]
+                || fileFallbackCategory;
             return {
-                id: `${categoryId}_${item.songNumber}`,
-                number: item.songNumber.toString(),
+                id: `${categoryId}_${songNumber}`,
+                number: songNumber.toString(),
                 title: item.title,
                 category: categoryId,
+                documentId: item.documentId,
                 lyrics: item.lyrics,
+                teluguTitle: item.teluguTitle,
                 romanizedTitle: item.romanizedTitle,
                 romanizedLyrics: item.romanizedLyrics,
                 teluguLyrics: item.teluguLyrics,

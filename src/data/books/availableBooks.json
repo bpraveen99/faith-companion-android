@@ -34,5 +34,14 @@
     "url": "https://raw.githubusercontent.com/WeCareLtd/SingUntoLord_DB/main/EnglishSupplement.json",
     "version": 1,
     "updatedAt": 1779474503476
+  },
+  {
+    "documentId": "ChristmasCarols",
+    "displayName": "Christmas Carols",
+    "defaultLanguage": "en",
+    "isRomanized": false,
+    "url": "https://raw.githubusercontent.com/WeCareLtd/SingUntoLord_DB/main/ChristmasCarols.json",
+    "version": 1,
+    "updatedAt": 1779474503476
   }
 ]

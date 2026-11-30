@@ -20,8 +20,42 @@ const getIconComponent = (iconId) => {
     }
 };
 
+const CATEGORY_CHIP_STYLES = {
+    hymns: {
+        chip: 'bg-blue-500/10 border-blue-500/20 text-blue-300 hover:bg-blue-500/20 shadow-[0_0_15px_rgba(59,130,246,0.1)]',
+        badge: 'bg-blue-500/20 text-blue-300 border border-blue-500/30',
+        activePill: 'bg-blue-500/20 border-blue-400/40 text-blue-200',
+    },
+    choruses: {
+        chip: 'bg-purple-500/10 border-purple-500/20 text-purple-300 hover:bg-purple-500/20 shadow-[0_0_15px_rgba(168,85,247,0.1)]',
+        badge: 'bg-purple-500/20 text-purple-300 border border-purple-500/30',
+        activePill: 'bg-purple-500/20 border-purple-400/40 text-purple-200',
+    },
+    supplement: {
+        chip: 'bg-orange-500/10 border-orange-500/20 text-orange-300 hover:bg-orange-500/20 shadow-[0_0_15px_rgba(249,115,22,0.1)]',
+        badge: 'bg-orange-500/20 text-orange-300 border border-orange-500/30',
+        activePill: 'bg-orange-500/20 border-orange-400/40 text-orange-200',
+    },
+    'Aradhana Geethalu': {
+        chip: 'bg-teal-500/10 border-teal-500/20 text-teal-300 hover:bg-teal-500/20 shadow-[0_0_15px_rgba(20,184,166,0.1)]',
+        badge: 'bg-teal-500/20 text-teal-300 border border-teal-500/30',
+        activePill: 'bg-teal-500/20 border-teal-400/40 text-teal-200',
+    },
+    christmasCarols: {
+        chip: 'bg-rose-500/10 border-rose-500/20 text-rose-300 hover:bg-rose-500/20 shadow-[0_0_15px_rgba(244,63,94,0.1)]',
+        badge: 'bg-rose-500/20 text-rose-300 border border-rose-500/30',
+        activePill: 'bg-rose-500/20 border-rose-400/40 text-rose-200',
+    },
+    custom: {
+        chip: 'bg-fuchsia-500/10 border-fuchsia-500/20 text-fuchsia-300 hover:bg-fuchsia-500/20 shadow-[0_0_15px_rgba(217,70,239,0.1)]',
+        badge: 'bg-fuchsia-500/20 text-fuchsia-300 border border-fuchsia-500/30',
+        activePill: 'bg-fuchsia-500/20 border-fuchsia-400/40 text-fuchsia-200',
+    },
+};
+
 const Search = ({ onBack, onSongSelect }) => {
     const [query, setQuery] = useState('');
+    const [selectedCategory, setSelectedCategory] = useState(null);
     const deferredQuery = useDeferredValue(query);
     const [searchHistory, setSearchHistory] = useState(getSearchHistory());
     const [allSongs, setAllSongs] = useState(() => getAllSongs());
@@ -69,6 +103,19 @@ const Search = ({ onBack, onSongSelect }) => {
         clearSearchHistory();
     };
 
+    const matchesSelectedCategory = React.useCallback((song, cat) => {
+        if (!cat) return true;
+        if (cat.isCustom) {
+            return Boolean(song.isCustom && song.category === cat.name);
+        }
+        return song.category?.toLowerCase() === cat.id.toLowerCase();
+    }, []);
+
+    const scopedSongs = React.useMemo(() => {
+        if (!selectedCategory) return allSongs;
+        return allSongs.filter(s => matchesSelectedCategory(s, selectedCategory));
+    }, [allSongs, selectedCategory, matchesSelectedCategory]);
+
     const fuse = React.useMemo(() => {
         const keys = isPowerSearchEnabled ? [
             { name: 'number', weight: 3 },
@@ -88,49 +135,75 @@ const Search = ({ onBack, onSongSelect }) => {
             { name: 'category', weight: 0.5 }
         ];
 
-        return new Fuse(allSongs, {
+        return new Fuse(scopedSongs, {
             keys: keys,
             threshold: 0.55,
             ignoreLocation: true,
             useExtendedSearch: true
         });
-    }, [allSongs, isPowerSearchEnabled]);
+    }, [scopedSongs, isPowerSearchEnabled]);
 
     const filteredResults = React.useMemo(() => {
-        if (!deferredQuery) return [];
+        if (!deferredQuery && !selectedCategory) return [];
+
+        const dedupeSongs = (list) => {
+            const seen = new Set();
+            const finalResults = [];
+            for (const song of list) {
+                const key = song.number ? `${song.category}-${song.number}` : `${song.category}-${song.title}`;
+                if (!seen.has(key)) {
+                    seen.add(key);
+                    finalResults.push(song);
+                }
+            }
+            return finalResults.slice(0, 100);
+        };
 
         const normalize = (text) => text.toLowerCase().replace(/[.,!?;:'"()]/g, '').replace(/\s+/g, ' ').trim();
         let cleanedQuery = normalize(deferredQuery);
 
         let targetCategory = null;
 
-        if (cleanedQuery.includes('hymn')) {
-            targetCategory = 'hymns';
-            cleanedQuery = cleanedQuery.replace(/hymns?/g, '').trim();
-        } else if (cleanedQuery.includes('aradhana') || query.includes('ఆరాధన')) {
-            targetCategory = 'Aradhana Geethalu';
-            cleanedQuery = cleanedQuery.replace(/aradhana\s*g?e?e?th?alu/g, '').replace(/ఆరాధన\s*గీతాలు?/g, '').trim();
-        } else if (cleanedQuery.includes('chorus') || cleanedQuery.includes('pata')) {
-            targetCategory = 'choruses';
-            cleanedQuery = cleanedQuery.replace(/chorus(es)?|pata(lu)?/g, '').trim();
-        } else if (cleanedQuery.includes('supplement')) {
-            targetCategory = 'supplement';
-            cleanedQuery = cleanedQuery.replace(/supplements?/g, '').trim();
+        if (!selectedCategory && cleanedQuery) {
+            if (cleanedQuery.includes('hymn')) {
+                targetCategory = 'hymns';
+                cleanedQuery = cleanedQuery.replace(/hymns?/g, '').trim();
+            } else if (cleanedQuery.includes('aradhana') || cleanedQuery.includes('ఆరాధన')) {
+                targetCategory = 'Aradhana Geethalu';
+                cleanedQuery = cleanedQuery.replace(/aradhana\s*g?e?e?th?alu/g, '').replace(/ఆరాధన\s*గీతాలు?/g, '').trim();
+            } else if (cleanedQuery.includes('chorus') || cleanedQuery.includes('pata')) {
+                targetCategory = 'choruses';
+                cleanedQuery = cleanedQuery.replace(/chorus(es)?|pata(lu)?/g, '').trim();
+            } else if (cleanedQuery.includes('supplement')) {
+                targetCategory = 'supplement';
+                cleanedQuery = cleanedQuery.replace(/supplements?/g, '').trim();
+            } else if (cleanedQuery.includes('christmas') || cleanedQuery.includes('carol')) {
+                targetCategory = 'christmasCarols';
+                cleanedQuery = cleanedQuery.replace(/christmas|carols?/g, '').trim();
+            }
         }
 
         cleanedQuery = cleanedQuery.replace(/\s+/g, ' ').trim();
 
-        if (!cleanedQuery && targetCategory) {
-            return allSongs.filter(s => s.category?.toLowerCase() === targetCategory.toLowerCase()).slice(0, 100);
+        if (!cleanedQuery) {
+            if (selectedCategory) {
+                const sorted = [...scopedSongs].sort((a, b) => (parseInt(a.number) || 0) - (parseInt(b.number) || 0));
+                return dedupeSongs(sorted);
+            }
+            if (targetCategory) {
+                const matched = scopedSongs.filter(s => s.category?.toLowerCase() === targetCategory.toLowerCase());
+                return dedupeSongs(matched);
+            }
+            return [];
         }
 
-        const exactNumMatch = allSongs.filter(s => String(s.number) === cleanedQuery);
+        const exactNumMatch = scopedSongs.filter(s => String(s.number) === cleanedQuery);
 
         const fuzzyResults = fuse.search(cleanedQuery).map(result => result.item);
 
         let exactLyricsMatches = [];
         if (!isPowerSearchEnabled && cleanedQuery.length > 2) {
-            exactLyricsMatches = allSongs.filter(s =>
+            exactLyricsMatches = scopedSongs.filter(s =>
                 (s.lyrics && s.lyrics.toLowerCase().includes(cleanedQuery)) ||
                 (s.teluguLyrics && s.teluguLyrics.includes(cleanedQuery)) ||
                 (s.romanizedLyrics && s.romanizedLyrics.toLowerCase().includes(cleanedQuery)) ||
@@ -144,38 +217,37 @@ const Search = ({ onBack, onSongSelect }) => {
             results = results.filter(s => s.category?.toLowerCase() === targetCategory.toLowerCase());
         }
 
-        const seen = new Set();
-        const finalResults = [];
-        for (const song of results) {
-            const key = song.number ? `${song.category}-${song.number}` : `${song.category}-${song.title}`;
-            if (!seen.has(key)) {
-                seen.add(key);
-                finalResults.push(song);
-            }
-        }
-
-        return finalResults.slice(0, 100);
-    }, [deferredQuery, allSongs, fuse, isPowerSearchEnabled]);
+        return dedupeSongs(results);
+    }, [deferredQuery, selectedCategory, scopedSongs, fuse, isPowerSearchEnabled]);
 
     // Separate history groups
     const historyTerms = searchHistory.filter(item => typeof item === 'string');
     const historySongs = searchHistory.filter(item => typeof item === 'object');
 
+    const getCategoryStyleKey = (catName, isCustomBook = false) => {
+        if (isCustomBook) return 'custom';
+        if (!catName) return null;
+        if (allSongs.some(s => s.isCustom && s.category === catName)) return 'custom';
+
+        const normalized = catName.toLowerCase();
+        if (normalized === 'hymns') return 'hymns';
+        if (normalized === 'choruses') return 'choruses';
+        if (normalized === 'supplement') return 'supplement';
+        if (normalized === 'christmascarols' || normalized === 'christmas carols' || normalized.includes('carol')) return 'christmasCarols';
+        if (normalized.includes('aradhana') || normalized.includes('ఆరాధన')) return 'Aradhana Geethalu';
+        return null;
+    };
+
     // Helper to render the colored chips
     const renderCategoryChip = (cat) => {
-        let baseStyle = "px-3 py-2 rounded-lg flex items-center gap-2 transition-all duration-300 transform hover:scale-105 active:scale-95 border";
-        let colorStyle = "";
-
-        if (cat.id === 'hymns') colorStyle = "bg-blue-500/10 border-blue-500/20 text-blue-300 hover:bg-blue-500/20 shadow-[0_0_15px_rgba(59,130,246,0.1)]";
-        else if (cat.id === 'choruses') colorStyle = "bg-purple-500/10 border-purple-500/20 text-purple-300 hover:bg-purple-500/20 shadow-[0_0_15px_rgba(168,85,247,0.1)]";
-        else if (cat.id === 'supplement') colorStyle = "bg-orange-500/10 border-orange-500/20 text-orange-300 hover:bg-orange-500/20 shadow-[0_0_15px_rgba(249,115,22,0.1)]";
-        else if (cat.id === 'Aradhana Geethalu') colorStyle = "bg-teal-500/10 border-teal-500/20 text-teal-300 hover:bg-teal-500/20 shadow-[0_0_15px_rgba(20,184,166,0.1)]";
-        else if (cat.isCustom) colorStyle = "bg-fuchsia-500/10 border-fuchsia-500/20 text-fuchsia-300 hover:bg-fuchsia-500/20 shadow-[0_0_15px_rgba(217,70,239,0.1)]";
+        const baseStyle = "px-3 py-2 rounded-lg flex items-center gap-2 transition-all duration-300 transform hover:scale-105 active:scale-95 border";
+        const styleKey = cat.isCustom ? 'custom' : cat.id;
+        const colorStyle = CATEGORY_CHIP_STYLES[styleKey]?.chip || '';
 
         return (
             <button
                 key={cat.id}
-                onClick={() => setQuery(cat.name)}
+                onClick={() => setSelectedCategory(cat)}
                 className={`${baseStyle} ${colorStyle} w-full`}
             >
                 <div className={`p-1.5 rounded-md ${colorStyle.replace('bg-', 'bg-opacity-20 bg-')}`}>
@@ -187,32 +259,12 @@ const Search = ({ onBack, onSongSelect }) => {
     };
 
     const getCategoryStyle = (catName) => {
-        if (!catName) return 'bg-white/10 text-white/60';
+        const styleKey = getCategoryStyleKey(catName);
+        return (styleKey && CATEGORY_CHIP_STYLES[styleKey]?.badge) || 'bg-white/10 text-white/60';
+    };
 
-        // Handle custom categories first
-        const isCustom = allSongs.some(s => s.isCustom && s.category === catName);
-        if (isCustom) return 'bg-fuchsia-500/20 text-fuchsia-300 border border-fuchsia-500/30';
-
-        // Handle case-insensitive matching
-        // Map common XML variations to our internal IDs
-        const normalized = catName.toLowerCase();
-        let targetId = '';
-
-        if (normalized === 'hymns') targetId = 'hymns';
-        else if (normalized === 'choruses') targetId = 'choruses';
-        else if (normalized === 'supplement') targetId = 'supplement';
-        else if (normalized.includes('aradhana') || query.includes('ఆరాధన')) targetId = 'Aradhana Geethalu';
-
-        const cat = CATEGORIES.find(c => c.id.toLowerCase() === targetId.toLowerCase());
-
-        if (!cat) return 'bg-white/10 text-white/60';
-
-        // Map gradient to a solid/subtle background style for the tag
-        if (cat.id === 'hymns') return 'bg-blue-500/20 text-blue-300 border border-blue-500/30';
-        if (cat.id === 'choruses') return 'bg-purple-500/20 text-purple-300 border border-purple-500/30';
-        if (cat.id === 'supplement') return 'bg-orange-500/20 text-orange-300 border border-orange-500/30';
-        if (cat.id === 'Aradhana Geethalu') return 'bg-teal-500/20 text-teal-300 border border-teal-500/30';
-        return 'bg-white/10 text-white/60';
+    const getCategoryLabel = (catName) => {
+        return CATEGORIES.find(c => c.id.toLowerCase() === (catName || '').toLowerCase())?.name || catName || 'Song';
     };
 
     const handleSongSelect = (song) => {
@@ -233,7 +285,7 @@ const Search = ({ onBack, onSongSelect }) => {
             <div className="absolute bottom-[-10%] left-[-10%] w-[60vw] h-[60vw] bg-accent-blue/10 rounded-full blur-[80px] pointer-events-none" />
 
             {/* Search Header */}
-            <div className="bg-bg-dark/80 backdrop-blur-md pb-4 px-4 flex flex-col gap-4 sticky top-0 z-20 border-b border-white/5" style={{ paddingTop: 'calc(1.5rem + env(safe-area-inset-top, 0px))' }}>
+            <div className="bg-bg-dark/80 backdrop-blur-md pb-4 px-4 flex flex-col gap-3 sticky top-0 z-20 border-b border-white/5" style={{ paddingTop: 'calc(1.5rem + env(safe-area-inset-top, 0px))' }}>
                 <div className="flex items-center gap-3">
                     <button onClick={onBack} className="p-2 -ml-2 rounded-full hover:bg-white/10">
                         <ArrowLeft size={24} className="text-white" />
@@ -245,13 +297,13 @@ const Search = ({ onBack, onSongSelect }) => {
                     {/* <SearchIcon size={20} className="absolute left-4 top-1/2 -translate-y-1/2 text-muted" /> */}
                     <input
                         type="text"
-                        placeholder="Search for songs, lyrics, artists..."
+                        placeholder={selectedCategory ? `Search in ${selectedCategory.name}...` : "Search for songs, lyrics, artists..."}
                         autoFocus
                         value={query}
                         onChange={(e) => setQuery(e.target.value)}
                         onKeyDown={(e) => {
                             if (e.key === 'Enter' && query.trim()) {
-                                const match = allSongs.find(s => s.title.toLowerCase() === query.trim().toLowerCase());
+                                const match = scopedSongs.find(s => s.title.toLowerCase() === query.trim().toLowerCase());
                                 if (match) handleSongSelect(match);
                                 else updateHistory(query.trim());
                             }
@@ -278,19 +330,36 @@ const Search = ({ onBack, onSongSelect }) => {
                             <Zap size={18} className={isPowerSearchEnabled ? 'fill-accent-violet' : ''} />
                         </button>
                         {query && (
-                            <button onClick={() => setQuery('')} className="p-2">
+                            <button onClick={() => setQuery('')} className="p-2" aria-label="Clear search text">
                                 <X size={18} className="text-white/60" />
                             </button>
                         )}
                     </div>
                 </div>
+
+                {selectedCategory && (
+                    <div className="flex items-center gap-2 animate-fade-in">
+                        <span className="text-xs text-white/40 font-medium">Filter:</span>
+                        <button
+                            onClick={() => setSelectedCategory(null)}
+                            className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium border transition-all active:scale-95 ${
+                                CATEGORY_CHIP_STYLES[selectedCategory.isCustom ? 'custom' : selectedCategory.id]?.activePill || 'bg-white/10 border-white/20 text-white'
+                            }`}
+                            aria-label={`Remove ${selectedCategory.name} filter`}
+                        >
+                            <selectedCategory.icon size={13} />
+                            <span>{selectedCategory.name}</span>
+                            <X size={13} className="ml-0.5 opacity-80" />
+                        </button>
+                    </div>
+                )}
             </div>
 
             {/* Main Content */}
             <div className="flex-1 overflow-y-auto px-4 pb-20 relative z-10">
 
                 <div className="mt-4">
-                    {deferredQuery ? (
+                    {(deferredQuery || selectedCategory) ? (
                         /* Search Results */
                         filteredResults.length > 0 ? (
                             <div className="space-y-2 animate-fade-in-up">
@@ -307,7 +376,7 @@ const Search = ({ onBack, onSongSelect }) => {
                                             <h4 className="text-white font-medium truncate">{song.title}</h4>
                                             <p className="text-xs truncate mt-1">
                                                 <span className={`px-2 py-0.5 rounded-md text-[10px] font-medium tracking-wide ${getCategoryStyle(song.category)}`}>
-                                                    {CATEGORIES.find(c => c.id.toLowerCase() === (song.category || '').toLowerCase())?.name || song.category || 'Song'}
+                                                    {getCategoryLabel(song.category)}
                                                 </span>
                                             </p>
                                         </div>
@@ -325,7 +394,14 @@ const Search = ({ onBack, onSongSelect }) => {
                                 </div>
                                 <h3 className="text-white font-bold text-xl mb-2">No matches found</h3>
                                 <p className="text-white/50 max-w-xs mx-auto mb-6">
-                                    We couldn't find any songs matching <span className="text-white font-medium">"{deferredQuery}"</span>
+                                    {deferredQuery ? (
+                                        <>
+                                            We couldn't find any songs matching <span className="text-white font-medium">"{deferredQuery}"</span>
+                                            {selectedCategory ? <> in <span className="text-white font-medium">{selectedCategory.name}</span></> : null}
+                                        </>
+                                    ) : (
+                                        <>No songs found in <span className="text-white font-medium">{selectedCategory?.name}</span></>
+                                    )}
                                 </p>
                                 <div className="bg-white/5 rounded-xl p-4 text-sm text-left max-w-xs w-full border border-white/5">
                                     <p className="text-white/40 font-medium mb-2 uppercase tracking-wide text-xs">Search Tips:</p>
@@ -358,6 +434,7 @@ const Search = ({ onBack, onSongSelect }) => {
                                 </h3>
                                 <div className="grid grid-cols-2 gap-3">
                                     {CATEGORIES.filter(cat => {
+                                        if (cat.id === 'christmasCarols') return true;
                                         const catId = cat.id.toLowerCase();
                                         return allSongs.some(s =>
                                             s.category?.toLowerCase() === catId ||
@@ -477,7 +554,7 @@ const Search = ({ onBack, onSongSelect }) => {
                                                         <h4 className="text-white font-medium truncate text-lg">{song.title}</h4>
                                                         <p className="text-sm truncate mt-1">
                                                             <span className={`px-2 py-0.5 rounded-md text-[10px] font-medium tracking-wide ${getCategoryStyle(song.category)}`}>
-                                                                {song.category || 'Song'}
+                                                                {getCategoryLabel(song.category)}
                                                             </span>
                                                         </p>
                                                     </div>

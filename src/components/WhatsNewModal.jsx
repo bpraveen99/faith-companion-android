@@ -1,41 +1,44 @@
 import React, { useEffect, useState, useRef } from 'react';
-import { Sparkles, LayoutDashboard, Palette, BookPlus, Presentation, Zap, Maximize, Youtube } from 'lucide-react';
+import { Sparkles, TreePine, Palette, Snowflake } from 'lucide-react';
 
 const FEATURES = [
     {
-        title: "PowerPoint Export",
-        description: "You can now export any song directly to a beautiful, ready-to-present PowerPoint (.pptx) file with a single click!",
-        icon: Presentation,
-        iconBg: "bg-orange-500/10 border-orange-500/20",
-        iconColor: "text-orange-400"
+        title: "Christmas Carols Song Book",
+        description: "Celebrate the season with a brand-new Christmas Carols book featuring 47 English and Telugu carols ready for worship.",
+        icon: TreePine,
+        iconBg: "bg-emerald-500/10 border-emerald-500/20",
+        iconColor: "text-emerald-400"
     },
     {
-        title: "Deep Search",
-        description: "Find songs even with typos! Tap the lightning bolt icon in the search bar to enable deep search. It uses advanced fuzzy matching to find exactly what you're looking for.",
+        title: "Christmas Themes & Snowfall",
+        description: "Bring festive warmth to the app with 5 new Christmas themes and gentle falling snow. Switch anytime in Settings → Theme.",
+        icon: Palette,
+        iconBg: "bg-amber-500/10 border-amber-500/20",
+        iconColor: "text-amber-400"
+    },
+    {
+        title: "Smart Book Filters",
+        description: "Tap any song book in Search to filter with a clean removable pill—search titles, numbers, or lyrics inside that book effortlessly.",
         customVisual: () => (
             <div className="w-full px-8 mb-6 mt-2">
-                <div className="relative w-full h-12 bg-white/5 rounded-2xl border border-white/10 flex items-center px-4 shadow-[0_0_15px_rgba(0,0,0,0.3)]">
-                    <div className="text-white/30 flex-1 text-sm font-medium text-left">Search...</div>
-                    <div className="w-8 h-8 rounded-full bg-accent-violet/20 flex items-center justify-center">
-                        <Zap size={16} className="text-accent-violet fill-accent-violet drop-shadow-[0_0_8px_rgba(139,92,246,0.8)]" />
+                <div className="w-full bg-white/5 rounded-2xl border border-white/10 p-3 flex flex-col gap-2 shadow-[0_0_15px_rgba(0,0,0,0.3)]">
+                    <div className="text-white/30 text-xs font-medium text-left px-1">Search in Christmas Carols...</div>
+                    <div className="flex items-center gap-1.5">
+                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium bg-rose-500/20 border border-rose-400/40 text-rose-200">
+                            <TreePine size={12} />
+                            Christmas Carols
+                        </span>
                     </div>
                 </div>
             </div>
         )
     },
     {
-        title: "Immersive Reading",
-        description: "Navigation bars will now auto-hide after a few seconds of inactivity, giving you a full-screen, distraction-free reading experience. Tap anywhere to bring them back!",
-        icon: Maximize,
-        iconBg: "bg-teal-500/10 border-teal-500/20",
-        iconColor: "text-teal-400"
-    },
-    {
-        title: "In-App Music Player",
-        description: "Learn new songs easily! Selected songs now feature a built-in YouTube player so you can listen to the tune while reading the lyrics, right inside the app.",
-        icon: Youtube,
-        iconBg: "bg-red-500/10 border-red-500/20",
-        iconColor: "text-red-500"
+        title: "Festive December Icon",
+        description: "Enjoy a special Christmas app icon throughout December that automatically switches back to the classic icon in the new year.",
+        icon: Snowflake,
+        iconBg: "bg-sky-500/10 border-sky-500/20",
+        iconColor: "text-sky-400"
     }
 ];
 

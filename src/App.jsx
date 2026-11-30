@@ -15,14 +15,15 @@ import CustomBookView from './pages/CustomBookView';
 import AddEditCustomSong from './pages/AddEditCustomSong';
 import ConfirmModal from './components/ConfirmModal';
 import WhatsNewModal from './components/WhatsNewModal';
+import SnowfallOverlay, { CHRISTMAS_THEME_IDS } from './components/SnowfallOverlay';
 import { addToSearchHistory, clearSearchHistory } from './utils/history';
 import { initializeNotifications, scheduleDailyReminder, cancelAllReminders } from './services/notifications';
 import { checkForBookUpdates } from './services/sync';
 import { KeepAwake } from '@capacitor-community/keep-awake';
 
 // Constants
-const APP_VERSION = '1.2.0';
-const WHATS_NEW_VERSION = '1.2.0'; // Update this ONLY when there are new features to show in the popup
+const APP_VERSION = '1.3.0';
+const WHATS_NEW_VERSION = '1.3.0'; // Update this ONLY when there are new features to show in the popup
 
 function App() {
   const [userName, setUserName] = useState(localStorage.getItem('userName') || null);
@@ -70,9 +71,14 @@ function App() {
   const [favorites, setFavorites] = useState(() => JSON.parse(localStorage.getItem('favorites')) || []);
   const [playlists, setPlaylists] = useState(() => JSON.parse(localStorage.getItem('playlists')) || []);
   const [fontSize, setFontSize] = useState(() => JSON.parse(localStorage.getItem('fontSize')) || 22);
-  const [theme, setTheme] = useState(() => localStorage.getItem('appTheme') || 'divine-deep');
+  const [theme, setTheme] = useState(() => {
+    const savedTheme = localStorage.getItem('appTheme');
+    if (savedTheme) return savedTheme;
+    return new Date().getMonth() === 11 ? 'bethlehem-night' : 'divine-deep';
+  });
   const [triggerSermonOpen, setTriggerSermonOpen] = useState(false);
   const [lowPowerMode, setLowPowerMode] = useState(() => JSON.parse(localStorage.getItem('lowPowerMode')) ?? false);
+  const showSnowfall = !lowPowerMode && CHRISTMAS_THEME_IDS.includes(theme);
 
   // UI State
   const [showWhatsNew, setShowWhatsNew] = useState(false);
@@ -399,12 +405,15 @@ function App() {
   // Full Screen Views (Overlays)
   if (activeCustomSongForm) {
     return (
-      <AddEditCustomSong
-        book={activeCustomSongForm.book}
-        songToEdit={activeCustomSongForm.songToEdit}
-        onBack={() => setActiveCustomSongForm(null)}
-        onSuccess={() => setActiveCustomSongForm(null)}
-      />
+      <>
+        {showSnowfall && <SnowfallOverlay />}
+        <AddEditCustomSong
+          book={activeCustomSongForm.book}
+          songToEdit={activeCustomSongForm.songToEdit}
+          onBack={() => setActiveCustomSongForm(null)}
+          onSuccess={() => setActiveCustomSongForm(null)}
+        />
+      </>
     );
   }
 
@@ -412,6 +421,7 @@ function App() {
     const isFav = favorites.some(s => s.id === selectedSong.id);
     return (
       <>
+        {showSnowfall && <SnowfallOverlay />}
         <SongDetail
           song={selectedSong}
           isFavorite={isFav}
@@ -448,23 +458,29 @@ function App() {
   if (selectedCategory) {
     if (selectedCategory.isCustomBook) {
       return (
-        <CustomBookView
-          book={selectedCategory}
-          onBack={() => setSelectedCategory(null)}
-          onSongSelect={handleSongSelect}
-          onAddSong={(book) => setActiveCustomSongForm({ book, songToEdit: null })}
-        />
+        <>
+          {showSnowfall && <SnowfallOverlay />}
+          <CustomBookView
+            book={selectedCategory}
+            onBack={() => setSelectedCategory(null)}
+            onSongSelect={handleSongSelect}
+            onAddSong={(book) => setActiveCustomSongForm({ book, songToEdit: null })}
+          />
+        </>
       );
     }
 
     return (
-      <SongList
-        category={selectedCategory}
-        onBack={() => setSelectedCategory(null)}
-        onSongSelect={handleSongSelect}
-        onAddSongToPlaylist={handleAddToSpecificPlaylist}
-        onRemoveSongFromPlaylist={handleRemoveFromSpecificPlaylist}
-      />
+      <>
+        {showSnowfall && <SnowfallOverlay />}
+        <SongList
+          category={selectedCategory}
+          onBack={() => setSelectedCategory(null)}
+          onSongSelect={handleSongSelect}
+          onAddSongToPlaylist={handleAddToSpecificPlaylist}
+          onRemoveSongFromPlaylist={handleRemoveFromSpecificPlaylist}
+        />
+      </>
     );
   }
 
@@ -580,7 +596,7 @@ function App() {
 
   return (
     <div className="min-h-screen text-text-main" style={{ paddingBottom: 'calc(5.5rem + env(safe-area-inset-bottom, 0px))' }}>
-      
+      {showSnowfall && <SnowfallOverlay />}
       {showWhatsNew && <WhatsNewModal version={WHATS_NEW_VERSION} onClose={handleDismissWhatsNew} />}
 
       <main className="max-w-md mx-auto min-h-screen relative">

@@ -1,4 +1,4 @@
-import { Music, Mic2, Star, BookOpen, Globe } from 'lucide-react';
+import { Music, Mic2, Star, BookOpen, Globe, TreePine } from 'lucide-react';
 
 export const CATEGORIES = [
     {
@@ -28,6 +28,13 @@ export const CATEGORIES = [
         icon: Mic2,
         color: 'from-teal-400 to-emerald-600',
         description: 'Telugu Worship Songs'
+    },
+    {
+        id: 'christmasCarols',
+        name: 'Christmas Carols',
+        icon: TreePine,
+        color: 'from-red-500 to-emerald-600',
+        description: 'Christmas Carols & Hymns'
     },
     // Example for future addition:
     // { 

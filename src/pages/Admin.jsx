@@ -376,6 +376,7 @@ const Admin = ({ onBack }) => {
                             <option value="Supplement" className="bg-bg-dark">Supplement</option>
                             <option value="Telugu" className="bg-bg-dark">Telugu</option>
                             <option value="Choruses" className="bg-bg-dark">Choruses</option>
+                            <option value="Christmas Carols" className="bg-bg-dark">Christmas Carols</option>
                         </select>
                     </div>
                     <div>

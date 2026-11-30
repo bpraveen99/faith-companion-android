@@ -152,6 +152,7 @@ const AddSong = ({ onBack }) => {
                                 if (cat.toLowerCase() === 'hymns') filename = 'hymns.xml';
                                 else if (cat.toLowerCase() === 'choruses') filename = 'choruses.xml';
                                 else if (cat.toLowerCase() === 'supplement') filename = 'supplement.xml';
+                                else if (cat.toLowerCase().includes('christmas') || cat.toLowerCase().includes('carol')) filename = 'christmasCarols.json';
                                 else if (cat.toLowerCase().includes('aradhana')) filename = 'aradhana.xml';
 
                                 finalOutput += `\n<!-- ============================================ -->\n`;

@@ -1,8 +1,11 @@
+import { Capacitor, registerPlugin } from '@capacitor/core';
 import { db } from '../config/firebase';
 import { collection, doc, getDoc } from 'firebase/firestore';
 import { saveBulkSongs, deleteLocalSong } from '../utils/songStorage';
 import { getLatestSermon, getCloudMetadata } from './firebase';
 import { syncOfflineSermons } from './sermonSync';
+
+const AppIcon = registerPlugin('AppIcon');
 
 const BOOK_VERSIONS_KEY = 'church_app_book_versions';
 const UPDATE_FLAGS_KEY = 'church_app_update_flags'; // Map of bookId -> boolean
@@ -15,6 +18,7 @@ const BASELINE_VERSIONS = {
     'Choruses': 1779474503476,
     'Telugu': 1779474503476,
     'Supplement': 1779474503476,
+    'ChristmasCarols': 1779474503476,
 
     // Legacy/Local JSON keys
     'EnglishHymns': 1779474503476,
@@ -47,7 +51,18 @@ export const checkForBookUpdates = async () => {
     if (!navigator.onLine) return;
     try {
         const metadata = await getCloudMetadata();
-        if (!metadata || !metadata.bookVersions) return;
+        if (!metadata) return;
+
+        // Sync optional seasonal app icon override ('auto' | 'christmas' | 'default')
+        if (Capacitor.isNativePlatform()) {
+            try {
+                await AppIcon.setMode({ mode: metadata.appIcon || 'auto' });
+            } catch (err) {
+                console.warn("Failed to update app icon mode", err);
+            }
+        }
+
+        if (!metadata.bookVersions) return;
 
         const localVersions = getLocalBookVersions();
         const updateFlags = getUpdateFlags();

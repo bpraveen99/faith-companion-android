@@ -196,7 +196,7 @@ const Onboarding = ({ onComplete }) => {
 
             {/* Bottom Indicator */}
             <div className="mt-12 opacity-20 text-[10px] font-bold tracking-widest uppercase">
-                v1.2.0
+                v1.3.0
             </div>
         </div>
     );

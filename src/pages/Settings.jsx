@@ -9,6 +9,7 @@ import AppTutorial from '../components/AppTutorial';
 import Feedback from './Feedback';
 import { getAllSongs } from '../utils/songStorage';
 import StickyNotesModal from '../components/StickyNotesModal';
+import SnowfallOverlay from '../components/SnowfallOverlay';
 
 const SettingsCard = ({ icon: Icon, title, description, onClick, iconColor, iconBgClass }) => (
     <button
@@ -59,6 +60,11 @@ const APP_THEMES = [
     { id: 'rosewater', label: 'Rosewater', bgColor: '#120008', c1: '#f43f5e', glow: '#fda4af', foot: 'rgba(40,5,25,0.9)', text: '#fda4af', muted: '#c890a8' },
     { id: 'autumn-harvest', label: 'Autumn Harvest', bgColor: '#100800', c1: '#f97316', glow: '#fde68a', foot: 'rgba(40,20,0,0.9)', text: '#fde68a', muted: '#c09060' },
     { id: 'ocean-depths', label: 'Ocean Depths', bgColor: '#010d1a', c1: '#0e7490', glow: '#67e8f9', foot: 'rgba(2,30,55,0.9)', text: '#67e8f9', muted: '#67a8b8' },
+    { id: 'bethlehem-night', label: 'Bethlehem Night', bgColor: '#07061a', c1: '#fbbf24', glow: '#fde68a', foot: 'rgba(18,15,52,0.95)', text: '#fde68a', muted: '#b4b8e0', textOnAccent: '#140f00', isChristmas: true },
+    { id: 'holly-pine', label: 'Holly & Pine', bgColor: '#04120c', c1: '#e11d48', glow: '#fb7185', foot: 'rgba(8,36,24,0.95)', text: '#fb7185', muted: '#8ebaa3', isChristmas: true },
+    { id: 'silent-night', label: 'Silent Night', bgColor: '#040b18', c1: '#7dd3fc', glow: '#bae6fd', foot: 'rgba(12,26,52,0.95)', text: '#bae6fd', muted: '#93b5d4', textOnAccent: '#041426', isChristmas: true },
+    { id: 'manger-glow', label: 'Manger Glow', bgColor: '#140608', c1: '#d97706', glow: '#fcd34d', foot: 'rgba(45,12,16,0.95)', text: '#fcd34d', muted: '#cba198', isChristmas: true },
+    { id: 'frost-berry', label: 'Frost & Berry', bgColor: '#051114', c1: '#f43f5e', glow: '#fda4af', foot: 'rgba(10,34,40,0.95)', text: '#fda4af', muted: '#8abcc2', isChristmas: true },
 ];
 
 const SpinnerOverlay = ({ message = "Importing..." }) => (
@@ -101,7 +107,7 @@ const Settings = ({
     };
     const isValidTheme = (t) => APP_THEMES.some(themeObj => themeObj.id === t);
     const safeTheme = isValidTheme(theme) ? theme : 'divine-deep';
-    
+
     const [previewTheme, setPreviewTheme] = useState(safeTheme);
     const [isEditingName, setIsEditingName] = useState(false);
     const [newName, setNewName] = useState(userName || '');
@@ -207,7 +213,7 @@ const Settings = ({
 
         // Reset input so the same file can be selected again if needed
         event.target.value = '';
-        
+
         setIsImporting(true);
 
         const reader = new FileReader();
@@ -342,7 +348,7 @@ const Settings = ({
                     <Star size={16} className="fill-current" /> Rate us on the Play Store
                 </button>
                 <p onClick={handleBuildClick} className="text-white/20 text-xs font-mono select-none">
-                    v1.2.0 (Build 2026.4)
+                    v1.3.0 (Build 2026.6)
                 </p>
             </div>
         </div>
@@ -442,6 +448,37 @@ const Settings = ({
 
     const renderAppearance = () => {
         const activeT = APP_THEMES.find(t => t.id === previewTheme) || APP_THEMES[0];
+        const christmasThemes = APP_THEMES.filter(t => t.isChristmas);
+        const classicThemes = APP_THEMES.filter(t => !t.isChristmas);
+
+        const renderThemeSwatch = (t) => (
+            <button
+                key={t.id}
+                onClick={() => setPreviewTheme(t.id)}
+                className="flex flex-col items-center gap-2 group outline-none"
+            >
+                <div
+                    className={`w-12 h-12 rounded-full relative transition-all duration-300 flex items-center justify-center
+                    ${previewTheme === t.id ? 'scale-110' : 'hover:scale-105 opacity-80'}
+                `}
+                    style={{
+                        backgroundColor: t.c1,
+                        boxShadow: previewTheme === t.id ? `0 0 0 2px ${activeT.bgColor}, 0 0 0 4px ${t.c1}` : 'none'
+                    }}
+                >
+                    {previewTheme === t.id && (
+                        <div className="absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-white flex items-center justify-center shadow-sm">
+                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke={t.c1} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                        </div>
+                    )}
+                </div>
+                <span
+                    className={`text-[10px] text-center font-medium leading-tight ${previewTheme === t.id ? 'text-white' : 'text-white/50'}`}
+                >
+                    {t.label.split(' ').map((word, i) => <React.Fragment key={i}>{word}<br /></React.Fragment>)}
+                </span>
+            </button>
+        );
 
         return (
             <SubView title="Theme" onBack={() => setActiveSection(null)}>
@@ -453,8 +490,9 @@ const Settings = ({
                         className="rounded-[24px] overflow-hidden flex flex-col border border-white/5 shadow-2xl transition-all duration-300 relative pb-10"
                         style={{ backgroundColor: activeT.bgColor }}
                     >
+                        {activeT.isChristmas && !lowPowerMode && <SnowfallOverlay contained />}
                         {/* Top Header Icons */}
-                        <div className="flex items-center justify-between p-4 text-white/80">
+                        <div className="flex items-center justify-between p-4 text-white/80 relative z-10">
                             <div className="w-8 h-8 rounded-full bg-black/20 flex items-center justify-center">
                                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M19 12H5M12 19l-7-7 7-7" /></svg>
                             </div>
@@ -472,64 +510,56 @@ const Settings = ({
                         </div>
 
                         {/* Content */}
-                        <div className="flex-1 overflow-hidden px-6 pt-2 flex flex-col items-center">
+                        <div className="flex-1 overflow-hidden px-6 pt-2 flex flex-col items-center relative z-10">
                             {/* Badge */}
                             <div className="flex items-center gap-2 mb-6">
                                 <span
-                                    className="px-3 py-1 rounded-full text-[10px] font-bold text-white uppercase tracking-wider"
-                                    style={{ backgroundColor: activeT.c1 }}
+                                    className="px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider"
+                                    style={{ backgroundColor: activeT.c1, color: activeT.textOnAccent || '#ffffff' }}
                                 >
-                                    Hymns
+                                    {activeT.isChristmas ? 'Christmas Carols' : 'Hymns'}
                                 </span>
-                                <span className="text-white font-bold text-xs">#4</span>
+                                <span className="text-white font-bold text-xs">{activeT.isChristmas ? '#12' : '#4'}</span>
                             </div>
 
                             {/* Title */}
-                            <h3 className="text-white text-2xl font-serif font-bold mb-4">Amazing grace!</h3>
+                            <h3 className="text-white text-2xl font-serif font-bold mb-4">
+                                {activeT.isChristmas ? 'Silent Night' : 'Amazing grace!'}
+                            </h3>
                             <div className="w-24 h-px bg-white/20 mb-8" />
 
                             {/* Lyrics */}
-                            <div className="text-center space-y-4 text-white/90 font-bold text-[15px] leading-relaxed">
-                                <p>1. Amazing grace! how sweet the<br />sound,</p>
-                                <p>That saved a wretch like me!</p>
-                                <p>I once was lost, but now am found,</p>
-                                <p>Was blind, but now I see.</p>
-                            </div>
+                            {activeT.isChristmas ? (
+                                <div className="text-center space-y-4 text-white/90 font-bold text-[15px] leading-relaxed">
+                                    <p>1. Silent night! Holy night!<br />All is calm, all is bright,</p>
+                                    <p>Round yon virgin mother and Child</p>
+                                    <p>Holy infant so tender and mild,</p>
+                                    <p>Sleep in heavenly peace.</p>
+                                </div>
+                            ) : (
+                                <div className="text-center space-y-4 text-white/90 font-bold text-[15px] leading-relaxed">
+                                    <p>1. Amazing grace! how sweet the<br />sound,</p>
+                                    <p>That saved a wretch like me!</p>
+                                    <p>I once was lost, but now am found,</p>
+                                    <p>Was blind, but now I see.</p>
+                                </div>
+                            )}
                         </div>
                     </div>
 
-                    {/* Swatch Grid */}
+                    {/* Christmas Swatch Row */}
                     <div>
-                        <h3 className="text-white font-medium mb-4">Select Theme</h3>
+                        <h3 className="text-white font-medium mb-4">Christmas Themes</h3>
                         <div className="grid grid-cols-5 gap-y-6 gap-x-2">
-                            {APP_THEMES.map(t => (
-                                <button
-                                    key={t.id}
-                                    onClick={() => setPreviewTheme(t.id)}
-                                    className="flex flex-col items-center gap-2 group outline-none"
-                                >
-                                    <div
-                                        className={`w-12 h-12 rounded-full relative transition-all duration-300 flex items-center justify-center
-                                        ${previewTheme === t.id ? 'scale-110' : 'hover:scale-105 opacity-80'}
-                                    `}
-                                        style={{
-                                            backgroundColor: t.c1,
-                                            boxShadow: previewTheme === t.id ? `0 0 0 2px ${activeT.bgColor}, 0 0 0 4px ${t.c1}` : 'none'
-                                        }}
-                                    >
-                                        {previewTheme === t.id && (
-                                            <div className="absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-white flex items-center justify-center shadow-sm">
-                                                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke={t.c1} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
-                                            </div>
-                                        )}
-                                    </div>
-                                    <span
-                                        className={`text-[10px] text-center font-medium leading-tight ${previewTheme === t.id ? 'text-white' : 'text-white/50'}`}
-                                    >
-                                        {t.label.split(' ').map((word, i) => <React.Fragment key={i}>{word}<br /></React.Fragment>)}
-                                    </span>
-                                </button>
-                            ))}
+                            {christmasThemes.map(renderThemeSwatch)}
+                        </div>
+                    </div>
+
+                    {/* Classic Swatch Grid */}
+                    <div>
+                        <h3 className="text-white font-medium mb-4">Classic Themes</h3>
+                        <div className="grid grid-cols-5 gap-y-6 gap-x-2">
+                            {classicThemes.map(renderThemeSwatch)}
                         </div>
                     </div>
 

@@ -391,8 +391,12 @@ const SongList = ({ category, onBack, onSongSelect, onAddSongToPlaylist, onRemov
                             <div className="w-16 h-16 rounded-full bg-white/5 flex items-center justify-center mb-4 border border-white/5">
                                 {category?.isPlaylist ? <Music size={24} className="text-white/30" /> : <SearchIcon size={24} className="text-white/30" />}
                             </div>
-                            <p className="text-lg text-white font-medium">{category?.isPlaylist ? 'Playlist is empty' : 'No songs found'}</p>
-                            <p className="text-sm text-white/40 mt-2 mb-6">{category?.isPlaylist ? 'Add some songs to get started' : 'Try a different search term'}</p>
+                            <p className="text-lg text-white font-medium">
+                                {category?.isPlaylist ? 'Playlist is empty' : songs.length === 0 ? 'No songs yet' : 'No songs found'}
+                            </p>
+                            <p className="text-sm text-white/40 mt-2 mb-6">
+                                {category?.isPlaylist ? 'Add some songs to get started' : songs.length === 0 ? 'Songs added to this book will appear here.' : 'Try a different search term'}
+                            </p>
 
                             {category?.isPlaylist && (
                                 <button

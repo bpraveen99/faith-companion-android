@@ -545,7 +545,7 @@ const SongDetail = ({ song, onBack, isFavorite, onToggleFavorite, playlists = []
     const currentDisplayTitle = showRomanized ? (displaySong.teluguTitle || (!isChorus && displaySong.romanizedTitle) || displaySong.title) : displaySong.title;
 
     return (
-        <div className="fixed inset-0 bg-bg-dark z-[100] animate-fade-in flex flex-col h-screen" onClick={handleScreenTap}>
+        <div className="fixed inset-0 bg-bg-dark z-[100] animate-fade-in flex flex-col h-screen overflow-hidden" onClick={handleScreenTap}>
             {toast && (
                 <Toast
                     message={toast.message}
@@ -738,12 +738,12 @@ const SongDetail = ({ song, onBack, isFavorite, onToggleFavorite, playlists = []
 
             {/* Content Scroll Area */}
             <div
-                className="flex-1 overflow-y-auto"
+                className="flex-1 overflow-y-auto overflow-x-hidden"
                 ref={contentRef}
                 onScroll={handleScroll}
             >
-                <div className="pb-40 px-6 max-w-2xl mx-auto" style={{ paddingTop: 'calc(7rem + env(safe-area-inset-top, 0px))' }} ref={songRef}>
-                    <div className="mb-10 animate-fade-in text-center flex flex-col items-center">
+                <div className="pb-40 px-6 max-w-2xl mx-auto w-full" style={{ paddingTop: 'calc(7rem + env(safe-area-inset-top, 0px))' }} ref={songRef}>
+                    <div className="mb-10 animate-fade-in text-center flex flex-col items-center w-full min-w-0">
                         {/* Category badge + number — themed, low-power aware */}
                         {(() => {
                             const categoryName = CATEGORIES.find(c => c.id.toLowerCase() === (displaySong.category || '').toLowerCase())?.name || displaySong.category;
@@ -765,7 +765,10 @@ const SongDetail = ({ song, onBack, isFavorite, onToggleFavorite, playlists = []
                         })()}
 
                         {/* Song title — large and prominent */}
-                        <h2 className="text-[28px] font-bold text-white font-serif leading-snug text-center max-w-[90%] mx-auto pb-8 border-b border-white/15">
+                        <h2
+                            className="text-[28px] font-bold text-white font-serif leading-snug text-center w-full max-w-[90%] min-w-0 mx-auto pb-8 border-b border-white/15 break-words"
+                            style={{ overflowWrap: 'anywhere' }}
+                        >
                             {currentDisplayTitle}
                         </h2>
                     </div>
@@ -807,10 +810,11 @@ const SongDetail = ({ song, onBack, isFavorite, onToggleFavorite, playlists = []
                     )}
 
                     <div
-                        className="text-white/80 leading-[1.6] transition-all duration-300 lyrics-container whitespace-pre-wrap font-medium text-center"
+                        className="text-white/80 leading-[1.6] transition-all duration-300 lyrics-container whitespace-pre-wrap font-medium text-center w-full break-words"
                         style={{
                             fontSize: `${fontSize}px`,
-                            textShadow: '0 1px 2px rgba(0,0,0,0.1)'
+                            textShadow: '0 1px 2px rgba(0,0,0,0.1)',
+                            overflowWrap: 'anywhere'
                         }}
                         onTouchStart={handleTouchStart}
                         onTouchMove={handleTouchMove}
@@ -962,7 +966,10 @@ const SongDetail = ({ song, onBack, isFavorite, onToggleFavorite, playlists = []
             {/* Bottom Navigation Control (Sticky) */}
 
             {/* Scroll to Top Button */}
-            <div className={`fixed bottom-24 left-1/2 -translate-x-1/2 z-[60] transition-all duration-300 ${showScrollTop && !isNavHidden ? 'translate-y-0 opacity-100' : 'translate-y-10 opacity-0 pointer-events-none'}`}>
+            <div 
+                className={`fixed left-1/2 -translate-x-1/2 z-[60] transition-all duration-300 ${showScrollTop && !isNavHidden ? 'translate-y-0 opacity-100' : 'translate-y-10 opacity-0 pointer-events-none'}`}
+                style={{ bottom: 'calc(7rem + env(safe-area-inset-bottom, 0px))' }}
+            >
                 <button
                     onClick={scrollToTop}
                     className="w-10 h-10 rounded-full bg-accent-violet/90 text-white flex items-center justify-center shadow-[0_4px_15px_rgba(0,0,0,0.3)] hover:bg-accent-glow hover:scale-105 active:scale-95 transition-all border border-white/20 backdrop-blur-md"

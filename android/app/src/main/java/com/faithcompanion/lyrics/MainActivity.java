@@ -6,6 +6,12 @@ import com.getcapacitor.BridgeActivity;
 
 public class MainActivity extends BridgeActivity {
     @Override
+    public void onCreate(Bundle savedInstanceState) {
+        registerPlugin(AppIconPlugin.class);
+        super.onCreate(savedInstanceState);
+    }
+
+    @Override
     public void onStart() {
         super.onStart();
         WebView webView = getBridge().getWebView();
@@ -13,5 +19,12 @@ public class MainActivity extends BridgeActivity {
             webView.setVerticalScrollBarEnabled(false);
             webView.setHorizontalScrollBarEnabled(false);
         }
+    }
+
+    @Override
+    public void onStop() {
+        super.onStop();
+        // Apply any seasonal or remote icon switch when leaving the app to avoid disrupting startup.
+        AppIconManager.syncIconIfNeeded(getApplicationContext());
     }
 }

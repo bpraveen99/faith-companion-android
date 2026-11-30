@@ -345,6 +345,106 @@
     --font-serif: 'Merriweather', serif;
 }
 
+[data-theme="bethlehem-night"] {
+    --bg-dark: #07061a;
+    --bg-card: rgba(18, 15, 52, 0.7);
+    --bg-glass: rgba(251, 191, 36, 0.05);
+    --bg-gradient-a: rgba(245, 158, 11, 0.18);
+    --bg-gradient-b: rgba(59, 130, 246, 0.22);
+    --text-main: #fffdf5;
+    --text-muted: #b4b8e0;
+    --text-on-accent: #140f00;
+    --accent-primary: #fbbf24;
+    --accent-secondary: #60a5fa;
+    --accent-glow: #fde68a;
+    --shadow-glow: 0 0 20px rgba(251, 191, 36, 0.35);
+    --glass-border: 1px solid rgba(251, 191, 36, 0.18);
+    --glass-blur: blur(20px);
+    --radius-lg: 24px; --radius-md: 16px; --radius-sm: 12px;
+    --font-body: 'Inter', system-ui, sans-serif;
+    --font-serif: 'Merriweather', serif;
+}
+
+[data-theme="holly-pine"] {
+    --bg-dark: #04120c;
+    --bg-card: rgba(8, 36, 24, 0.72);
+    --bg-glass: rgba(225, 29, 72, 0.05);
+    --bg-gradient-a: rgba(16, 185, 129, 0.2);
+    --bg-gradient-b: rgba(225, 29, 72, 0.18);
+    --text-main: #f4fff8;
+    --text-muted: #8ebaa3;
+    --text-on-accent: #ffffff;
+    --accent-primary: #e11d48;
+    --accent-secondary: #10b981;
+    --accent-glow: #fb7185;
+    --shadow-glow: 0 0 20px rgba(225, 29, 72, 0.35);
+    --glass-border: 1px solid rgba(16, 185, 129, 0.18);
+    --glass-blur: blur(20px);
+    --radius-lg: 24px; --radius-md: 16px; --radius-sm: 12px;
+    --font-body: 'Inter', system-ui, sans-serif;
+    --font-serif: 'Merriweather', serif;
+}
+
+[data-theme="silent-night"] {
+    --bg-dark: #040b18;
+    --bg-card: rgba(12, 26, 52, 0.7);
+    --bg-glass: rgba(186, 230, 253, 0.05);
+    --bg-gradient-a: rgba(125, 211, 252, 0.18);
+    --bg-gradient-b: rgba(99, 102, 241, 0.16);
+    --text-main: #f0f9ff;
+    --text-muted: #93b5d4;
+    --text-on-accent: #041426;
+    --accent-primary: #7dd3fc;
+    --accent-secondary: #e0f2fe;
+    --accent-glow: #bae6fd;
+    --shadow-glow: 0 0 20px rgba(125, 211, 252, 0.35);
+    --glass-border: 1px solid rgba(125, 211, 252, 0.18);
+    --glass-blur: blur(20px);
+    --radius-lg: 24px; --radius-md: 16px; --radius-sm: 12px;
+    --font-body: 'Inter', system-ui, sans-serif;
+    --font-serif: 'Merriweather', serif;
+}
+
+[data-theme="manger-glow"] {
+    --bg-dark: #140608;
+    --bg-card: rgba(45, 12, 16, 0.72);
+    --bg-glass: rgba(245, 158, 11, 0.05);
+    --bg-gradient-a: rgba(217, 119, 6, 0.22);
+    --bg-gradient-b: rgba(153, 27, 27, 0.22);
+    --text-main: #fff7ed;
+    --text-muted: #cba198;
+    --text-on-accent: #ffffff;
+    --accent-primary: #d97706;
+    --accent-secondary: #dc2626;
+    --accent-glow: #fcd34d;
+    --shadow-glow: 0 0 20px rgba(217, 119, 6, 0.35);
+    --glass-border: 1px solid rgba(245, 158, 11, 0.18);
+    --glass-blur: blur(20px);
+    --radius-lg: 24px; --radius-md: 16px; --radius-sm: 12px;
+    --font-body: 'Inter', system-ui, sans-serif;
+    --font-serif: 'Merriweather', serif;
+}
+
+[data-theme="frost-berry"] {
+    --bg-dark: #051114;
+    --bg-card: rgba(10, 34, 40, 0.72);
+    --bg-glass: rgba(244, 63, 94, 0.05);
+    --bg-gradient-a: rgba(45, 212, 191, 0.18);
+    --bg-gradient-b: rgba(244, 63, 94, 0.18);
+    --text-main: #f0fdfa;
+    --text-muted: #8abcc2;
+    --text-on-accent: #ffffff;
+    --accent-primary: #f43f5e;
+    --accent-secondary: #2dd4bf;
+    --accent-glow: #fda4af;
+    --shadow-glow: 0 0 20px rgba(244, 63, 94, 0.35);
+    --glass-border: 1px solid rgba(45, 212, 191, 0.18);
+    --glass-blur: blur(20px);
+    --radius-lg: 24px; --radius-md: 16px; --radius-sm: 12px;
+    --font-body: 'Inter', system-ui, sans-serif;
+    --font-serif: 'Merriweather', serif;
+}
+
 [data-theme="pure-amoled"] {
     --bg-dark: #000000;
     --bg-card: rgba(15, 15, 15, 0.8);
@@ -492,4 +592,30 @@ body {
 
 .animate-slide-up {
     animation: slideUp 0.4s ease-out forwards;
+}
+
+@keyframes snowfall {
+    0% {
+        transform: translate3d(0, -10px, 0);
+        opacity: 0;
+    }
+    10% {
+        opacity: var(--snow-opacity, 0.35);
+    }
+    90% {
+        opacity: var(--snow-opacity, 0.35);
+    }
+    100% {
+        transform: translate3d(var(--snow-drift, 16px), 105vh, 0);
+        opacity: 0;
+    }
+}
+
+.snowflake {
+    position: absolute;
+    top: -12px;
+    border-radius: 9999px;
+    background: radial-gradient(circle, rgba(255, 255, 255, 0.95) 0%, rgba(255, 255, 255, 0) 70%);
+    will-change: transform, opacity;
+    animation: snowfall linear infinite;
 }
