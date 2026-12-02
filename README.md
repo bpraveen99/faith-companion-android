@@ -1,16 +1,56 @@
-# React + Vite
+# Faith Companion
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+> Bilingual Christian worship, Scripture, devotionals, and community companion app built for Web & Android (`com.faithcompanion.lyrics`).
 
-Currently, two official plugins are available:
+- **Stable Production Baseline:** `v1.3.0` (on `master`)
+- **Active Development Branch:** `Release-2.0.0` (feature branches merge into `Release-2.0.0` before final release)
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+---
 
-## React Compiler
+## Current Feature Set (v1.3.0 Baseline)
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+- **Songbooks (Offline-First):** Bundled **Hymns**, **Choruses**, **Supplement**, **ఆరాధన గీతాలు (Aradhana Geethalu)**, and **Christmas Carols**, plus user-created & imported **Custom Songbooks** (`@capacitor/filesystem`).
+- **Multi-Script & Romanized Search:** Client-side search (`Fuse.js` + `Sanscript`) across English and Telugu titles/lyrics, with Sticky Notes, Favorites, History, and Church `.pptx` slide export (`pptxgenjs`).
+- **Daily Devotionals:** **Daily Bread** (English) and **Streams in the Desert** (English & Telugu `ఎడారిలో సెలయేర్లు`) with cloud override sync (`Firebase Firestore`) and local reminders (`@capacitor/local-notifications`).
+- **Streaks & Badges:** Daily reading streaks, milestone badges, and celebration modals.
+- **Themes & Seasonal Icon:** 20 curated dark & Christmas palettes + `pure-amoled` low-power mode + dynamic Android seasonal launcher icon (`AppIconManager`).
 
-## Expanding the ESLint configuration
+---
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+## Tech Stack
+
+- **Frontend:** React 18, Vite 5, Tailwind CSS 3, Lucide Icons
+- **Mobile / Native:** Capacitor 6 (`@capacitor/android`, `minSdkVersion 24`, `targetSdkVersion 36`, Filesystem, Share, Local & Push Notifications, Keep Awake, App Update)
+- **Cloud & Storage:** Firebase 12 (Firestore, Auth, Analytics, FCM) + **Cloudflare R2** planned in `2.0.0` for audio streaming and chaptered spiritual books
+- **Utilities:** `fuse.js`, `sanscript`, `pptxgenjs`, `html2canvas`
+
+---
+
+## Development Setup
+
+```bash
+# Install dependencies
+npm install
+
+# Run local web dev server
+npm run dev
+
+# Build production bundle (dist/)
+npm run build
+
+# Lint codebase
+npm run lint
+
+# Sync web assets into Android Capacitor project
+npx cap sync android
+```
+
+---
+
+## Branching Workflow
+
+- `master` — Stable released version (`v1.3.0`). Kept untouched during 2.0.0 development.
+- `Release-2.0.0` — Integration branch for the 2.0.0 redesign (documentation, schemas, core shell, and verified feature branches).
+- Feature milestones (e.g., Core Shell & Theme System, Devotional Reader, Audio Albums, Standalone Bible, Discover + Plans + Literature, Me + Prayer Wall) are developed in focused branches off `Release-2.0.0`.
+
+See [ROADMAP.md](./ROADMAP.md) for the locked `2.0.0` architecture and `2.0.x` backlog.
