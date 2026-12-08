@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Browser } from '@capacitor/browser';
 import { Share } from '@capacitor/share';
-import { Type, Trash2, HelpCircle, Heart, Shield, BookPlus, User, Palette, Home, Bell, Battery, Folder, ChevronRight, ChevronLeft, Share2, Star, Mountain, Crown, Lock, Download, FileText, Edit3 } from 'lucide-react';
+import { Type, Trash2, HelpCircle, Heart, Shield, BookPlus, User, Palette, Home, Bell, Battery, Folder, ChevronRight, ChevronLeft, Share2, Star, Mountain, Crown, Lock, Download, FileText, Edit3, Sun, Moon } from 'lucide-react';
 import { getStreakData, MILESTONES } from '../utils/streakStorage';
 import Toast from '../components/Toast';
 import BadgeCelebrationModal from '../components/BadgeCelebrationModal';
@@ -14,18 +14,17 @@ import SnowfallOverlay from '../components/SnowfallOverlay';
 const SettingsCard = ({ icon: Icon, title, description, onClick, iconColor, iconBgClass }) => (
     <button
         onClick={onClick}
-        className="card-glass p-4 rounded-[20px] flex flex-col items-start text-left w-full hover:bg-white/5 active:scale-[0.98] transition-all relative min-h-[140px] border border-white/5"
-        style={{ backgroundColor: 'rgba(26, 27, 46, 0.4)' }}
+        className="fc-card p-4 rounded-[20px] flex flex-col items-start text-left w-full active:scale-[0.98] transition-all relative min-h-[140px]"
     >
         <div className={`w-10 h-10 rounded-full flex items-center justify-center mb-3 ${iconBgClass}`}>
             <Icon size={20} className={iconColor} />
         </div>
         <div className="mt-auto w-full pr-4">
-            <h3 className="text-white font-medium text-sm mb-1">{title}</h3>
-            <p className="text-[11px] text-white/50 leading-tight">{description}</p>
+            <h3 className="text-text-main font-semibold text-sm mb-1">{title}</h3>
+            <p className="text-[11px] text-text-muted leading-tight">{description}</p>
         </div>
         <div className="absolute right-3 top-1/2 -translate-y-1/2">
-            <ChevronRight size={16} className="text-white/30" />
+            <ChevronRight size={16} className="text-text-muted opacity-60" />
         </div>
     </button>
 );
@@ -33,10 +32,10 @@ const SettingsCard = ({ icon: Icon, title, description, onClick, iconColor, icon
 const SubView = ({ title, onBack, children }) => (
     <div className="animate-fade-in">
         <header className="flex items-center gap-3 mb-6">
-            <button onClick={onBack} className="p-2 -ml-2 rounded-full hover:bg-white/10 active:scale-95 transition-all text-white">
+            <button onClick={onBack} className="p-2 -ml-2 rounded-full hover:bg-black/5 active:scale-95 transition-all text-text-main">
                 <ChevronLeft size={24} />
             </button>
-            <h1 className="text-xl font-bold text-white opacity-90">{title}</h1>
+            <h1 className="text-xl font-bold text-text-main">{title}</h1>
         </header>
         <div className="space-y-6">
             {children}
@@ -94,6 +93,8 @@ const Settings = ({
     onDailyReminderTimeChange,
     theme = 'divine-deep',
     onThemeChange,
+    themeMode = 'light',
+    onThemeModeChange,
     keepScreenOn = false,
     onToggleKeepScreenOn,
     lowPowerMode = false,
@@ -271,12 +272,12 @@ const Settings = ({
         <div className="animate-fade-in">
             <header className="mb-6 flex items-start justify-between">
                 <div>
-                    <h1 className="text-3xl font-bold text-white mb-1">Settings</h1>
-                    <p className="text-sm text-white/50">Customize your experience</p>
+                    <h1 className="text-3xl font-bold text-text-main mb-1">Settings</h1>
+                    <p className="text-sm text-text-muted">Customize your experience</p>
                 </div>
                 <button
                     onClick={handleShareApp}
-                    className="p-3 rounded-full bg-white/5 hover:bg-white/10 active:scale-95 transition-all text-white/80 hover:text-white"
+                    className="p-3 rounded-full fc-card active:scale-95 transition-all text-text-main"
                     title="Share App"
                 >
                     <Share2 size={20} />
@@ -473,7 +474,7 @@ const Settings = ({
                     )}
                 </div>
                 <span
-                    className={`text-[10px] text-center font-medium leading-tight ${previewTheme === t.id ? 'text-white' : 'text-white/50'}`}
+                    className={`text-[10px] text-center font-medium leading-tight ${previewTheme === t.id ? 'text-text-main font-bold' : 'text-text-muted'}`}
                 >
                     {t.label.split(' ').map((word, i) => <React.Fragment key={i}>{word}<br /></React.Fragment>)}
                 </span>
@@ -481,9 +482,55 @@ const Settings = ({
         );
 
         return (
-            <SubView title="Theme" onBack={() => setActiveSection(null)}>
+            <SubView title="Theme & Appearance" onBack={() => setActiveSection(null)}>
                 <div className="space-y-6">
-                    <p className="text-sm text-muted -mt-4 mb-2">Choose your preferred color theme</p>
+                    {/* Surface Mode Toggle (Daylight Light vs Dark Sanctuary) */}
+                    {onThemeModeChange && (
+                        <div className="fc-card rounded-[20px] p-4">
+                            <p className="text-xs font-bold uppercase tracking-wider text-text-muted mb-3">
+                                Display Mode
+                            </p>
+                            <div className="grid grid-cols-2 gap-2.5">
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        onThemeModeChange('light');
+                                        showToast('Daylight Light mode enabled', 'success');
+                                    }}
+                                    className={`flex items-center justify-center gap-2 py-3 rounded-xl font-bold text-sm border transition-all ${
+                                        themeMode === 'light'
+                                            ? 'fc-accent-bg border-transparent shadow-md'
+                                            : 'border-[var(--surface-border)] text-text-main hover:bg-black/5'
+                                    }`}
+                                >
+                                    <Sun size={16} />
+                                    Light
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        onThemeModeChange('dark');
+                                        showToast('Dark Sanctuary mode enabled', 'success');
+                                    }}
+                                    className={`flex items-center justify-center gap-2 py-3 rounded-xl font-bold text-sm border transition-all ${
+                                        themeMode === 'dark'
+                                            ? 'fc-accent-bg border-transparent shadow-md'
+                                            : 'border-[var(--surface-border)] text-text-main hover:bg-white/5'
+                                    }`}
+                                >
+                                    <Moon size={16} />
+                                    Dark
+                                </button>
+                            </div>
+                            <p className="text-[11px] text-text-muted mt-2.5">
+                                {themeMode === 'light'
+                                    ? 'Clean warm daylight paper canvas paired with your chosen accent palette.'
+                                    : 'Low-glare dark sanctuary canvas tailored for church halls and night reading.'}
+                            </p>
+                        </div>
+                    )}
+
+                    <p className="text-sm text-muted -mb-2">Choose your preferred color accent theme</p>
 
                     {/* Live Preview Card */}
                     <div
@@ -549,7 +596,7 @@ const Settings = ({
 
                     {/* Christmas Swatch Row */}
                     <div>
-                        <h3 className="text-white font-medium mb-4">Christmas Themes</h3>
+                        <h3 className="text-text-main font-semibold mb-4">Christmas Themes</h3>
                         <div className="grid grid-cols-5 gap-y-6 gap-x-2">
                             {christmasThemes.map(renderThemeSwatch)}
                         </div>
@@ -557,19 +604,19 @@ const Settings = ({
 
                     {/* Classic Swatch Grid */}
                     <div>
-                        <h3 className="text-white font-medium mb-4">Classic Themes</h3>
+                        <h3 className="text-text-main font-semibold mb-4">Classic Themes</h3>
                         <div className="grid grid-cols-5 gap-y-6 gap-x-2">
                             {classicThemes.map(renderThemeSwatch)}
                         </div>
                     </div>
 
                     {/* Info Box */}
-                    <div className="card-glass p-4 rounded-[16px] flex gap-4 items-start border border-white/5" style={{ backgroundColor: 'rgba(26, 27, 46, 0.4)' }}>
-                        <div className="text-white/50 mt-0.5 flex-shrink-0">
+                    <div className="fc-card p-4 rounded-[16px] flex gap-4 items-start">
+                        <div className="text-text-muted mt-0.5 flex-shrink-0">
                             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1.3.5 2.6 1.5 3.5.8.8 1.3 1.5 1.5 2.5" /><path d="M9 18h6" /><path d="M10 22h4" /></svg>
                         </div>
-                        <p className="text-sm text-white/70 leading-relaxed">
-                            Themes change the look and feel of the app including backgrounds, accents and highlights.
+                        <p className="text-sm text-text-muted leading-relaxed">
+                            Themes change the accent highlights, headers, and full sanctuary palette across the app.
                         </p>
                     </div>
 

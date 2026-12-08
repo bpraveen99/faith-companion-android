@@ -1,0 +1,165 @@
+{
+  "id": "gifts-of-the-holy-spirit",
+  "title": "Gifts of The Holy Spirit",
+  "author": "Ashish Raichur",
+  "category": "Christian Living",
+  "ageGroup": null,
+  "language": "en",
+  "summary": "This book is intended to be a simple and easy-to-use training manual to help believers understand and learn how to flow with the Holy Spirit to release the gifts of the Spirit. The gifts of the Spirit are like our “toolbox,” tools given to us to manifest the power of the Holy Spirit so that the Lord Jesus will be glorified and people will be touched, ministered to, and transformed everywhere we go. The goal is to see believers moving and releasing the gifts of the Spirit regularly, anywhere and at any time as the Spirit of the Lord moves through them.",
+  "pageCount": 224,
+  "chapterCount": 18,
+  "totalReadMinutes": 328,
+  "sizeBytes": 384168,
+  "coverKey": "public/books/gifts-of-the-holy-spirit/cover.webp",
+  "thumbKey": "public/books/gifts-of-the-holy-spirit/thumb.webp",
+  "manifestKey": "public/books/gifts-of-the-holy-spirit/manifest.json",
+  "linkedAudioTrackId": null,
+  "fallbackPdfKey": null,
+  "published": true,
+  "chapters": [
+    {
+      "chapterNo": 1,
+      "title": "Introduction",
+      "wordCount": 633,
+      "readMinutes": 4,
+      "key": "public/books/gifts-of-the-holy-spirit/chapters/001.json",
+      "sizeBytes": 4209
+    },
+    {
+      "chapterNo": 2,
+      "title": "Supernatural Ministry",
+      "wordCount": 4907,
+      "readMinutes": 28,
+      "key": "public/books/gifts-of-the-holy-spirit/chapters/002.json",
+      "sizeBytes": 31315
+    },
+    {
+      "chapterNo": 3,
+      "title": "Introducing The Person Of The Holy Spirit",
+      "wordCount": 2267,
+      "readMinutes": 13,
+      "key": "public/books/gifts-of-the-holy-spirit/chapters/003.json",
+      "sizeBytes": 15254
+    },
+    {
+      "chapterNo": 4,
+      "title": "Baptism In The Holy Spirit",
+      "wordCount": 9274,
+      "readMinutes": 52,
+      "key": "public/books/gifts-of-the-holy-spirit/chapters/004.json",
+      "sizeBytes": 58850
+    },
+    {
+      "chapterNo": 5,
+      "title": "Concerning Spiritual Gifts",
+      "wordCount": 8759,
+      "readMinutes": 49,
+      "key": "public/books/gifts-of-the-holy-spirit/chapters/005.json",
+      "sizeBytes": 60142
+    },
+    {
+      "chapterNo": 6,
+      "title": "The Love Of God, Our Motivation",
+      "wordCount": 2130,
+      "readMinutes": 12,
+      "key": "public/books/gifts-of-the-holy-spirit/chapters/006.json",
+      "sizeBytes": 13710
+    },
+    {
+      "chapterNo": 7,
+      "title": "How The Holy Spirit Initiates The Release Of The Gifts",
+      "wordCount": 4596,
+      "readMinutes": 26,
+      "key": "public/books/gifts-of-the-holy-spirit/chapters/007.json",
+      "sizeBytes": 29532
+    },
+    {
+      "chapterNo": 8,
+      "title": "Kinds Of Tongues",
+      "wordCount": 2531,
+      "readMinutes": 15,
+      "key": "public/books/gifts-of-the-holy-spirit/chapters/008.json",
+      "sizeBytes": 17464
+    },
+    {
+      "chapterNo": 9,
+      "title": "The Interpretation Of Tongues",
+      "wordCount": 747,
+      "readMinutes": 5,
+      "key": "public/books/gifts-of-the-holy-spirit/chapters/009.json",
+      "sizeBytes": 5531
+    },
+    {
+      "chapterNo": 10,
+      "title": "Prophecy",
+      "wordCount": 4554,
+      "readMinutes": 26,
+      "key": "public/books/gifts-of-the-holy-spirit/chapters/010.json",
+      "sizeBytes": 31430
+    },
+    {
+      "chapterNo": 11,
+      "title": "Word Of Wisdom",
+      "wordCount": 1972,
+      "readMinutes": 11,
+      "key": "public/books/gifts-of-the-holy-spirit/chapters/011.json",
+      "sizeBytes": 13503
+    },
+    {
+      "chapterNo": 12,
+      "title": "Word Of Knowledge",
+      "wordCount": 2953,
+      "readMinutes": 17,
+      "key": "public/books/gifts-of-the-holy-spirit/chapters/012.json",
+      "sizeBytes": 19390
+    },
+    {
+      "chapterNo": 13,
+      "title": "Discerning Of Spirits",
+      "wordCount": 2431,
+      "readMinutes": 14,
+      "key": "public/books/gifts-of-the-holy-spirit/chapters/013.json",
+      "sizeBytes": 16913
+    },
+    {
+      "chapterNo": 14,
+      "title": "Gifts Of Healing",
+      "wordCount": 2203,
+      "readMinutes": 13,
+      "key": "public/books/gifts-of-the-holy-spirit/chapters/014.json",
+      "sizeBytes": 15340
+    },
+    {
+      "chapterNo": 15,
+      "title": "Working Of Miracles",
+      "wordCount": 1255,
+      "readMinutes": 7,
+      "key": "public/books/gifts-of-the-holy-spirit/chapters/015.json",
+      "sizeBytes": 9389
+    },
+    {
+      "chapterNo": 16,
+      "title": "Gift Of Faith",
+      "wordCount": 957,
+      "readMinutes": 6,
+      "key": "public/books/gifts-of-the-holy-spirit/chapters/016.json",
+      "sizeBytes": 6426
+    },
+    {
+      "chapterNo": 17,
+      "title": "Developing In The Gifts Of The Spirit",
+      "wordCount": 1638,
+      "readMinutes": 10,
+      "key": "public/books/gifts-of-the-holy-spirit/chapters/017.json",
+      "sizeBytes": 11257
+    },
+    {
+      "chapterNo": 18,
+      "title": "Proper Foundation For Releasing The Gifts",
+      "wordCount": 3568,
+      "readMinutes": 20,
+      "key": "public/books/gifts-of-the-holy-spirit/chapters/018.json",
+      "sizeBytes": 24513
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { loginUser, logoutUser, getCurrentUser, publishMultipleStreams, getStreamsSermon } from '../services/firebase';
-import { collection, addDoc, serverTimestamp, query, orderBy, limit, getDocs, doc, updateDoc, getDoc, setDoc } from 'firebase/firestore';
+import { collection, addDoc, serverTimestamp, query, orderBy, limit, getDocs, doc, updateDoc, getDoc, setDoc, where, deleteDoc } from 'firebase/firestore';
 import { db } from '../config/firebase';
 import { PlayCircle, LogOut, Check, PauseCircle, SkipForward, Music, Layers, Trash2, Plus, Volume2, Save, X, Eye, Edit2, Upload, BookOpen, Sun, Download, Search, Lock, AlignCenter, Italic, ArrowLeft, Bookmark } from 'lucide-react';
 import streamsEnBase from '../data/importedStreamsEn.json';
@@ -58,6 +58,26 @@ const Admin = ({ onBack }) => {
 
     // Verify All State
     const [verifyLang, setVerifyLang] = useState('en');
+
+    // Phase 7: Prayer Wall Moderation + OTA Audio Mix Publisher
+    const [pendingPrayers, setPendingPrayers] = useState([]);
+    const [mixTitle, setMixTitle] = useState('');
+    const [mixSubtitle, setMixSubtitle] = useState('');
+    const [mixTrackIds, setMixTrackIds] = useState('deva-gaanaalu-track-1, be-still-my-soul-acoustic');
+
+    const loadPendingPrayers = async () => {
+        try {
+            const q = query(collection(db, 'prayer_requests'), where('status', '==', 'pending'), limit(50));
+            const snap = await getDocs(q);
+            setPendingPrayers(snap.docs.map(d => ({ id: d.id, ...d.data() })));
+        } catch (err) {
+            setMessage(`Error loading prayers: ${err.message}`);
+        }
+    };
+
+    useEffect(() => {
+        if (activeTab === 'prayer' && user) loadPendingPrayers();
+    }, [activeTab, user]);
 
 
 
@@ -344,15 +364,21 @@ const Admin = ({ onBack }) => {
 
 
                         {/* Toggle Tabs */}
-            <div className="grid grid-cols-3 gap-1 bg-white/5 p-1 rounded-xl mb-8">
-                <button onClick={() => setActiveTab('song')} className={`py-2 rounded-lg font-medium text-xs flex flex-col items-center justify-center gap-1 transition-all ${activeTab === 'song' ? 'bg-accent-violet text-text-on-accent shadow-lg' : 'text-muted hover:bg-white/5 hover:text-white'}`}>
+            <div className="grid grid-cols-5 gap-1 bg-white/5 p-1 rounded-xl mb-8">
+                <button onClick={() => setActiveTab('song')} className={`py-2 rounded-lg font-medium text-[11px] flex flex-col items-center justify-center gap-1 transition-all ${activeTab === 'song' ? 'bg-accent-violet text-text-on-accent shadow-lg' : 'text-muted hover:bg-white/5 hover:text-white'}`}>
                     <Music size={14} /> Song
                 </button>
-                <button onClick={() => setActiveTab('editor')} className={`py-2 rounded-lg font-medium text-xs flex flex-col items-center justify-center gap-1 transition-all ${activeTab === 'editor' ? 'bg-emerald-600 text-white shadow-lg' : 'text-muted hover:bg-white/5 hover:text-white'}`}>
+                <button onClick={() => setActiveTab('editor')} className={`py-2 rounded-lg font-medium text-[11px] flex flex-col items-center justify-center gap-1 transition-all ${activeTab === 'editor' ? 'bg-emerald-600 text-white shadow-lg' : 'text-muted hover:bg-white/5 hover:text-white'}`}>
                     <BookOpen size={14} /> Editor
                 </button>
-                <button onClick={() => setActiveTab('tagger')} className={`py-2 rounded-lg font-medium text-xs flex flex-col items-center justify-center gap-1 transition-all ${activeTab === 'tagger' ? 'bg-fuchsia-600 text-white shadow-lg' : 'text-muted hover:bg-white/5 hover:text-white'}`}>
+                <button onClick={() => setActiveTab('tagger')} className={`py-2 rounded-lg font-medium text-[11px] flex flex-col items-center justify-center gap-1 transition-all ${activeTab === 'tagger' ? 'bg-fuchsia-600 text-white shadow-lg' : 'text-muted hover:bg-white/5 hover:text-white'}`}>
                     <Bookmark size={14} /> Tagger
+                </button>
+                <button onClick={() => setActiveTab('prayer')} className={`py-2 rounded-lg font-medium text-[11px] flex flex-col items-center justify-center gap-1 transition-all ${activeTab === 'prayer' ? 'bg-amber-600 text-white shadow-lg' : 'text-muted hover:bg-white/5 hover:text-white'}`}>
+                    <Check size={14} /> Prayer
+                </button>
+                <button onClick={() => setActiveTab('ota')} className={`py-2 rounded-lg font-medium text-[11px] flex flex-col items-center justify-center gap-1 transition-all ${activeTab === 'ota' ? 'bg-sky-600 text-white shadow-lg' : 'text-muted hover:bg-white/5 hover:text-white'}`}>
+                    <Layers size={14} /> Mix OTA
                 </button>
             </div>
 
@@ -770,6 +796,116 @@ const Admin = ({ onBack }) => {
                         </button>
                     </div>
                 </div>
+            )}
+
+            {activeTab === 'prayer' && (
+                <div className="space-y-4">
+                    <div className="flex items-center justify-between">
+                        <h2 className="text-lg font-bold text-white">Pending Prayer Moderation</h2>
+                        <button onClick={loadPendingPrayers} className="px-3 py-1.5 rounded-lg bg-white/10 text-xs text-white font-bold">
+                            Refresh
+                        </button>
+                    </div>
+                    {pendingPrayers.length === 0 ? (
+                        <div className="bg-white/5 border border-white/10 rounded-xl p-6 text-center text-white/50 text-sm">
+                            No pending prayer requests right now.
+                        </div>
+                    ) : (
+                        pendingPrayers.map((p) => (
+                            <div key={p.id} className="bg-white/5 border border-white/10 rounded-xl p-4 space-y-3">
+                                <div className="flex items-center justify-between text-xs text-white/70">
+                                    <span className="font-bold text-white">{p.authorName}</span>
+                                    <span>{p.category}</span>
+                                </div>
+                                <p className="text-sm text-white/90">{p.requestText}</p>
+                                <div className="flex gap-2">
+                                    <button
+                                        onClick={async () => {
+                                            await updateDoc(doc(db, 'prayer_requests', p.id), { status: 'approved' });
+                                            setPendingPrayers(prev => prev.filter(x => x.id !== p.id));
+                                            setMessage('Prayer approved for community wall');
+                                        }}
+                                        className="flex-1 py-2 rounded-lg bg-emerald-600 text-white text-xs font-bold"
+                                    >
+                                        Approve
+                                    </button>
+                                    <button
+                                        onClick={async () => {
+                                            await deleteDoc(doc(db, 'prayer_requests', p.id));
+                                            setPendingPrayers(prev => prev.filter(x => x.id !== p.id));
+                                            setMessage('Prayer removed');
+                                        }}
+                                        className="px-4 py-2 rounded-lg bg-rose-600/80 text-white text-xs font-bold"
+                                    >
+                                        Reject
+                                    </button>
+                                </div>
+                            </div>
+                        ))
+                    )}
+                </div>
+            )}
+
+            {activeTab === 'ota' && (
+                <form
+                    onSubmit={async (e) => {
+                        e.preventDefault();
+                        if (!mixTitle.trim()) return;
+                        try {
+                            const id = mixTitle.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-');
+                            await setDoc(doc(db, 'audio_curated_playlists', id), {
+                                id,
+                                title: mixTitle.trim(),
+                                subtitle: mixSubtitle.trim() || 'Curated OTA Mix',
+                                kind: 'curated',
+                                trackIds: mixTrackIds.split(',').map(s => s.trim()).filter(Boolean),
+                                isPublic: true,
+                                updatedAt: serverTimestamp(),
+                            });
+                            setMessage(`Published "${mixTitle.trim()}" OTA mix!`);
+                            setMixTitle('');
+                            setMixSubtitle('');
+                        } catch (err) {
+                            setMessage(`Error: ${err.message}`);
+                        }
+                    }}
+                    className="space-y-4"
+                >
+                    <h2 className="text-lg font-bold text-white">Publish OTA Audio Mix</h2>
+                    <div>
+                        <label className="block text-xs font-bold text-muted uppercase tracking-wider mb-2">Mix Title</label>
+                        <input
+                            type="text"
+                            value={mixTitle}
+                            onChange={(e) => setMixTitle(e.target.value)}
+                            className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white"
+                            placeholder="Sunday Evening Worship"
+                            required
+                        />
+                    </div>
+                    <div>
+                        <label className="block text-xs font-bold text-muted uppercase tracking-wider mb-2">Subtitle</label>
+                        <input
+                            type="text"
+                            value={mixSubtitle}
+                            onChange={(e) => setMixSubtitle(e.target.value)}
+                            className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white"
+                            placeholder="Quiet contemplation & hymns"
+                        />
+                    </div>
+                    <div>
+                        <label className="block text-xs font-bold text-muted uppercase tracking-wider mb-2">Track IDs (comma separated)</label>
+                        <input
+                            type="text"
+                            value={mixTrackIds}
+                            onChange={(e) => setMixTrackIds(e.target.value)}
+                            className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white font-mono text-xs"
+                        />
+                    </div>
+                    <button type="submit" className="w-full py-3 rounded-xl bg-sky-600 text-white font-bold text-sm">
+                        Publish Curated Mix OTA
+                    </button>
+                </form>
             )}
 
         </div >

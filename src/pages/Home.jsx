@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Sun, Play, Search, History, Star, PlayCircle, BookOpen, Music, X, Home as HomeIcon, ChevronRight, Share2, Heart, User, Settings as SettingsIcon, Bell, Music2, Book, Bookmark, Compass, Globe, Type, ArrowLeft, Calendar, Download, Check, AlertCircle, Guitar, Flame, Users, Tent, Sparkles, Zap, Shield, Mountain, Crown, Plus } from 'lucide-react';
+import { Sun, Play, Search, History, Star, PlayCircle, BookOpen, Music, X, Home as HomeIcon, ChevronRight, Share2, Heart, User, Settings as SettingsIcon, Bell, Music2, Book, Bookmark, Compass, Globe, Type, ArrowLeft, Calendar, Download, Check, AlertCircle, Guitar, Flame, Users, Tent, Sparkles, Zap, Shield, Mountain, Crown, Plus, SlidersHorizontal, Headphones } from 'lucide-react';
 import { Share } from '@capacitor/share';
 import { AppUpdate } from '@capawesome/capacitor-app-update';
 import { CATEGORIES } from '../data/categories';
@@ -9,6 +9,9 @@ import { getStreamsSermon } from '../services/firebase';
 import dailyBreadData from '../data/dailyBread.json';
 import StreakModal from '../components/StreakModal';
 import BadgeCelebrationModal from '../components/BadgeCelebrationModal';
+import DevotionalReader from '../features/devotionals/DevotionalReader';
+import CustomizeHomeModal from '../features/home/CustomizeHomeModal';
+import { loadHomeWidgets, saveHomeWidgets, getVerseOfTheDay } from '../features/home/homeWidgetsConfig';
 import { getStreakData, markDevotionalRead, getCurrentBadge, clearJustEarnedBadge } from '../utils/streakStorage';
 import Toast from '../components/Toast';
 
@@ -652,7 +655,7 @@ const UpdateModal = ({ info, onClose, onConfirm }) => {
     );
 };
 
-const Home = ({ onSongClick, userName, onProfileClick, onSongSelect, lastReadSong, showContinueReading = true, layout = 'default', forceOpenSermon = false, onSermonOpened, lowPowerMode = false, hasUnreadUpdates = false, onOpenWhatsNew, onAddCustomBook }) => {
+const Home = ({ onSongClick, userName, onProfileClick, onSongSelect, lastReadSong, showContinueReading = true, layout = 'default', forceOpenSermon = false, onSermonOpened, lowPowerMode = false, hasUnreadUpdates = false, onOpenWhatsNew, onAddCustomBook, onNavigateTab }) => {
     const [dailySermon, setDailySermon] = useState(null);
     const [isSermonOpen, setIsSermonOpen] = useState(false);
     const [bookUpdates, setBookUpdates] = useState({});
@@ -661,6 +664,21 @@ const Home = ({ onSongClick, userName, onProfileClick, onSongSelect, lastReadSon
     const [showAddBookOptions, setShowAddBookOptions] = useState(false);
     const [isImporting, setIsImporting] = useState(false);
     const [toast, setToast] = useState(null);
+    const [widgets, setWidgets] = useState(() => loadHomeWidgets());
+    const [isCustomizeOpen, setIsCustomizeOpen] = useState(false);
+    const [savedVotdRefs, setSavedVotdRefs] = useState(() => {
+        try { return JSON.parse(localStorage.getItem('fc_saved_votd_refs') || '[]'); } catch { return []; }
+    });
+    const todayKey = new Date().toISOString().slice(0, 10);
+    const [dailyBreadReadToday, setDailyBreadReadToday] = useState(() => localStorage.getItem('fc_daily_bread_read_date') === todayKey);
+
+    useEffect(() => {
+        saveHomeWidgets(widgets);
+    }, [widgets]);
+
+    useEffect(() => {
+        try { localStorage.setItem('fc_saved_votd_refs', JSON.stringify(savedVotdRefs)); } catch { }
+    }, [savedVotdRefs]);
 
     const handleImportBook = async (event) => {
         const file = event.target.files[0];
@@ -936,246 +954,350 @@ const Home = ({ onSongClick, userName, onProfileClick, onSongSelect, lastReadSon
     const isChorus = displayedSong?.documentId === 'EnglishChoruses' || displayedSong?.category?.toLowerCase() === 'choruses';
     const currentDisplayTitle = displayedSong ? (preferRomanized ? (displayedSong.teluguTitle || (!isChorus && displayedSong.romanizedTitle) || displayedSong.title) : displayedSong.title) : '';
 
-    const ContinueReadingSection = displayedSong ? (
-        <section className="mb-8">
-            <div className="flex justify-between items-end mb-4">
-                <h2 className="text-lg font-semibold text-white">{sectionTitle}</h2>
-            </div>
+    const votd = getVerseOfTheDay();
+    const isVotdSaved = savedVotdRefs.includes(votd.canonicalId);
+    const todayDateLabel = new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 
-            <div className="card-glass p-5 relative overflow-hidden group">
-                <div className="absolute top-0 right-0 p-4 opacity-10">
-                    <Music size={120} />
-                </div>
+    const openDisplayedSong = async () => {
+        if (!displayedSong || !onSongSelect) return;
+        if (displayedSong.isCustom && displayedSong.bookId) {
+            const { getSongsForBook } = await import('../services/customBooksStorage');
+            const bookSongs = await getSongsForBook(displayedSong.bookId);
+            const context = bookSongs
+                .map(s => ({ ...s, category: displayedSong.category }))
+                .sort((a, b) => (parseInt(a.number) || 0) - (parseInt(b.number) || 0));
+            onSongSelect(displayedSong, context.length > 0 ? context : [displayedSong]);
+        } else {
+            const all = getAllSongs();
+            const context = all
+                .filter(s => s.category?.toLowerCase() === displayedSong.category?.toLowerCase())
+                .sort((a, b) => (parseInt(a.number) || 0) - (parseInt(b.number) || 0));
+            onSongSelect(displayedSong, context.length > 0 ? context : [displayedSong]);
+        }
+    };
 
-                <div className="relative z-10">
-                    <span className="text-xs font-bold text-accent-glow uppercase tracking-wider mb-1 block">
-                        {displayedSong.number ? (() => {
-                            const cat = (displayedSong.category || '').toLowerCase();
-                            if (cat.includes('hymn')) return `Hymn #${displayedSong.number}`;
-                            if (cat.includes('chorus') || cat.includes('child')) return `Chorus #${displayedSong.number}`;
-                            if (cat.includes('supple')) return `Supplement #${displayedSong.number}`;
-                            if (cat.includes('christmas') || cat.includes('carol')) return `Carol #${displayedSong.number}`;
-                            if (cat.includes('gospel')) return `Gospel #${displayedSong.number}`;
-                            return `Song #${displayedSong.number}`;
-                        })() : 'Worship Song'}
-                    </span>
-                    <h3
-                        className="text-2xl font-serif font-bold text-white mb-2 break-words"
-                        style={{ overflowWrap: 'anywhere' }}
-                    >
-                        {currentDisplayTitle}
-                    </h3>
-                    <p className="text-muted text-sm line-clamp-2 max-w-[80%]">
-                        {(() => {
-                            const rawLyrics = preferRomanized
-                                ? (displayedSong.teluguLyrics || displayedSong.romanizedLyrics || displayedSong.lyrics)
-                                : displayedSong.lyrics;
+    const toggleSaveVotd = () => {
+        setSavedVotdRefs((prev) => {
+            const exists = prev.includes(votd.canonicalId);
+            setToast({ message: exists ? 'Removed from Saved Verses' : 'Saved Verse of the Day', type: 'success' });
+            return exists ? prev.filter((id) => id !== votd.canonicalId) : [...prev, votd.canonicalId];
+        });
+    };
 
-                            if (Array.isArray(rawLyrics)) {
-                                return rawLyrics[0]?.lines?.slice(0, 2).join(' ') || '';
-                            }
-                            return rawLyrics;
-                        })()}
-                        ...
-                    </p>
+    const handleShareVotd = async () => {
+        const text = `"${votd.text}" — ${votd.ref}\n\nShared via Faith Companion`;
+        try {
+            await Share.share({ title: votd.ref, text });
+        } catch {
+            try {
+                await navigator.clipboard.writeText(text);
+                setToast({ message: 'Verse copied to clipboard', type: 'success' });
+            } catch { }
+        }
+    };
 
-                    <button
-                        onClick={async () => {
-                            if (onSongSelect) {
-                                if (displayedSong.isCustom && displayedSong.bookId) {
-                                    const { getSongsForBook } = await import('../services/customBooksStorage');
-                                    const bookSongs = await getSongsForBook(displayedSong.bookId);
-                                    const context = bookSongs
-                                        .map(s => ({ ...s, category: displayedSong.category }))
-                                        .sort((a, b) => (parseInt(a.number) || 0) - (parseInt(b.number) || 0));
-
-                                    onSongSelect(displayedSong, context.length > 0 ? context : [displayedSong]);
-                                } else {
-                                    // Generate context list for navigation
-                                    const all = getAllSongs();
-                                    const context = all
-                                        .filter(s => s.category?.toLowerCase() === displayedSong.category?.toLowerCase())
-                                        .sort((a, b) => (parseInt(a.number) || 0) - (parseInt(b.number) || 0));
-
-                                    onSongSelect(displayedSong, context.length > 0 ? context : [displayedSong]);
-                                }
-                            }
-                        }}
-                        className="mt-4 flex items-center gap-2 bg-white/10 hover:bg-white/20 transition-colors px-4 py-2 rounded-full backdrop-blur-md"
-                    >
-                        <Play size={16} fill="currentColor" />
-                        <span className="text-sm font-medium">Sing Now</span>
-                    </button>
-                </div>
-            </div>
-        </section>
-    ) : null;
-
-    const DailyInspirationSection = (
-        <section className="mb-8 animate-fade-in-up">
-            <div className="flex justify-between items-end mb-4">
-                <h2 className="text-lg font-semibold text-white">Daily Inspiration ✝️</h2>
-            </div>
-
-            <div className="grid grid-cols-1 gap-4">
-                {/* Daily Bread (Original Sermon) */}
-                {dailySermon && (
-                    <div
-                        onClick={() => {
-                            setIsSermonOpen(true);
-                            const updatedData = markDevotionalRead('dailyBread');
-                            setStreakData(updatedData);
-                            if (updatedData.justEarnedBadge) setPendingCelebration(updatedData.justEarnedBadge);
-                        }}
-                        className="card-glass p-5 relative overflow-hidden group cursor-pointer hover:bg-white/10 transition-colors border border-white/5"
-                    >
-                        <div className="absolute top-0 right-0 p-4 opacity-10 group-hover:opacity-20 transition-opacity">
-                            <BookOpen size={80} />
-                        </div>
-                        <div className="relative z-10 flex flex-col h-full">
-                            <span className="text-xs font-bold text-accent-blue uppercase tracking-wider mb-1 block">
-                                Word of the Day
+    const renderHomeWidget = (widgetId) => {
+        switch (widgetId) {
+            case 'votd':
+                return (
+                    <div key="votd" className="fc-votd rounded-3xl p-4 space-y-2.5 shadow-sm">
+                        <div className="flex items-center justify-between text-xs">
+                            <span className="px-2.5 py-0.5 rounded-full fc-accent-soft font-bold uppercase tracking-wide">
+                                Verse of the Day
                             </span>
-                            <h3 className="text-lg font-serif font-bold text-white mb-1 line-clamp-1">{dailySermon.title}</h3>
-                            <p className="text-muted text-xs line-clamp-2 mb-3">{dailySermon.content}</p>
-                            <div className="mt-auto flex items-center justify-between">
-                                <div className="flex items-center text-xs font-bold text-accent-blue">
-                                    Read Devotional <ChevronRight size={12} className="ml-1" />
-                                </div>
-                            </div>
+                            <span className="font-semibold text-text-muted">{votd.ref}</span>
                         </div>
-                    </div>
-                )}
-
-                {/* Streams in the Desert (New) */}
-                <div
-                    id="streams-tile"
-                    onClick={() => {
-                        setIsStreamsOpen(true);
-                        const updatedData = markDevotionalRead('streams');
-                        setStreakData(updatedData);
-                        if (updatedData.justEarnedBadge) setPendingCelebration(updatedData.justEarnedBadge);
-                    }}
-                    className={`card-glass p-5 relative overflow-hidden group cursor-pointer transition-colors ${lowPowerMode
-                        ? 'border border-white/10 hover:border-white/20'
-                        : 'border border-yellow-500/20 hover:border-yellow-500/40'
-                        }`}
-                >
-                    
-                    {/* Golden Glow Effect */}
-                    <div className={`absolute inset-0 transition-colors ${lowPowerMode ? 'bg-white/2 group-hover:bg-white/5' : 'bg-yellow-500/5 group-hover:bg-yellow-500/10'
-                        }`} />
-
-                    <div className={`absolute top-0 right-0 p-4 opacity-10 group-hover:opacity-20 transition-opacity ${lowPowerMode ? 'text-white/60' : 'text-yellow-500'
-                        }`}>
-                        <Sun size={80} />
-                    </div>
-                    <div className="relative z-10 flex flex-col h-full">
-                        <span className={`text-xs font-bold uppercase tracking-wider mb-1 block ${lowPowerMode ? 'text-white/60' : 'text-yellow-500'
-                            }`}>
-                            {streamsLang === 'te' ? 'ఎడారిలో సెలయేర్లు' : 'Streams in the Desert'}
-                        </span>
-                        <h3 className="text-lg font-serif font-bold text-white mb-1 line-clamp-1">
-                            {streamsSermon ? streamsSermon.title : (streamsLang === 'te' ? 'ఎడారిలో సెలయేర్లు' : 'Streams in the Desert')}
-                        </h3>
-                        <p className="text-muted text-xs line-clamp-2 mb-3">
-                            {streamsSermon ? stripHtml(streamsSermon.content) : (streamsLang === 'te' ? 'నేటి ఎడారిలో సెలయేర్లు ఇంకా అందుబాటులోకి రాలేదు. దయచేసి భాష మార్చండి .' : 'Tap to read today\'s devotional content...')}
+                        <p className="text-sm font-serif font-bold leading-relaxed text-text-main">
+                            “{votd.text}”
                         </p>
-                        <div className="mt-auto flex items-center justify-between">
-                            <div className={`flex items-center text-xs font-bold ${lowPowerMode ? 'text-white/70' : 'text-yellow-500'
-                                }`}>
-                                {streamsLang === 'te' ? 'తెరవండి' : 'Open'} <ChevronRight size={12} className="ml-1" />
+                        <div className="flex items-center justify-between pt-1 text-xs">
+                            <button
+                                type="button"
+                                onClick={() => onNavigateTab?.('bible')}
+                                className="font-bold focus:outline-none"
+                                style={{ color: 'var(--accent-primary)' }}
+                            >
+                                Read Chapter →
+                            </button>
+                            <div className="flex items-center gap-2">
+                                <button
+                                    type="button"
+                                    onClick={toggleSaveVotd}
+                                    className="px-2.5 py-1 rounded-full fc-card inline-flex items-center gap-1 font-semibold focus:outline-none"
+                                    style={{ color: isVotdSaved ? 'var(--gold-ink)' : 'var(--text-muted)' }}
+                                >
+                                    <Bookmark size={12} fill={isVotdSaved ? 'currentColor' : 'none'} />
+                                    <span>{isVotdSaved ? 'Saved' : 'Save'}</span>
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={handleShareVotd}
+                                    aria-label="Share verse"
+                                    className="w-7 h-7 rounded-full fc-card text-text-muted flex items-center justify-center focus:outline-none"
+                                >
+                                    <Share2 size={12} />
+                                </button>
                             </div>
-                            <span className={`text-[10px] px-2 py-0.5 rounded uppercase font-bold ${lowPowerMode
-                                ? 'bg-white/10 text-white/70 border border-white/20'
-                                : 'bg-yellow-500/20 text-yellow-200 border border-yellow-500/30'
-                                }`}>
-                                {streamsLang === 'en' ? 'English' : 'Telugu'}
-                            </span>
                         </div>
                     </div>
-                </div>
+                );
 
-            </div>
-        </section>
-    );
-
-    const SongBooksSection = (
-        <section className="mb-4">
-            <h2 className="text-lg font-semibold text-white mb-4">Song Books 📖</h2>
-            <div className="grid grid-cols-2 gap-4">
-                {categories.map((cat) => {
-                    // Map the current category to the exact spelling used in Admin/Cloud database
-                    const bookIdForCloud = cat.name === 'Aradhana Geethalu' ? 'Telugu' : cat.name.replace(/\s+/g, '');
-                    const hasUpdate = bookUpdates[bookIdForCloud] || bookUpdates[cat.id.replace(/\s+/g, '')];
-
-                    return (
-                        <button
-                            key={cat.id}
-                            id={`book-btn-${bookIdForCloud}`}
-                            onClick={() => onSongClick(cat)}
-                            className="card-glass p-4 h-32 flex flex-col justify-between items-start hover:bg-white/5 transition-all text-left relative group w-full"
-                        >
-                            {hasUpdate && (
-                                <div
-                                    onClick={(e) => {
-                                        e.stopPropagation(); // Stop the card from opening
-                                        setUpdateModalInfo({ id: bookIdForCloud, name: cat.name });
-                                    }}
-                                    className="absolute top-2 right-2 flex items-center gap-1 bg-accent-blue text-white text-[10px] font-bold px-2 py-1 rounded-full shadow-lg border border-accent-blue/50 animate-pulse cursor-pointer hover:bg-accent-blue/80 transition-colors z-10"
-                                >
-                                    <Download size={10} /> Update
+            case 'devotionals':
+                return (
+                    <div key="devotionals" className="space-y-2">
+                        <div className="flex items-center justify-between px-0.5">
+                            <span className="text-xs font-bold uppercase tracking-wide text-text-muted">
+                                Today’s Devotionals
+                            </span>
+                            <span className="text-xs font-bold" style={{ color: 'var(--accent-primary)' }}>
+                                {todayDateLabel}
+                            </span>
+                        </div>
+                        <div className="grid grid-cols-2 gap-2.5">
+                            {/* Streams in the Desert */}
+                            <div
+                                id="streams-tile"
+                                onClick={() => {
+                                    setIsStreamsOpen(true);
+                                    const updatedData = markDevotionalRead('streams');
+                                    setStreakData(updatedData);
+                                    if (updatedData.justEarnedBadge) setPendingCelebration(updatedData.justEarnedBadge);
+                                }}
+                                className="fc-streams rounded-2xl p-3 space-y-2 cursor-pointer shadow-sm transition active:scale-[0.98]"
+                            >
+                                <div className="flex items-center justify-between gap-1">
+                                    <span
+                                        className="w-6 h-6 rounded-lg flex items-center justify-center"
+                                        style={{ background: 'var(--gold-soft)', color: 'var(--gold-ink)' }}
+                                    >
+                                        <Sun size={13} />
+                                    </span>
+                                    <button
+                                        type="button"
+                                        onClick={(e) => {
+                                            e.stopPropagation();
+                                            handleStreamsLangToggle();
+                                        }}
+                                        className="px-2 py-0.5 rounded-full text-[11px] font-bold focus:outline-none"
+                                        style={{ background: 'var(--gold-soft)', color: 'var(--gold-ink)' }}
+                                    >
+                                        {streamsLang === 'te' ? 'EN' : 'తెలుగు'}
+                                    </button>
                                 </div>
-                            )}
-                            <div className={`p-2 rounded-xl bg-gradient-to-br ${cat.color} opacity-80 group-hover:opacity-100 shadow-lg pointer-events-none`}>
-                                <cat.icon size={20} className="text-white" />
+                                <div>
+                                    <div className="text-xs font-bold truncate" style={{ color: 'var(--gold-ink)' }}>
+                                        {streamsLang === 'te' ? 'ఎడారిలో సెలయేర్లు' : 'Streams'}
+                                    </div>
+                                    <div className="text-xs font-extrabold text-text-main line-clamp-2 leading-snug mt-0.5">
+                                        {streamsSermon ? streamsSermon.title : (streamsLang === 'te' ? 'నేటి సందేశం' : 'Streams in the Desert')}
+                                    </div>
+                                </div>
                             </div>
-                            <span className="font-medium text-white pointer-events-none">{cat.name}</span>
-                        </button>
-                    );
-                })}
 
-                {/* Custom Books */}
-                {customBooks.map(book => {
-                    const IconComponent = getIconComponent(book.icon);
-                    return (
-                        <button
-                            key={book.id}
-                            onClick={() => onSongClick({ ...book, isCustomBook: true })}
-                            className="card-glass p-4 h-32 flex flex-col justify-between items-start hover:bg-white/5 transition-all text-left relative group w-full border border-accent-violet/20"
-                        >
-                            <div className="absolute top-2 right-2 text-[10px] font-bold px-2 py-0.5 rounded-full bg-accent-violet/20 text-accent-violet border border-accent-violet/30">
-                                Custom
+                            {/* Daily Bread */}
+                            <div
+                                onClick={() => {
+                                    if (!dailySermon) return;
+                                    setIsSermonOpen(true);
+                                    localStorage.setItem('fc_daily_bread_read_date', todayKey);
+                                    setDailyBreadReadToday(true);
+                                    const updatedData = markDevotionalRead('dailyBread');
+                                    setStreakData(updatedData);
+                                    if (updatedData.justEarnedBadge) setPendingCelebration(updatedData.justEarnedBadge);
+                                }}
+                                className="fc-card rounded-2xl p-3 space-y-2 cursor-pointer shadow-sm transition active:scale-[0.98]"
+                            >
+                                <div className="flex items-center justify-between gap-1">
+                                    <span className="w-6 h-6 rounded-lg fc-accent-soft flex items-center justify-center">
+                                        <BookOpen size={13} />
+                                    </span>
+                                    {dailyBreadReadToday && (
+                                        <span
+                                            className="px-2 py-0.5 rounded-full text-[11px] font-bold"
+                                            style={{ background: 'var(--mint-soft)', color: 'var(--mint-ink)' }}
+                                        >
+                                            ✓ Read
+                                        </span>
+                                    )}
+                                </div>
+                                <div>
+                                    <div className="text-xs font-bold truncate" style={{ color: 'var(--accent-primary)' }}>
+                                        Daily Bread
+                                    </div>
+                                    <div className="text-xs font-extrabold text-text-main line-clamp-2 leading-snug mt-0.5">
+                                        {dailySermon ? dailySermon.title : 'Today’s Devotional'}
+                                    </div>
+                                </div>
                             </div>
-                            <div className={`p-2 rounded-xl bg-gradient-to-br from-accent-violet to-purple-600 opacity-80 group-hover:opacity-100 shadow-lg pointer-events-none`}>
-                                <IconComponent size={20} className="text-white" />
-                            </div>
-                            <span className="font-medium text-white pointer-events-none line-clamp-2">{book.name}</span>
-                        </button>
-                    );
-                })}
-
-                {/* Add Custom Book Button */}
-                <button
-                    onClick={() => setShowAddBookOptions(true)}
-                    className="card-glass p-4 h-32 flex flex-col justify-center items-center hover:bg-white/5 transition-all text-center relative group w-full border border-dashed border-white/20"
-                >
-                    <div className="p-3 rounded-xl bg-white/5 group-hover:bg-accent-violet/20 transition-colors shadow-sm mb-2">
-                        <Plus size={24} className="text-white/60 group-hover:text-accent-violet" />
+                        </div>
                     </div>
-                    <span className="font-medium text-white/60 group-hover:text-white transition-colors text-sm">Add Book</span>
-                </button>
-            </div>
-        </section>
-    );
+                );
+
+            case 'resume':
+                return (showContinueReading || customBooks.length > 0) ? (
+                    <div key="resume" className="space-y-2">
+                        <div className="text-xs font-bold uppercase tracking-wide text-text-muted px-0.5">
+                            Continue
+                        </div>
+                        <div className="flex gap-2.5 overflow-x-auto pb-0.5">
+                            {showContinueReading && displayedSong && (
+                                <button
+                                    type="button"
+                                    onClick={openDisplayedSong}
+                                    className="w-56 shrink-0 fc-card rounded-2xl p-3 flex items-center gap-2.5 text-left transition active:scale-[0.98] focus:outline-none"
+                                >
+                                    <span className="w-9 h-9 rounded-xl fc-accent-soft flex items-center justify-center shrink-0">
+                                        <Music size={15} />
+                                    </span>
+                                    <div className="min-w-0">
+                                        <div className="text-xs font-extrabold text-text-main truncate">
+                                            {currentDisplayTitle}
+                                        </div>
+                                        <div className="text-[11px] text-text-muted truncate">
+                                            {displayedSong.category || 'Songbooks'} {displayedSong.number ? `· #${displayedSong.number}` : ''}
+                                        </div>
+                                    </div>
+                                </button>
+                            )}
+                            <button
+                                type="button"
+                                onClick={() => onNavigateTab?.('songs')}
+                                className="w-48 shrink-0 fc-card rounded-2xl p-3 flex items-center gap-2.5 text-left transition active:scale-[0.98] focus:outline-none"
+                            >
+                                <span
+                                    className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0"
+                                    style={{ background: 'var(--gold-soft)', color: 'var(--gold-ink)' }}
+                                >
+                                    <Book size={15} />
+                                </span>
+                                <div className="min-w-0">
+                                    <div className="text-xs font-extrabold text-text-main truncate">Songbooks</div>
+                                    <div className="text-[11px] text-text-muted truncate">5 books · Offline</div>
+                                </div>
+                            </button>
+                        </div>
+                    </div>
+                ) : null;
+
+            case 'plan':
+                return (
+                    <button
+                        key="plan"
+                        type="button"
+                        onClick={() => onNavigateTab?.('discover', { section: 'plans' })}
+                        className="w-full text-left fc-card rounded-2xl p-3.5 space-y-2 transition active:scale-[0.99] focus:outline-none"
+                    >
+                        <div className="flex items-center justify-between gap-2 text-xs">
+                            <span className="inline-flex items-center gap-1.5 font-bold" style={{ color: 'var(--mint-ink)' }}>
+                                <Calendar size={13} />
+                                <span>Reading Plan · Ready</span>
+                            </span>
+                            <span className="font-bold" style={{ color: 'var(--accent-primary)' }}>
+                                Explore →
+                            </span>
+                        </div>
+                        <div className="flex items-center justify-between gap-3">
+                            <div className="min-w-0">
+                                <div className="text-xs font-extrabold text-text-main truncate">
+                                    30 Days of Prayer · Guided Plan
+                                </div>
+                                <div className="text-[11px] text-text-muted truncate">
+                                    Daily Scripture readings &amp; reflections
+                                </div>
+                            </div>
+                        </div>
+                    </button>
+                );
+
+            case 'prayer':
+                return (
+                    <button
+                        key="prayer"
+                        type="button"
+                        onClick={() => onNavigateTab?.('discover', { section: 'prayer' })}
+                        className="w-full text-left fc-card rounded-2xl p-3.5 flex items-center justify-between gap-2.5 transition active:scale-[0.99] focus:outline-none"
+                    >
+                        <div className="flex items-center gap-2.5 min-w-0">
+                            <span
+                                className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0"
+                                style={{ background: 'var(--rose-soft)', color: 'var(--rose-ink)' }}
+                            >
+                                <Heart size={16} />
+                            </span>
+                            <div className="min-w-0">
+                                <div className="text-xs font-extrabold text-text-main truncate">
+                                    Prayer Wall Community
+                                </div>
+                                <div className="text-[11px] text-text-muted truncate">
+                                    Tap to pray for others or share a request
+                                </div>
+                            </div>
+                        </div>
+                        <span className="px-3 py-1 rounded-full fc-accent-soft text-xs font-bold shrink-0">
+                            Pray
+                        </span>
+                    </button>
+                );
+
+            case 'songbooks':
+                return (
+                    <div key="songbooks" className="space-y-2">
+                        <div className="flex items-center justify-between px-0.5 text-xs">
+                            <span className="font-bold uppercase tracking-wide text-text-muted">
+                                Songbooks Quick Access
+                            </span>
+                            <button
+                                type="button"
+                                onClick={() => setShowAddBookOptions(true)}
+                                className="font-bold focus:outline-none inline-flex items-center gap-1"
+                                style={{ color: 'var(--accent-primary)' }}
+                            >
+                                <Plus size={12} /> Add Book
+                            </button>
+                        </div>
+                        <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
+                            {categories.map((cat) => {
+                                const bookIdForCloud = cat.name === 'Aradhana Geethalu' ? 'Telugu' : cat.name.replace(/\s+/g, '');
+                                const hasUpdate = bookUpdates[bookIdForCloud] || bookUpdates[cat.id.replace(/\s+/g, '')];
+                                return (
+                                    <button
+                                        key={cat.id}
+                                        id={`book-btn-${bookIdForCloud}`}
+                                        type="button"
+                                        onClick={() => (hasUpdate ? setUpdateModalInfo({ id: bookIdForCloud, name: cat.name }) : onSongClick(cat))}
+                                        className="px-3 py-1.5 rounded-full fc-card text-xs font-semibold text-text-main whitespace-nowrap shrink-0 inline-flex items-center gap-1.5 focus:outline-none"
+                                    >
+                                        <span>{cat.name}</span>
+                                        {hasUpdate && <Download size={11} style={{ color: 'var(--accent-primary)' }} />}
+                                    </button>
+                                );
+                            })}
+                            {customBooks.map((book) => (
+                                <button
+                                    key={book.id}
+                                    type="button"
+                                    onClick={() => onSongClick({ ...book, isCustomBook: true })}
+                                    className="px-3 py-1.5 rounded-full fc-card text-xs font-semibold text-text-main whitespace-nowrap shrink-0 focus:outline-none"
+                                >
+                                    {book.name}
+                                </button>
+                            ))}
+                        </div>
+                    </div>
+                );
+
+            default:
+                return null;
+        }
+    };
 
     return (
         <>
-            {/* Full Screen Overlays */}
+            {/* Overlays & Modals */}
             {isImporting && <SpinnerOverlay message="Importing Book..." />}
             {toast && <Toast message={toast.message} type={toast.type} onClose={() => setToast(null)} />}
             {showAddBookOptions && (
-                <AddBookOptionsModal 
+                <AddBookOptionsModal
                     onClose={() => setShowAddBookOptions(false)}
                     onCreateNew={() => {
                         setShowAddBookOptions(false);
@@ -1184,207 +1306,220 @@ const Home = ({ onSongClick, userName, onProfileClick, onSongSelect, lastReadSon
                     onImport={handleImportBook}
                 />
             )}
-            {updateModalInfo && <UpdateModal
-                info={updateModalInfo}
-                onClose={() => setUpdateModalInfo(null)}
-                onConfirm={(info) => {
-                    const isStreams = info.id === 'streams_in_the_desert';
-                    const btn = document.getElementById(isStreams ? 'streams-tile' : `book-btn-${info.id}`);
-                    if (btn) btn.style.opacity = '0.5';
-                    setUpdateModalInfo({ ...info, downloading: true });
-                    import('../services/sync').then(({ syncSpecificBook, syncStreamsUpdate }) => {
-                        const syncFn = isStreams ? syncStreamsUpdate() : syncSpecificBook(info.id);
-                        syncFn.then(success => {
-                            if (btn) btn.style.opacity = '1';
-                            if (success) {
-                                setUpdateModalInfo({ ...info, downloading: false, status: 'success' });
-                            } else {
-                                setUpdateModalInfo({ ...info, downloading: false, status: 'error' });
-                            }
+            {isCustomizeOpen && (
+                <CustomizeHomeModal
+                    widgets={widgets}
+                    onChange={setWidgets}
+                    onClose={() => setIsCustomizeOpen(false)}
+                    onSavedToast={(msg) => setToast({ message: msg, type: 'success' })}
+                />
+            )}
+            {updateModalInfo && (
+                <UpdateModal
+                    info={updateModalInfo}
+                    onClose={() => setUpdateModalInfo(null)}
+                    onConfirm={(info) => {
+                        const isStreams = info.id === 'streams_in_the_desert';
+                        const btn = document.getElementById(isStreams ? 'streams-tile' : `book-btn-${info.id}`);
+                        if (btn) btn.style.opacity = '0.5';
+                        setUpdateModalInfo({ ...info, downloading: true });
+                        import('../services/sync').then(({ syncSpecificBook, syncStreamsUpdate }) => {
+                            const syncFn = isStreams ? syncStreamsUpdate() : syncSpecificBook(info.id);
+                            syncFn.then((success) => {
+                                if (btn) btn.style.opacity = '1';
+                                if (success) {
+                                    setUpdateModalInfo({ ...info, downloading: false, status: 'success' });
+                                } else {
+                                    setUpdateModalInfo({ ...info, downloading: false, status: 'error' });
+                                }
+                            });
                         });
-                    });
-                }}
-            />}
-            {isSermonOpen && <SermonModal
-                sermon={dailySermon}
+                    }}
+                />
+            )}
+            <DevotionalReader
+                isOpen={isSermonOpen || isStreamsOpen}
+                initialScreen={isStreamsOpen ? 'streams' : 'bread'}
+                initialLang={streamsLang}
+                onLangChange={(lang) => setStreamsLang(lang)}
                 onClose={() => {
                     setIsSermonOpen(false);
-                    // Reset to today when modal closes so it's fresh for next open
-                    loadDailySermon();
-                    if (pendingCelebration) {
-                        setCelebrationBadge(pendingCelebration);
-                        setPendingCelebration(null);
-                    }
-                }}
-                setDailySermon={setDailySermon}
-                lowPowerMode={lowPowerMode}
-            />}
-            {isStreamsOpen && <StreamsModal
-                sermon={streamsSermon}
-                onClose={() => {
                     setIsStreamsOpen(false);
+                    loadDailySermon();
+                    setStreakData(getStreakData());
                     if (pendingCelebration) {
                         setCelebrationBadge(pendingCelebration);
                         setPendingCelebration(null);
                     }
                 }}
-                onLanguageChange={handleStreamsLangToggle}
-                currentLang={streamsLang}
-                lowPowerMode={lowPowerMode}
-            />}
+                onReadVerseInBible={(refStr) => {
+                    setIsSermonOpen(false);
+                    setIsStreamsOpen(false);
+                    onNavigateTab?.('bible', { ref: refStr });
+                }}
+            />
             {isStreakModalOpen && <StreakModal onClose={() => setIsStreakModalOpen(false)} />}
-            {celebrationBadge && <BadgeCelebrationModal badge={celebrationBadge} onClose={() => {
-                setCelebrationBadge(null);
-                clearJustEarnedBadge();
-            }} />}
+            {celebrationBadge && (
+                <BadgeCelebrationModal
+                    badge={celebrationBadge}
+                    onClose={() => {
+                        setCelebrationBadge(null);
+                        clearJustEarnedBadge();
+                    }}
+                />
+            )}
 
-            {/* Main Content */}
-            <div className="pb-24 px-5 animate-fade-in relative z-0" style={{ paddingTop: 'calc(2rem + env(safe-area-inset-top, 0px))' }}>
-                {/* App Update Banner */}
-                {appUpdateInfo && (
-                    <div
-                        onClick={async () => {
-                            try {
-                                if (appUpdateInfo.installStatus === 11) {
-                                    await AppUpdate.completeFlexibleUpdate();
-                                } else if (!isDownloading) {
-                                    setIsDownloading(true);
-                                    const result = await AppUpdate.startFlexibleUpdate();
-                                    // result.code is 0 (RESULT_CANCELED) if user closes the modal.
-                                    // result.code is -1 (RESULT_OK) if user accepts the update.
-                                    if (result && result.code !== -1) {
-                                        setIsDownloading(false);
+            {/* Style 1: Calm Daily Hub */}
+            <div className="min-h-screen flex flex-col animate-fade-in">
+                {/* Atmospheric Twilight Morning Hero */}
+                <div
+                    className="fc-hero pb-7 px-5"
+                    style={{ paddingTop: 'calc(1.25rem + env(safe-area-inset-top, 0px))' }}
+                >
+                    {appUpdateInfo && (
+                        <div
+                            onClick={async () => {
+                                try {
+                                    if (appUpdateInfo.installStatus === 11) {
+                                        await AppUpdate.completeFlexibleUpdate();
+                                    } else if (!isDownloading) {
+                                        setIsDownloading(true);
+                                        const result = await AppUpdate.startFlexibleUpdate();
+                                        if (result && result.code !== -1) setIsDownloading(false);
                                     }
+                                } catch (e) {
+                                    console.error('Error starting update', e);
+                                    setIsDownloading(false);
                                 }
-                            } catch (e) {
-                                console.error("Error starting update", e);
-                                setIsDownloading(false);
-                            }
-                        }}
-                        className={`mb-6 rounded-xl overflow-hidden cursor-pointer transition-colors shadow-lg shadow-yellow-500/20 ${isDownloading ? '' : 'animate-pulse'
-                            }`}
-                    >
-                        <div className="bg-yellow-500 hover:bg-yellow-400 transition-colors p-4 flex items-center justify-between">
-                            <div className="flex flex-col flex-1">
-                                <span className="font-bold text-bg-dark text-sm">
+                            }}
+                            className="mb-4 rounded-2xl overflow-hidden cursor-pointer bg-amber-400 text-slate-950 p-3 flex items-center justify-between shadow-lg"
+                        >
+                            <div className="min-w-0 flex-1">
+                                <div className="font-bold text-xs">
                                     {appUpdateInfo.installStatus === 11
                                         ? 'Update Ready to Install!'
                                         : isDownloading
                                             ? `Downloading Update... ${downloadProgress}%`
-                                            : 'A new app version is available!'}
-                                </span>
-                                <span className="text-bg-dark/80 text-xs mt-0.5 font-medium">
-                                    {appUpdateInfo.installStatus === 11
-                                        ? 'Tap to restart the app'
-                                        : isDownloading
-                                            ? 'Please wait while the update downloads'
-                                            : 'Tap here to download update'}
-                                </span>
+                                            : 'App update available!'}
+                                </div>
+                                <div className="text-[11px] opacity-80 truncate">
+                                    {appUpdateInfo.installStatus === 11 ? 'Tap to restart app' : 'Tap to download'}
+                                </div>
                             </div>
-                            <div className="w-10 h-10 bg-bg-dark/10 rounded-full flex items-center justify-center shrink-0 ml-3">
-                                {appUpdateInfo.installStatus === 11
-                                    ? <Check size={20} className="text-bg-dark" />
-                                    : isDownloading
-                                        ? <span className="text-bg-dark font-bold text-xs">{downloadProgress}%</span>
-                                        : <Download size={20} className="text-bg-dark" />
-                                }
-                            </div>
+                            <Download size={16} className="shrink-0 ml-2" />
                         </div>
-                        {/* Progress bar */}
-                        {isDownloading && (
-                            <div className="h-1.5 bg-yellow-700/30 w-full">
-                                <div
-                                    className="h-full bg-bg-dark/60 transition-all duration-300 ease-out"
-                                    style={{ width: `${downloadProgress}%` }}
-                                />
-                            </div>
-                        )}
-                    </div>
-                )}
+                    )}
 
-                <header className="flex justify-between items-center mb-8">
-                    <div>
-                        <h1 className="text-2xl font-bold text-white opacity-90">{greeting}{displayName}</h1>
-                        <p className="text-muted text-sm">Ready to worship?</p>
+                    <div className="flex items-center justify-between gap-2">
+                        <div className="min-w-0">
+                            <h1 className="text-xl font-extrabold leading-tight text-white truncate">
+                                {greeting}{displayName}
+                            </h1>
+                            <p className="text-xs text-white/75 mt-0.5">Walk in peace today</p>
+                        </div>
+
+                        <div className="flex items-center gap-1.5 shrink-0">
+                            <button
+                                type="button"
+                                onClick={() => setIsStreakModalOpen(true)}
+                                className="px-2.5 py-1 rounded-full bg-amber-400/20 border border-amber-300/25 text-amber-200 text-xs font-bold inline-flex items-center gap-1 focus:outline-none active:scale-95"
+                            >
+                                <Flame size={13} />
+                                <span>{streakData.currentStreak}</span>
+                            </button>
+
+                            <button
+                                type="button"
+                                onClick={() => onNavigateTab?.('search')}
+                                aria-label="Search"
+                                className="w-8 h-8 rounded-full bg-white/15 border border-white/20 text-white flex items-center justify-center focus:outline-none active:scale-95"
+                            >
+                                <Search size={14} />
+                            </button>
+
+                            <button
+                                type="button"
+                                onClick={() => setIsCustomizeOpen(true)}
+                                aria-label="Customize Home"
+                                className="w-8 h-8 rounded-full bg-white/15 border border-white/20 text-white flex items-center justify-center focus:outline-none active:scale-95"
+                            >
+                                <SlidersHorizontal size={14} />
+                            </button>
+
+                            <button
+                                type="button"
+                                onClick={() => (hasUnreadUpdates && onOpenWhatsNew ? onOpenWhatsNew() : onProfileClick())}
+                                aria-label="Profile"
+                                className="relative w-8 h-8 rounded-full bg-white/15 border border-white/25 text-white flex items-center justify-center text-xs font-bold focus:outline-none active:scale-95"
+                            >
+                                {activeBadge ? (
+                                    <>
+                                        {activeBadge.icon === 'Star' && <Star size={14} className={activeBadge.color} fill="currentColor" />}
+                                        {activeBadge.icon === 'Shield' && <Shield size={14} className={activeBadge.color} fill="currentColor" />}
+                                        {activeBadge.icon === 'Mountain' && <Mountain size={14} className={activeBadge.color} />}
+                                        {activeBadge.icon === 'Crown' && <Crown size={14} className={activeBadge.color} fill="currentColor" />}
+                                    </>
+                                ) : (
+                                    <span>{userName ? userName.split(' ').map((n) => n[0]).join('').substring(0, 2).toUpperCase() : 'G'}</span>
+                                )}
+                                {hasUnreadUpdates && (
+                                    <span className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-red-500 border border-[#0d132b]" />
+                                )}
+                            </button>
+                        </div>
                     </div>
-                    <div className="flex items-center gap-3">
-                        {/* Streak Widget */}
-                        <div
-                            onClick={() => setIsStreakModalOpen(true)}
-                            className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/5 border border-white/10 cursor-pointer hover:bg-white/10 transition-colors active:scale-95"
+
+                    {/* 4 Frosted Quick-Launch Tiles */}
+                    <div className="pt-4 grid grid-cols-4 gap-2 text-xs">
+                        <button
+                            type="button"
+                            onClick={() => onNavigateTab?.('bible')}
+                            className="bg-white/12 hover:bg-white/18 border border-white/20 text-white rounded-2xl py-2.5 flex flex-col items-center gap-1 font-semibold transition active:scale-95 focus:outline-none"
                         >
-                            <Zap size={16} className={streakData.currentStreak > 0 ? "text-accent-violet fill-accent-violet" : "text-white/40"} />
-                            <span className="font-bold text-sm text-white">{streakData.currentStreak}</span>
-                        </div>
-
-                        {/* Profile Avatar */}
-                        <div
-                            onClick={() => {
-                                if (hasUnreadUpdates && onOpenWhatsNew) {
-                                    onOpenWhatsNew();
-                                } else {
-                                    onProfileClick();
-                                }
-                            }}
-                            className="relative w-10 h-10 rounded-full cursor-pointer hover:scale-105 transition-transform group"
+                            <Book size={15} className="text-violet-300" />
+                            <span>Bible</span>
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => onNavigateTab?.('songs', { mode: 'songbooks' })}
+                            className="bg-white/12 hover:bg-white/18 border border-white/20 text-white rounded-2xl py-2.5 flex flex-col items-center gap-1 font-semibold transition active:scale-95 focus:outline-none"
                         >
-                            {activeBadge ? (
-                                <>
-                                    <div className="absolute inset-0 rounded-full bg-gradient-to-tr from-accent-violet to-accent-blue animate-spin-slow" />
-                                    <div className="absolute inset-[2px] rounded-full bg-bg-dark z-10" />
-                                    <div className={`absolute inset-[2px] rounded-full ${activeBadge.bg} border ${activeBadge.border} flex items-center justify-center z-10 shadow-lg drop-shadow-[0_0_8px_rgba(255,255,255,0.1)]`}>
-                                        {activeBadge.icon === 'Star' && <Star size={16} className={`${activeBadge.color} fill-current`} />}
-                                        {activeBadge.icon === 'Shield' && <Shield size={16} className={`${activeBadge.color} fill-current`} />}
-                                        {activeBadge.icon === 'Mountain' && <Mountain size={16} className={`${activeBadge.color}`} />}
-                                        {activeBadge.icon === 'Crown' && <Crown size={16} className={`${activeBadge.color} fill-current`} />}
-                                    </div>
-                                </>
-                            ) : (
-                                <>
-                                    <div className="absolute inset-0 rounded-full bg-gradient-to-tr from-accent-violet to-accent-blue animate-spin-slow" />
-                                    <div className="absolute inset-[2px] rounded-full bg-bg-dark flex items-center justify-center z-10">
-                                        <span className="font-bold text-sm text-white">
-                                            {userName
-                                                ? userName.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase()
-                                                : 'G'}
-                                        </span>
-                                    </div>
-                                </>
-                            )}
-
-                            {hasUnreadUpdates && (
-                                <span className="absolute -top-1 -right-1 flex h-3.5 w-3.5 z-20">
-                                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
-                                    <span className="relative inline-flex rounded-full h-3.5 w-3.5 bg-red-500 border-2 border-bg-dark"></span>
-                                </span>
-                            )}
-                        </div>
+                            <Music size={15} className="text-sky-300" />
+                            <span>Songs</span>
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => onNavigateTab?.('songs', { mode: 'audio' })}
+                            className="bg-white/12 hover:bg-white/18 border border-white/20 text-white rounded-2xl py-2.5 flex flex-col items-center gap-1 font-semibold transition active:scale-95 focus:outline-none"
+                        >
+                            <Headphones size={15} className="text-amber-300" />
+                            <span>Audio</span>
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => onNavigateTab?.('discover', { section: 'prayer' })}
+                            className="bg-white/12 hover:bg-white/18 border border-white/20 text-white rounded-2xl py-2.5 flex flex-col items-center gap-1 font-semibold transition active:scale-95 focus:outline-none"
+                        >
+                            <Heart size={15} className="text-rose-300" />
+                            <span>Prayer</span>
+                        </button>
                     </div>
-                </header>
+                </div>
 
-                {/* Layout Rendering */}
-                <div className="space-y-8">
-                    {(() => {
-                        // Fallback for legacy string or undefined
-                        let renderOrder = layout;
-                        if (!Array.isArray(layout)) {
-                            if (layout === 'songs_top') renderOrder = ['songBooks', 'continueReading', 'dailyInspiration'];
-                            else renderOrder = ['continueReading', 'dailyInspiration', 'songBooks'];
-                        }
+                {/* Overlapping Surface Sheet */}
+                <div className="fc-canvas rounded-t-[26px] -mt-3 pt-4 px-4 pb-8 flex-1 space-y-4">
+                    {widgets.filter((w) => w.enabled).map((w) => renderHomeWidget(w.id))}
 
-                        return renderOrder.map(sectionId => {
-                            switch (sectionId) {
-                                case 'continueReading':
-                                    return (showContinueReading && displayedSong) ? <React.Fragment key="continueReading">{ContinueReadingSection}</React.Fragment> : null;
-                                case 'dailyInspiration':
-                                    return <React.Fragment key="dailyInspiration">{DailyInspirationSection}</React.Fragment>;
-                                case 'songBooks':
-                                    return <React.Fragment key="songBooks">{SongBooksSection}</React.Fragment>;
-                                default:
-                                    return null;
-                            }
-                        });
-                    })()}
+                    <div className="pt-1 pb-2 flex justify-center">
+                        <button
+                            type="button"
+                            onClick={() => setIsCustomizeOpen(true)}
+                            className="px-4 py-2 rounded-full fc-card text-xs font-semibold text-text-muted inline-flex items-center gap-1.5 focus:outline-none active:scale-95"
+                        >
+                            <SlidersHorizontal size={13} />
+                            <span>Customize Home Widgets</span>
+                        </button>
+                    </div>
                 </div>
             </div>
         </>

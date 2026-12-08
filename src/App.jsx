@@ -1,6 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import BottomNav from './components/BottomNav';
 import Home from './pages/Home';
+import SongsTab from './features/songs/SongsTab';
+import DiscoverTab from './features/discover/DiscoverTab';
+import BibleTab from './features/bible/BibleTab';
+import MeTab from './features/me/MeTab';
+import PrayerWallModal from './features/prayer/PrayerWallModal';
+import { AudioPlayerProvider, useAudioPlayer } from './features/audio/store/AudioPlayerContext';
+import NowPlayingModal from './features/audio/components/NowPlayingModal';
 import SongDetail from './pages/SongDetail';
 import SongList from './pages/SongList';
 import Search from './pages/Search';
@@ -25,13 +32,18 @@ import { KeepAwake } from '@capacitor-community/keep-awake';
 const APP_VERSION = '1.3.0';
 const WHATS_NEW_VERSION = '1.3.0'; // Update this ONLY when there are new features to show in the popup
 
-function App() {
+function AppShell() {
+  const { currentTrack, setIsFullPlayerOpen } = useAudioPlayer();
   const [userName, setUserName] = useState(localStorage.getItem('userName') || null);
   const [activeTab, setActiveTab] = useState('home');
+  const [songsInitialMode, setSongsInitialMode] = useState('songbooks');
+  const [pendingBibleRef, setPendingBibleRef] = useState(null);
+  const [kidSafeLocked, setKidSafeLocked] = useState(false);
+  const [isPrayerWallOpen, setIsPrayerWallOpen] = useState(false);
   const previousMainTabRef = React.useRef('home');
 
   useEffect(() => {
-    if (['home', 'search', 'library', 'profile'].includes(activeTab)) {
+    if (['home', 'discover', 'songs', 'bible', 'me'].includes(activeTab)) {
       previousMainTabRef.current = activeTab;
     }
   }, [activeTab]);
@@ -76,6 +88,7 @@ function App() {
     if (savedTheme) return savedTheme;
     return new Date().getMonth() === 11 ? 'bethlehem-night' : 'divine-deep';
   });
+  const [themeMode, setThemeMode] = useState(() => localStorage.getItem('appThemeMode') || 'light');
   const [triggerSermonOpen, setTriggerSermonOpen] = useState(false);
   const [lowPowerMode, setLowPowerMode] = useState(() => JSON.parse(localStorage.getItem('lowPowerMode')) ?? false);
   const showSnowfall = !lowPowerMode && CHRISTMAS_THEME_IDS.includes(theme);
@@ -84,11 +97,13 @@ function App() {
   const [showWhatsNew, setShowWhatsNew] = useState(false);
   const [hasUnreadUpdates, setHasUnreadUpdates] = useState(false);
 
-  // Apply theme on mount and whenever it changes
+  // Apply theme & light/dark surface mode on mount and whenever they change
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', lowPowerMode ? 'pure-amoled' : theme);
+    document.documentElement.setAttribute('data-mode', lowPowerMode ? 'dark' : themeMode);
     localStorage.setItem('appTheme', theme);
-  }, [theme, lowPowerMode]);
+    localStorage.setItem('appThemeMode', themeMode);
+  }, [theme, themeMode, lowPowerMode]);
 
   useEffect(() => {
     // Check if we need to show the What's New modal
@@ -265,10 +280,10 @@ function App() {
           setSelectedSong(null);
         } else if (selectedCategory) {
           setSelectedCategory(null);
-        } else if (activeTab === 'add-custom-book') {
+        } else if (activeTab === 'add-custom-book' || activeTab === 'search') {
           setActiveTab(previousMainTabRef.current);
         } else if (activeTab === 'feedback' || activeTab === 'admin' || activeTab === 'add-song') {
-          setActiveTab('profile');
+          setActiveTab('me');
         } else if (activeTab !== 'home') {
           setActiveTab('home');
         } else {
@@ -510,13 +525,42 @@ function App() {
     }
   };
 
+  const handleNavigateTab = (tab, opts = {}) => {
+    if (opts?.openSearch || tab === 'search') {
+      setActiveTab('search');
+      return;
+    }
+    if (opts?.mode || opts?.subMode) {
+      setSongsInitialMode(opts.mode || opts.subMode);
+    } else if (tab === 'songs') {
+      setSongsInitialMode('songbooks');
+    }
+    if (tab === 'profile') {
+      setActiveTab('me');
+      return;
+    }
+    if (tab === 'library') {
+      setActiveTab('songs');
+      return;
+    }
+    if (tab === 'discover' && opts?.section === 'prayer') {
+      setIsPrayerWallOpen(true);
+      setActiveTab('discover');
+      return;
+    }
+    if (tab === 'bible' && opts?.ref) {
+      setPendingBibleRef(opts.ref);
+    }
+    setActiveTab(tab);
+  };
+
   const renderContent = () => {
     switch (activeTab) {
       case 'home':
         return <Home
           userName={userName}
           onSongClick={handleCategoryClick}
-          onProfileClick={() => setActiveTab('profile')}
+          onProfileClick={() => setActiveTab('me')}
           onSongSelect={handleSongSelect}
           lastReadSong={lastReadSong}
           showContinueReading={showContinueReading}
@@ -527,26 +571,48 @@ function App() {
           hasUnreadUpdates={hasUnreadUpdates}
           onOpenWhatsNew={() => setShowWhatsNew(true)}
           onAddCustomBook={() => setActiveTab('add-custom-book')}
+          onNavigateTab={handleNavigateTab}
         />;
-      case 'search':
-        return <Search onBack={() => setActiveTab('home')} onSongSelect={handleSongSelect} />;
-      case 'library':
+      case 'discover':
         return (
-          <Library
-            favorites={favorites}
-            playlists={playlists}
-            onSongClick={handleSongSelect}
-            onPlaylistClick={(pl) => handleCategoryClick({ isPlaylist: true, id: pl.id, name: pl.name, songs: pl.songs })}
-            onCreatePlaylist={handleCreatePlaylist}
-            onDeletePlaylist={handleDeletePlaylist}
-            onToggleFavorite={handleToggleFavorite}
+          <DiscoverTab
+            onNavigateBibleRef={(ref) => handleNavigateTab('bible', { ref })}
+            onOpenPrayerWall={() => setIsPrayerWallOpen(true)}
+            kidSafeLocked={kidSafeLocked}
+            onSetKidSafeLocked={setKidSafeLocked}
           />
         );
+      case 'songs':
+      case 'library':
+        return (
+          <SongsTab
+            initialMode={songsInitialMode}
+            favorites={favorites}
+            playlists={playlists}
+            onCategoryClick={handleCategoryClick}
+            onSongClick={handleSongSelect}
+            onOpenSearch={() => setActiveTab('search')}
+            onAddCustomBook={() => setActiveTab('add-custom-book')}
+            onCreatePlaylist={handleCreatePlaylist}
+            onDeletePlaylist={handleDeletePlaylist}
+          />
+        );
+      case 'bible':
+        return (
+          <BibleTab
+            externalRefJump={pendingBibleRef}
+            onConsumeRefJump={() => setPendingBibleRef(null)}
+          />
+        );
+      case 'search':
+        return <Search onBack={() => setActiveTab(previousMainTabRef.current)} onSongSelect={handleSongSelect} />;
+      case 'me':
       case 'profile':
-        return <Settings
+        return <MeTab
           userName={userName}
+          favorites={favorites}
           onNameChange={handleOnboardingComplete}
-          onNavigate={(page) => setActiveTab(page)}
+          onNavigate={(page) => handleNavigateTab(page)}
           onSongSelect={handleSongSelect}
           onClearFavorites={handleClearFavorites}
           onClearHistory={handleClearHistory}
@@ -563,6 +629,8 @@ function App() {
           onDailyReminderTimeChange={setDailyReminderTime}
           theme={theme}
           onThemeChange={setTheme}
+          themeMode={themeMode}
+          onThemeModeChange={setThemeMode}
           keepScreenOn={keepScreenOn}
           onToggleKeepScreenOn={setKeepScreenOn}
           lowPowerMode={lowPowerMode}
@@ -571,31 +639,40 @@ function App() {
       case 'add-custom-book':
         return <AddCustomBook onBack={() => setActiveTab(previousMainTabRef.current)} onSuccess={() => setActiveTab('home')} />;
       case 'add-song':
-        return <AddSong onBack={() => setActiveTab('profile')} />;
+        return <AddSong onBack={() => setActiveTab('me')} />;
       case 'feedback':
-        return <Feedback onBack={() => setActiveTab('profile')} />;
+        return <Feedback onBack={() => setActiveTab('me')} />;
       case 'admin':
-        return <Admin onBack={() => setActiveTab('profile')} />;
+        return <Admin onBack={() => setActiveTab('me')} />;
       default:
         return <Home
           userName={userName}
           onSongClick={handleCategoryClick}
-          onProfileClick={() => setActiveTab('profile')}
+          onProfileClick={() => setActiveTab('me')}
           onSongSelect={handleSongSelect}
           lastReadSong={lastReadSong}
           showContinueReading={showContinueReading}
           layout={homeLayout}
           forceOpenSermon={triggerSermonOpen}
           onSermonOpened={() => setTriggerSermonOpen(false)}
+          lowPowerMode={lowPowerMode}
           hasUnreadUpdates={hasUnreadUpdates}
           onOpenWhatsNew={() => setShowWhatsNew(true)}
           onAddCustomBook={() => setActiveTab('add-custom-book')}
+          onNavigateTab={handleNavigateTab}
         />;
     }
   };
 
   return (
-    <div className="min-h-screen text-text-main" style={{ paddingBottom: 'calc(5.5rem + env(safe-area-inset-bottom, 0px))' }}>
+    <div
+      className="min-h-screen text-text-main"
+      style={{
+        paddingBottom: currentTrack
+          ? 'calc(9.5rem + env(safe-area-inset-bottom, 0px))'
+          : 'calc(5.5rem + env(safe-area-inset-bottom, 0px))',
+      }}
+    >
       {showSnowfall && <SnowfallOverlay />}
       {showWhatsNew && <WhatsNewModal version={WHATS_NEW_VERSION} onClose={handleDismissWhatsNew} />}
 
@@ -605,11 +682,37 @@ function App() {
 
       {/* Navigation Bar Protector for Transparent Buttons (only visible when safe-area-inset-bottom > 0) */}
       <div
-        className="fixed bottom-0 left-0 right-0 z-[100] bg-bg-dark/90 backdrop-blur-md pointer-events-none"
-        style={{ height: 'env(safe-area-inset-bottom, 0px)' }}
+        className="fixed bottom-0 left-0 right-0 z-[100] backdrop-blur-md pointer-events-none"
+        style={{
+          height: 'env(safe-area-inset-bottom, 0px)',
+          backgroundColor: 'var(--nav-surface)',
+        }}
       />
-      <BottomNav activeTab={activeTab} setActiveTab={setActiveTab} />
+      <BottomNav
+        activeTab={activeTab}
+        setActiveTab={(tab) => handleNavigateTab(tab)}
+        hidden={kidSafeLocked}
+        showMiniPlayer
+        onOpenFullPlayer={() => setIsFullPlayerOpen(true)}
+      />
+      <NowPlayingModal
+        onOpenBibleRef={(ref) => handleNavigateTab('bible', { ref })}
+        onOpenLinkedSong={() => setActiveTab('songs')}
+        onOpenArtist={() => setActiveTab('songs')}
+      />
+      <PrayerWallModal
+        isOpen={isPrayerWallOpen}
+        onClose={() => setIsPrayerWallOpen(false)}
+      />
     </div>
+  );
+}
+
+function App() {
+  return (
+    <AudioPlayerProvider>
+      <AppShell />
+    </AudioPlayerProvider>
   );
 }
 

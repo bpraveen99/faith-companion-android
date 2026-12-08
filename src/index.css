@@ -465,6 +465,113 @@
     --font-serif: 'Merriweather', serif;
 }
 
+/* Shared Semantic Tokens (2.0.0 Shell & Cards) */
+:root {
+    --surface-canvas: var(--bg-dark);
+    --surface-card: var(--bg-card);
+    --surface-solid: #151a34;
+    --surface-elevated: rgba(255, 255, 255, 0.06);
+    --surface-border: rgba(255, 255, 255, 0.10);
+    --accent-soft: color-mix(in srgb, var(--accent-primary) 18%, transparent);
+    --hero-bg:
+        radial-gradient(circle at 86% 24%, rgba(245, 183, 49, 0.30) 0%, color-mix(in srgb, var(--accent-primary) 28%, transparent) 44%, transparent 70%),
+        linear-gradient(155deg, #0d132b 0%, #192045 58%, #251d47 100%);
+    --votd-bg:
+        radial-gradient(circle at 88% 20%, color-mix(in srgb, var(--accent-primary) 30%, transparent) 0%, color-mix(in srgb, var(--accent-secondary) 16%, transparent) 46%, transparent 72%),
+        linear-gradient(135deg, #1a1842 0%, #261d4f 100%);
+    --votd-border: color-mix(in srgb, var(--accent-glow) 26%, transparent);
+    --streams-bg: linear-gradient(135deg, rgba(45, 31, 14, 0.90) 0%, rgba(25, 22, 46, 0.95) 100%);
+    --streams-border: rgba(245, 183, 49, 0.25);
+    --nav-surface: rgba(16, 21, 43, 0.94);
+    --gold-ink: #f5b731;
+    --gold-soft: rgba(245, 183, 49, 0.16);
+    --mint-ink: #34d399;
+    --mint-soft: rgba(52, 211, 153, 0.16);
+    --rose-ink: #fb7185;
+    --rose-soft: rgba(251, 113, 133, 0.16);
+    --accent-violet: var(--accent-primary);
+    --gold-text: var(--gold-ink);
+    --mint-text: var(--mint-ink);
+}
+
+/* Option 1 — Light Mode preserves active [data-theme] accent palette */
+html[data-mode="light"][data-theme] {
+    --bg-dark: #f4f2f8;
+    --bg-card: #ffffff;
+    --bg-glass: rgba(255, 255, 255, 0.92);
+    --bg-gradient-a: color-mix(in srgb, var(--accent-primary) 10%, transparent);
+    --bg-gradient-b: color-mix(in srgb, var(--accent-secondary) 8%, transparent);
+    --text-main: #161829;
+    --text-muted: #62677d;
+    --surface-canvas: #f4f2f8;
+    --surface-card: #ffffff;
+    --surface-solid: #ffffff;
+    --surface-elevated: #edeaf6;
+    --surface-border: #e5e1f0;
+    --glass-border: 1px solid #e5e1f0;
+    --accent-soft: color-mix(in srgb, var(--accent-primary) 14%, #ffffff);
+    --votd-bg:
+        radial-gradient(circle at 90% 18%, color-mix(in srgb, var(--accent-primary) 11%, transparent) 0%, rgba(245, 183, 49, 0.10) 45%, transparent 74%),
+        #ffffff;
+    --votd-border: #dfd8f5;
+    --streams-bg: linear-gradient(135deg, #fffdf7 0%, #fef3dc 100%);
+    --streams-border: #f3d9a4;
+    --nav-surface: rgba(255, 255, 255, 0.96);
+    --gold-ink: #b45309;
+    --gold-soft: #fef3c7;
+    --mint-ink: #15803d;
+    --mint-soft: #e7f8ee;
+    --rose-ink: #e11d48;
+    --rose-soft: #ffe4e6;
+    --accent-violet: var(--accent-primary);
+    --gold-text: var(--gold-ink);
+    --mint-text: var(--mint-ink);
+}
+
+/* Shared 2.0.0 Shell Helpers */
+.fc-hero {
+    background: var(--hero-bg);
+    color: #ffffff;
+}
+.fc-canvas {
+    background-color: var(--surface-canvas);
+}
+.fc-card {
+    background: var(--surface-card);
+    border: 1px solid var(--surface-border);
+}
+html[data-mode="light"] .fc-card {
+    box-shadow: 0 2px 10px rgba(22, 24, 41, 0.04);
+}
+.fc-solid {
+    background: var(--surface-solid);
+    border: 1px solid var(--surface-border);
+}
+.fc-nav {
+    background: var(--nav-surface);
+    border: 1px solid var(--surface-border);
+    backdrop-filter: blur(18px);
+}
+.fc-accent-bg {
+    background: linear-gradient(135deg, var(--accent-primary) 0%, var(--accent-secondary) 100%);
+    color: var(--text-on-accent, #ffffff);
+}
+.fc-accent-soft {
+    background: var(--accent-soft);
+    color: var(--accent-glow);
+}
+html[data-mode="light"] .fc-accent-soft {
+    color: var(--accent-primary);
+}
+.fc-votd {
+    background: var(--votd-bg);
+    border: 1px solid var(--votd-border);
+}
+.fc-streams {
+    background: var(--streams-bg);
+    border: 1px solid var(--streams-border);
+}
+
 /* Reset & Base */
 * {
     box-sizing: border-box;
