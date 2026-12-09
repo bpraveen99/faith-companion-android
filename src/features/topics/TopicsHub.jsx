@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { ArrowLeft, Compass, BookOpen, ChevronRight, Search, X } from 'lucide-react';
 
 const TOPICS_CATALOG = [
@@ -117,9 +118,15 @@ const TOPICS_CATALOG = [
   },
 ];
 
-const TopicsHub = ({ isOpen, onClose, onReadVerseInBible }) => {
-  const [selectedTopicId, setSelectedTopicId] = useState(null);
+const TopicsHub = ({ isOpen, initialTopicId = null, onClose, onReadVerseInBible }) => {
+  const [selectedTopicId, setSelectedTopicId] = useState(initialTopicId);
   const [query, setQuery] = useState('');
+
+  useEffect(() => {
+    if (isOpen) {
+      setSelectedTopicId(initialTopicId || null);
+    }
+  }, [isOpen, initialTopicId]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -142,10 +149,10 @@ const TopicsHub = ({ isOpen, onClose, onReadVerseInBible }) => {
       t.subtitle.toLowerCase().includes(query.toLowerCase())
   );
 
-  return (
+  return createPortal(
     <div className="fixed inset-0 z-[1550] fc-canvas flex flex-col animate-fade-in overflow-hidden">
       <div
-        className="fc-hero px-5 pb-6 text-white shrink-0"
+        className="fc-hero px-5 pb-10 text-white shrink-0"
         style={{ paddingTop: 'calc(1rem + env(safe-area-inset-top, 0px))' }}
       >
         <div className="flex items-center gap-3 mb-2">
@@ -167,7 +174,7 @@ const TopicsHub = ({ isOpen, onClose, onReadVerseInBible }) => {
         </div>
       </div>
 
-      <div className="fc-canvas rounded-t-[26px] -mt-3 p-4 flex-1 overflow-y-auto space-y-4">
+      <div className="fc-canvas rounded-t-[26px] -mt-7 p-4 flex-1 overflow-y-auto space-y-4 relative z-10">
         {selectedTopic ? (
           <div className="space-y-3">
             {selectedTopic.verses.map((v) => (
@@ -239,7 +246,8 @@ const TopicsHub = ({ isOpen, onClose, onReadVerseInBible }) => {
           </>
         )}
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };
 

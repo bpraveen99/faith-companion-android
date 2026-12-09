@@ -1,5 +1,6 @@
 package com.faithcompanion.lyrics;
 
+import android.os.Build;
 import android.os.Bundle;
 import android.webkit.WebView;
 import com.getcapacitor.BridgeActivity;
@@ -19,6 +20,9 @@ public class MainActivity extends BridgeActivity {
         if (webView != null) {
             webView.setVerticalScrollBarEnabled(false);
             webView.setHorizontalScrollBarEnabled(false);
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                webView.setDefaultFocusHighlightEnabled(false);
+            }
         }
     }
 

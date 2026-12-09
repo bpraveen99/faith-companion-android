@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import {
   ArrowLeft,
   BookOpen,
@@ -248,10 +249,10 @@ const DevotionalReader = ({
     const streamsDoneToday = readHistory.streams.includes(todayKey);
     const breadDoneToday = readHistory.bread.includes(todayKey);
 
-    return (
+    return createPortal(
       <div className="fixed inset-0 z-[1500] fc-canvas flex flex-col animate-fade-in overflow-hidden">
         <div
-          className="fc-hero px-5 pb-6 text-white shrink-0"
+          className="fc-hero px-5 pb-10 text-white shrink-0"
           style={{ paddingTop: 'calc(1rem + env(safe-area-inset-top, 0px))' }}
         >
           <div className="flex items-center justify-between gap-2 mb-3">
@@ -292,7 +293,7 @@ const DevotionalReader = ({
           </div>
         </div>
 
-        <div className="fc-canvas rounded-t-[26px] -mt-3 px-4 pt-5 pb-8 flex-1 overflow-y-auto space-y-4">
+        <div className="fc-canvas rounded-t-[26px] -mt-7 relative z-10 px-4 pt-5 pb-8 flex-1 overflow-y-auto space-y-4">
           {/* Streams Card */}
           <div
             onClick={() => {
@@ -426,7 +427,8 @@ const DevotionalReader = ({
             </button>
           </div>
         </div>
-      </div>
+      </div>,
+      document.body
     );
   }
 
@@ -461,10 +463,10 @@ const DevotionalReader = ({
       });
     }
 
-    return (
+    return createPortal(
       <div className="fixed inset-0 z-[1500] fc-canvas flex flex-col animate-fade-in overflow-hidden">
         <div
-          className="fc-hero px-5 pb-6 text-white shrink-0"
+          className="fc-hero px-5 pb-10 text-white shrink-0"
           style={{ paddingTop: 'calc(1rem + env(safe-area-inset-top, 0px))' }}
         >
           <div className="flex items-center justify-between gap-2">
@@ -524,7 +526,7 @@ const DevotionalReader = ({
           </div>
         </div>
 
-        <div className="fc-canvas rounded-t-[26px] -mt-3 px-4 pt-4 pb-8 flex-1 overflow-y-auto space-y-4">
+        <div className="fc-canvas rounded-t-[26px] -mt-7 relative z-10 px-4 pt-4 pb-8 flex-1 overflow-y-auto space-y-4">
           {calendarTab === 'saved' ? (
             <div className="space-y-2.5">
               {bookmarks.length === 0 ? (
@@ -688,7 +690,8 @@ const DevotionalReader = ({
             </>
           )}
         </div>
-      </div>
+      </div>,
+      document.body
     );
   }
 
@@ -700,11 +703,11 @@ const DevotionalReader = ({
         : 'Streams in the Desert'
       : 'Daily Bread';
 
-  return (
+  return createPortal(
     <div className="fixed inset-0 z-[1500] fc-canvas flex flex-col animate-fade-in overflow-hidden">
       {/* Editorial Hero Header */}
       <div
-        className="fc-hero px-4 pb-5 text-white shrink-0 relative overflow-hidden"
+        className="fc-hero px-4 pb-10 text-white shrink-0 relative overflow-hidden"
         style={{ paddingTop: 'calc(0.9rem + env(safe-area-inset-top, 0px))' }}
       >
         <div className="flex items-center justify-between gap-2 relative z-10">
@@ -757,7 +760,7 @@ const DevotionalReader = ({
       </div>
 
       {/* Main Sheet */}
-      <div className="fc-canvas rounded-t-[26px] -mt-3 pt-3.5 flex-1 flex flex-col overflow-hidden relative">
+      <div className="fc-canvas rounded-t-[26px] -mt-7 pt-4 flex-1 flex flex-col overflow-hidden relative z-10">
         {/* Toast Notice */}
         {toastMsg && (
           <div className="absolute top-3 left-1/2 -translate-x-1/2 z-30 px-4 py-1.5 rounded-full fc-accent-bg text-xs font-bold shadow-lg animate-fade-in">
@@ -1101,7 +1104,8 @@ const DevotionalReader = ({
           </div>
         </div>
       )}
-    </div>
+    </div>,
+    document.body
   );
 };
 

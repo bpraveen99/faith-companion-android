@@ -210,76 +210,83 @@ const BibleTab = ({ externalRefJump = null, onConsumeRefJump }) => {
   };
 
   return (
-    <div className="min-h-screen flex flex-col animate-fade-in">
+    <div className="min-h-screen w-full max-w-full overflow-x-hidden flex flex-col animate-fade-in">
       {/* Sanctuary Header Bar */}
       <div
-        className="fc-hero px-4 pb-5 text-white shrink-0"
+        className="fc-hero px-4 pb-10 text-white shrink-0"
         style={{ paddingTop: 'calc(1rem + env(safe-area-inset-top, 0px))' }}
       >
-        <div className="flex items-center justify-between gap-2">
-          {/* Book + Chapter Pill */}
-          <button
-            type="button"
-            onClick={() => {
-              setBookTestament(bookMeta.t);
-              setPickerOsis(null);
-              setShowBookModal(true);
-            }}
-            className="px-3.5 py-2 rounded-full bg-white/15 border border-white/20 text-white text-xs font-extrabold inline-flex items-center gap-1.5 max-w-[46%] active:scale-95"
-          >
-            <span className="truncate">
-              {displayBookName} {chapter}
-            </span>
-            <ChevronDown size={14} className="shrink-0" />
-          </button>
-
-          {/* Version + Compare + Search + Collections + Aa */}
-          <div className="flex items-center gap-1.5 shrink-0">
+        <div className="space-y-2.5">
+          {/* Row 1: Book + Chapter Selector & Translation Picker */}
+          <div className="flex items-center justify-between gap-2 min-w-0">
             <button
               type="button"
-              onClick={() => setPickerTarget('primary')}
-              className="px-2.5 py-2 rounded-full bg-white/15 border border-white/20 text-white text-[11px] font-extrabold active:scale-95"
+              onClick={() => {
+                setBookTestament(bookMeta.t);
+                setPickerOsis(null);
+                setShowBookModal(true);
+              }}
+              className="flex-1 min-w-0 px-3.5 py-2 rounded-full bg-white/15 border border-white/20 text-white text-xs font-extrabold flex items-center justify-between gap-1.5 active:scale-95"
             >
-              {primaryTrans.shortName}
+              <span className="truncate">
+                {displayBookName} {chapter}
+              </span>
+              <ChevronDown size={14} className="shrink-0" />
             </button>
 
             <button
               type="button"
+              onClick={() => setPickerTarget('primary')}
+              className="shrink-0 max-w-[44%] px-3 py-2 rounded-full bg-white/15 border border-white/20 text-white text-xs font-extrabold inline-flex items-center gap-1 active:scale-95"
+            >
+              <span className="truncate">{primaryTrans.shortName}</span>
+              <ChevronDown size={13} className="shrink-0 opacity-80" />
+            </button>
+          </div>
+
+          {/* Row 2: Compare, Search, Saved Collections, Display Size (Aa) */}
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
               onClick={() => setPrefs((p) => ({ ...p, compareEnabled: !p.compareEnabled }))}
-              className={`w-9 h-9 rounded-full border flex items-center justify-center active:scale-95 transition ${
+              className={`flex-1 min-w-0 h-9 px-2 rounded-full border flex items-center justify-center gap-1 text-[0.72rem] font-bold active:scale-95 transition whitespace-nowrap ${
                 prefs.compareEnabled
                   ? 'bg-amber-400 text-slate-950 border-amber-300'
                   : 'bg-white/15 border-white/20 text-white'
               }`}
               title="Compare 2 Versions"
             >
-              <Columns2 size={15} />
+              <Columns2 size={13} className="shrink-0" />
+              <span className="truncate">Compare</span>
             </button>
 
             <button
               type="button"
               onClick={() => setShowSearchModal(true)}
-              className="w-9 h-9 rounded-full bg-white/15 border border-white/20 text-white flex items-center justify-center active:scale-95"
+              className="flex-1 min-w-0 h-9 px-2 rounded-full bg-white/15 border border-white/20 text-white flex items-center justify-center gap-1 text-[0.72rem] font-bold active:scale-95 whitespace-nowrap"
               title="Jump / Search"
             >
-              <Search size={15} />
+              <Search size={13} className="shrink-0" />
+              <span className="truncate">Search</span>
             </button>
 
             <button
               type="button"
               onClick={() => setShowCollections(true)}
-              className="w-9 h-9 rounded-full bg-white/15 border border-white/20 text-white flex items-center justify-center active:scale-95"
+              className="flex-1 min-w-0 h-9 px-2 rounded-full bg-white/15 border border-white/20 text-white flex items-center justify-center gap-1 text-[0.72rem] font-bold active:scale-95 whitespace-nowrap"
               title="My Collections"
             >
-              <Bookmark size={15} />
+              <Bookmark size={13} className="shrink-0" />
+              <span className="truncate">Saved</span>
             </button>
 
             <button
               type="button"
               onClick={() => setShowAa((v) => !v)}
-              className={`px-2.5 py-2 rounded-full text-[11px] font-extrabold border transition ${
+              className={`h-9 px-3.5 shrink-0 rounded-full text-xs font-extrabold border flex items-center justify-center transition active:scale-95 ${
                 showAa ? 'bg-white text-slate-900 border-white' : 'bg-white/15 border-white/20 text-white'
               }`}
+              title="Text Size & Font"
             >
               Aa
             </button>
@@ -288,7 +295,7 @@ const BibleTab = ({ externalRefJump = null, onConsumeRefJump }) => {
 
         {/* Compare Swap Sub-Bar */}
         {prefs.compareEnabled && (
-          <div className="mt-3 px-3 py-1.5 rounded-full bg-black/25 border border-white/15 flex items-center justify-between text-[11px]">
+          <div className="mt-3 px-3 py-1.5 rounded-full bg-black/25 border border-white/15 flex items-center justify-between text-xs gap-2">
             <span className="font-bold text-amber-200 truncate">
               Parallel: {primaryTrans.shortName} + {secondaryTrans.shortName}
             </span>
@@ -320,7 +327,7 @@ const BibleTab = ({ externalRefJump = null, onConsumeRefJump }) => {
       </div>
 
       {/* Main Sheet */}
-      <div className="fc-canvas rounded-t-[26px] -mt-3 pt-4 px-5 pb-28 flex-1 flex flex-col">
+      <div className="fc-canvas rounded-t-[26px] -mt-7 relative z-10 pt-4 px-5 pb-28 flex-1 flex flex-col">
         {/* Inline Aa Sheet */}
         {showAa && (
           <div className="mb-4 p-3.5 rounded-2xl fc-solid shadow-lg space-y-2.5 animate-fade-in">
@@ -370,9 +377,9 @@ const BibleTab = ({ externalRefJump = null, onConsumeRefJump }) => {
         )}
 
         {/* Chapter Title */}
-        <div className="flex items-center justify-between mb-4">
-          <div>
-            <p className="text-[11px] font-bold uppercase tracking-wider text-accent-violet">
+        <div className="flex items-start justify-between gap-2 mb-4">
+          <div className="min-w-0">
+            <p className="text-xs font-bold uppercase tracking-wider text-accent-violet">
               {primaryTrans.name}
             </p>
             <h1 className="text-2xl font-serif font-extrabold text-text-main">
@@ -383,7 +390,7 @@ const BibleTab = ({ externalRefJump = null, onConsumeRefJump }) => {
             <button
               type="button"
               onClick={() => setPickerTarget('primary')}
-              className="text-[11px] font-bold px-2.5 py-1 rounded-full fc-accent-soft text-accent-violet"
+              className="text-xs font-bold px-3 py-1.5 rounded-full fc-accent-soft text-accent-violet shrink-0"
             >
               Download Full Bible
             </button>

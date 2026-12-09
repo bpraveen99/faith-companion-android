@@ -1,13 +1,12 @@
 export const DEFAULT_HOME_WIDGETS = [
     { id: 'votd', label: 'Verse of the Day', desc: 'Daily Scripture card with Read, Save & Share', enabled: true },
     { id: 'devotionals', label: "Today's Devotionals", desc: 'Streams in the Desert (EN/TE) & Daily Bread', enabled: true },
-    { id: 'resume', label: 'Continue Activity', desc: 'Quick jump back into Song, Plan or Book', enabled: true },
+    { id: 'resume', label: 'Continue Your Journey', desc: 'Quick jump back into Song, Bible or Book', enabled: true },
     { id: 'plan', label: 'Active Reading Plan', desc: 'Daily Scripture checklist & progress', enabled: true },
-    { id: 'prayer', label: 'Prayer Wall Community', desc: 'Praying count & quick Share Prayer button', enabled: true },
-    { id: 'songbooks', label: 'Songbooks Quick Access', desc: '1-tap chips for Aradhana, Hymns, Choruses', enabled: false },
+    { id: 'prayer', label: 'Prayer Wall Community', desc: 'Praying count & quick Share Prayer button', enabled: false },
 ];
 
-const STORAGE_KEY = 'fc_home_widgets_v2';
+const STORAGE_KEY = 'fc_home_widgets_v3';
 
 export const loadHomeWidgets = () => {
     try {

@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { createPortal } from 'react-dom';
 import {
   ArrowLeft,
   Lock,
@@ -171,11 +172,11 @@ const KidsZone = ({ isOpen, onClose, kidSafeLocked, onSetKidSafeLocked }) => {
     }
   };
 
-  return (
+  return createPortal(
     <div className="fixed inset-0 z-[1560] fc-canvas flex flex-col animate-fade-in overflow-hidden">
       {/* Header */}
       <div
-        className="fc-hero px-5 pb-5 text-white shrink-0"
+        className="fc-hero px-5 pb-10 text-white shrink-0"
         style={{ paddingTop: 'calc(1rem + env(safe-area-inset-top, 0px))' }}
       >
         <div className="flex items-center justify-between gap-2 mb-3">
@@ -225,7 +226,7 @@ const KidsZone = ({ isOpen, onClose, kidSafeLocked, onSetKidSafeLocked }) => {
       </div>
 
       {/* Main Sheet */}
-      <div className="fc-canvas rounded-t-[26px] -mt-3 p-4 flex-1 overflow-y-auto space-y-4 pb-10">
+      <div className="fc-canvas rounded-t-[26px] -mt-7 relative z-10 p-4 flex-1 overflow-y-auto space-y-4 pb-10">
         {selectedStory ? (
           <div className="space-y-4 animate-fade-in">
             <div
@@ -436,7 +437,8 @@ const KidsZone = ({ isOpen, onClose, kidSafeLocked, onSetKidSafeLocked }) => {
           </form>
         </div>
       )}
-    </div>
+    </div>,
+    document.body
   );
 };
 

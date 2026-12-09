@@ -381,7 +381,7 @@ export const getBiblePrefs = () => {
       translationId: parsed?.translationId || 'kjv',
       secondaryTranslationId: parsed?.secondaryTranslationId || 'te-bsi',
       compareEnabled: Boolean(parsed?.compareEnabled),
-      fontSize: Number(parsed?.fontSize) || 18,
+      fontSize: Number(parsed?.fontSize) || 19,
       useSerif: parsed?.useSerif !== undefined ? Boolean(parsed.useSerif) : true,
       lastPosition: parsed?.lastPosition || { osis: 'PSA', chapter: 23 },
     };
@@ -390,7 +390,7 @@ export const getBiblePrefs = () => {
       translationId: 'kjv',
       secondaryTranslationId: 'te-bsi',
       compareEnabled: false,
-      fontSize: 18,
+      fontSize: 19,
       useSerif: true,
       lastPosition: { osis: 'PSA', chapter: 23 },
     };

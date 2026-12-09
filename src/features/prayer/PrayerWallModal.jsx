@@ -26,47 +26,18 @@ import { auth, db } from '../../config/firebase';
 
 const PRAYED_LOCAL_KEY = 'fc_prayed_ids_v1';
 
-const FALLBACK_PRAYERS = [
-  {
-    id: 'sample-1',
-    authorName: 'Church Choir Family',
-    isAnonymous: false,
-    category: 'Church',
-    requestText: 'Praying for peace, unity, and spiritual revival in every Sunday gathering this month.',
-    prayedCount: 24,
-    status: 'approved',
-  },
-  {
-    id: 'sample-2',
-    authorName: 'Anonymous Believer',
-    isAnonymous: true,
-    category: 'Healing',
-    requestText: 'Please uphold my mother in prayer as she recovers strength after surgery this week.',
-    prayedCount: 18,
-    status: 'approved',
-  },
-  {
-    id: 'sample-3',
-    authorName: 'Grace Youth',
-    isAnonymous: false,
-    category: 'Thanksgiving',
-    requestText: 'Thanking God for providing safe travel and wisdom through exams!',
-    prayedCount: 31,
-    status: 'approved',
-  },
-];
-
 const CATEGORIES = ['All', 'Healing', 'Family', 'Church', 'Thanksgiving', 'Guidance'];
 
 /**
  * Community Prayer Wall MVP:
- * - Pre-moderated (`status == 'approved'`) Firestore feed with bundled starter fallback
+ * - Pre-moderated (`status == 'approved'`) Firestore feed with clean empty/offline state
  * - Anonymous/Guest viewing & "I Prayed" incrementing
  * - Posting requires Google Auth (`Option B`) and lands in `pending` until Admin approval
  */
 const PrayerWallModal = ({ isOpen, onClose }) => {
-  const [prayers, setPrayers] = useState(FALLBACK_PRAYERS);
+  const [prayers, setPrayers] = useState([]);
   const [loading, setLoading] = useState(false);
+  const [loadError, setLoadError] = useState(false);
   const [filterCat, setFilterCat] = useState('All');
   const [prayedMap, setPrayedMap] = useState(() => {
     try {
@@ -93,6 +64,7 @@ const PrayerWallModal = ({ isOpen, onClose }) => {
     if (!isOpen) return;
     const loadPrayers = async () => {
       setLoading(true);
+      setLoadError(false);
       try {
         const q = query(
           collection(db, 'prayer_requests'),
@@ -101,11 +73,10 @@ const PrayerWallModal = ({ isOpen, onClose }) => {
           limit(40)
         );
         const snap = await getDocs(q);
-        if (!snap.empty) {
-          setPrayers(snap.docs.map((d) => ({ id: d.id, ...d.data() })));
-        }
+        setPrayers(snap.docs.map((d) => ({ id: d.id, ...d.data() })));
       } catch {
-        // Fallback starter prayers display cleanly offline or before index creation
+        setPrayers([]);
+        setLoadError(true);
       } finally {
         setLoading(false);
       }
@@ -245,6 +216,20 @@ const PrayerWallModal = ({ isOpen, onClose }) => {
         </div>
 
         {loading && <p className="text-xs text-center text-text-muted py-4">Syncing prayers...</p>}
+
+        {!loading && visiblePrayers.length === 0 && (
+          <div className="fc-card rounded-3xl p-8 text-center space-y-2">
+            <HeartHandshake size={32} className="mx-auto text-accent-violet/60" />
+            <p className="text-sm font-bold text-text-main">
+              {loadError ? 'Unable to load Prayer Wall' : 'No prayer requests yet'}
+            </p>
+            <p className="text-xs text-text-muted leading-relaxed">
+              {loadError
+                ? 'Connect to the internet to load and pray with the community.'
+                : 'Be the first to share a prayer request with your church family.'}
+            </p>
+          </div>
+        )}
 
         <div className="space-y-3">
           {visiblePrayers.map((p) => {

@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import {
   ArrowLeft,
   BookOpen,
@@ -198,10 +199,10 @@ const LiteratureHub = ({ isOpen, onClose }) => {
     const linkedAudio =
       selectedManifest.linkedAudioTrackId && tracksById[selectedManifest.linkedAudioTrackId];
 
-    return (
+    return createPortal(
       <div className="fixed inset-0 z-[1550] fc-canvas flex flex-col animate-fade-in overflow-hidden">
         <div
-          className="fc-hero px-4 pb-4 text-white shrink-0"
+          className="fc-hero px-4 pb-10 text-white shrink-0"
           style={{ paddingTop: 'calc(0.9rem + env(safe-area-inset-top, 0px))' }}
         >
           <div className="flex items-center justify-between gap-2">
@@ -237,7 +238,7 @@ const LiteratureHub = ({ isOpen, onClose }) => {
           </div>
         </div>
 
-        <div className="fc-canvas rounded-t-[26px] -mt-3 pt-4 flex-1 flex flex-col overflow-hidden">
+        <div className="fc-canvas rounded-t-[26px] -mt-7 relative z-10 pt-4 flex-1 flex flex-col overflow-hidden">
           {showAa && (
             <div className="mx-4 mb-3 p-3.5 rounded-2xl fc-solid shadow-lg space-y-2.5 shrink-0">
               <div className="flex items-center justify-between text-xs">
@@ -376,7 +377,8 @@ const LiteratureHub = ({ isOpen, onClose }) => {
             </button>
           </div>
         </div>
-      </div>
+      </div>,
+      document.body
     );
   }
 
@@ -386,10 +388,10 @@ const LiteratureHub = ({ isOpen, onClose }) => {
     const resumeCh = progressMap[selectedManifest.id] || 1;
     const chapters = selectedManifest.chapters || [];
 
-    return (
+    return createPortal(
       <div className="fixed inset-0 z-[1550] fc-canvas flex flex-col animate-fade-in overflow-hidden">
         <div
-          className="fc-hero px-5 pb-6 text-white shrink-0"
+          className="fc-hero px-5 pb-10 text-white shrink-0"
           style={{ paddingTop: 'calc(1rem + env(safe-area-inset-top, 0px))' }}
         >
           <div className="flex items-center justify-between gap-2 mb-4">
@@ -431,7 +433,7 @@ const LiteratureHub = ({ isOpen, onClose }) => {
           </p>
         </div>
 
-        <div className="fc-canvas rounded-t-[26px] -mt-3 p-4 flex-1 overflow-y-auto space-y-4">
+        <div className="fc-canvas rounded-t-[26px] -mt-7 relative z-10 p-4 flex-1 overflow-y-auto space-y-4">
           {selectedManifest.summary && (
             <div className="fc-card rounded-3xl p-4 space-y-2">
               <p className="text-xs text-text-muted leading-relaxed">{selectedManifest.summary}</p>
@@ -477,15 +479,16 @@ const LiteratureHub = ({ isOpen, onClose }) => {
             ))}
           </div>
         </div>
-      </div>
+      </div>,
+      document.body
     );
   }
 
   /* -------------------- 1. LITERATURE BOOKSHELF -------------------- */
-  return (
+  return createPortal(
     <div className="fixed inset-0 z-[1550] fc-canvas flex flex-col animate-fade-in overflow-hidden">
       <div
-        className="fc-hero px-5 pb-6 text-white shrink-0"
+        className="fc-hero px-5 pb-10 text-white shrink-0"
         style={{ paddingTop: 'calc(1rem + env(safe-area-inset-top, 0px))' }}
       >
         <div className="flex items-center gap-3">
@@ -503,7 +506,7 @@ const LiteratureHub = ({ isOpen, onClose }) => {
         </div>
       </div>
 
-      <div className="fc-canvas rounded-t-[26px] -mt-3 p-4 flex-1 overflow-y-auto space-y-3">
+      <div className="fc-canvas rounded-t-[26px] -mt-7 relative z-10 p-4 flex-1 overflow-y-auto space-y-3">
         {books.map((book) => {
           const isOffline = Boolean(offlineMap[book.id]);
           const sizeKb = book.sizeBytes ? `${Math.round(book.sizeBytes / 1024)} KB` : 'Offline Ready';
@@ -536,7 +539,8 @@ const LiteratureHub = ({ isOpen, onClose }) => {
           );
         })}
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };
 

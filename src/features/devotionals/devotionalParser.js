@@ -251,11 +251,11 @@ export const getDevotionalReaderPrefs = () => {
   try {
     const parsed = JSON.parse(localStorage.getItem(PREFS_STORAGE_KEY));
     return {
-      fontSize: Number(parsed?.fontSize) || 17,
+      fontSize: Number(parsed?.fontSize) || 18,
       useSerif: parsed?.useSerif !== undefined ? Boolean(parsed.useSerif) : true,
     };
   } catch {
-    return { fontSize: 17, useSerif: true };
+    return { fontSize: 18, useSerif: true };
   }
 };
 

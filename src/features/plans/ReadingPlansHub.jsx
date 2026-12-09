@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import {
   ArrowLeft,
   CalendarDays,
@@ -246,10 +247,10 @@ const ReadingPlansHub = ({ isOpen, onClose, onReadVerseInBible }) => {
       Math.min(selectedPlan.daysTotal, dayWindowStart + i)
     ).filter((v, i, arr) => arr.indexOf(v) === i);
 
-    return (
+    return createPortal(
       <div className="fixed inset-0 z-[1550] fc-canvas flex flex-col animate-fade-in overflow-hidden">
         <div
-          className="px-5 pb-6 text-white shrink-0"
+          className="px-5 pb-10 text-white shrink-0"
           style={{
             paddingTop: 'calc(1rem + env(safe-area-inset-top, 0px))',
             background: selectedPlan.gradient,
@@ -312,7 +313,7 @@ const ReadingPlansHub = ({ isOpen, onClose, onReadVerseInBible }) => {
           </div>
         </div>
 
-        <div className="fc-canvas rounded-t-[26px] -mt-3 p-4 flex-1 overflow-y-auto space-y-4">
+        <div className="fc-canvas rounded-t-[26px] -mt-7 relative z-10 p-4 flex-1 overflow-y-auto space-y-4">
           {!st.started && (
             <button
               type="button"
@@ -391,15 +392,16 @@ const ReadingPlansHub = ({ isOpen, onClose, onReadVerseInBible }) => {
             {isDayDone ? `Day ${activeDay} Completed` : `Complete Day ${activeDay}`}
           </button>
         </div>
-      </div>
+      </div>,
+      document.body
     );
   }
 
   /* -------------------- ALL 6 PLANS LIST -------------------- */
-  return (
+  return createPortal(
     <div className="fixed inset-0 z-[1550] fc-canvas flex flex-col animate-fade-in overflow-hidden">
       <div
-        className="fc-hero px-5 pb-6 text-white shrink-0"
+        className="fc-hero px-5 pb-10 text-white shrink-0"
         style={{ paddingTop: 'calc(1rem + env(safe-area-inset-top, 0px))' }}
       >
         <div className="flex items-center gap-3">
@@ -417,7 +419,7 @@ const ReadingPlansHub = ({ isOpen, onClose, onReadVerseInBible }) => {
         </div>
       </div>
 
-      <div className="fc-canvas rounded-t-[26px] -mt-3 p-4 flex-1 overflow-y-auto space-y-3">
+      <div className="fc-canvas rounded-t-[26px] -mt-7 relative z-10 p-4 flex-1 overflow-y-auto space-y-3">
         {READING_PLANS_CATALOG.map((plan) => {
           const st = plansState[plan.id];
           const doneCount = st?.completedDays?.length || 0;
@@ -458,7 +460,8 @@ const ReadingPlansHub = ({ isOpen, onClose, onReadVerseInBible }) => {
           );
         })}
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };
 

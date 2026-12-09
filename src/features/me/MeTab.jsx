@@ -7,6 +7,7 @@ import {
   Heart,
   Bookmark,
   BookOpen,
+  Music,
   Settings as SettingsIcon,
   ChevronRight,
   Trash2,
@@ -42,6 +43,8 @@ const MeTab = (props) => {
     onThemeModeChange,
     favorites = [],
     onNavigate,
+    startOnSongbooks = true,
+    onToggleStartOnSongbooks,
   } = props;
 
   const [showFullSettings, setShowFullSettings] = useState(false);
@@ -159,7 +162,7 @@ const MeTab = (props) => {
               )}
             </div>
             <div className="min-w-0">
-              <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-amber-200">
+              <p className="text-xs font-bold uppercase tracking-[0.14em] text-amber-200">
                 {badge ? badge.name : 'Faith Companion'}
               </p>
               <h1 className="text-xl font-extrabold text-white truncate">
@@ -199,10 +202,10 @@ const MeTab = (props) => {
               {googleUser ? <UserCheck size={19} /> : <Cloud size={19} />}
             </div>
             <div className="min-w-0">
-              <p className="text-sm font-extrabold text-text-main truncate">
+              <p className="text-base font-extrabold text-text-main truncate">
                 {googleUser ? googleUser.email || 'Google Account Connected' : 'Local Guest Mode'}
               </p>
-              <p className="text-[11px] text-text-muted truncate">
+              <p className="text-xs text-text-muted truncate">
                 {googleUser
                   ? 'Backup & Prayer Wall posting active'
                   : 'Optional Google Sign-In for cloud sync & Prayer Wall'}
@@ -239,8 +242,8 @@ const MeTab = (props) => {
             <div className="w-9 h-9 rounded-xl bg-rose-500/15 text-rose-500 flex items-center justify-center">
               <Heart size={17} />
             </div>
-            <p className="text-sm font-extrabold text-text-main">Song Favourites</p>
-            <p className="text-[11px] text-text-muted">{favorites.length} saved songs</p>
+            <p className="text-base font-extrabold text-text-main">Song Favourites</p>
+            <p className="text-xs text-text-muted">{favorites.length} saved songs</p>
           </button>
 
           <button
@@ -251,8 +254,8 @@ const MeTab = (props) => {
             <div className="w-9 h-9 rounded-xl bg-amber-500/15 text-amber-600 flex items-center justify-center">
               <Bookmark size={17} />
             </div>
-            <p className="text-sm font-extrabold text-text-main">My Collections</p>
-            <p className="text-[11px] text-text-muted">{collectionsCount} Bible lists</p>
+            <p className="text-base font-extrabold text-text-main">My Collections</p>
+            <p className="text-xs text-text-muted">{collectionsCount} Bible lists</p>
           </button>
 
           <button
@@ -266,8 +269,8 @@ const MeTab = (props) => {
             <div className="w-9 h-9 rounded-xl bg-sky-500/15 text-sky-600 flex items-center justify-center">
               <HardDrive size={17} />
             </div>
-            <p className="text-sm font-extrabold text-text-main">Offline Storage</p>
-            <p className="text-[11px] text-text-muted">{totalMb} MB cached</p>
+            <p className="text-base font-extrabold text-text-main">Offline Storage</p>
+            <p className="text-xs text-text-muted">{totalMb} MB cached</p>
           </button>
 
           <button
@@ -278,10 +281,40 @@ const MeTab = (props) => {
             <div className="w-9 h-9 rounded-xl bg-emerald-500/15 text-emerald-600 flex items-center justify-center">
               <BookOpen size={17} />
             </div>
-            <p className="text-sm font-extrabold text-text-main">Reading Plans</p>
-            <p className="text-[11px] text-text-muted">Devotions &amp; books</p>
+            <p className="text-base font-extrabold text-text-main">Reading Plans</p>
+            <p className="text-xs text-text-muted">Devotions &amp; books</p>
           </button>
         </div>
+
+        {/* Launch Preference Toggle */}
+        <button
+          type="button"
+          role="switch"
+          aria-checked={startOnSongbooks}
+          onClick={() => onToggleStartOnSongbooks?.(!startOnSongbooks)}
+          className="w-full fc-card rounded-3xl p-4 flex items-center justify-between gap-3 text-left active:scale-[0.99]"
+        >
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-10 h-10 rounded-2xl fc-accent-soft text-accent-violet flex items-center justify-center shrink-0">
+              <Music size={19} />
+            </div>
+            <div className="min-w-0">
+              <p className="text-base font-extrabold text-text-main">Open Songbooks on Launch</p>
+              <p className="text-xs text-text-muted">
+                {startOnSongbooks
+                  ? 'App opens directly to Songs → Songbooks'
+                  : 'App opens to Home devotional dashboard'}
+              </p>
+            </div>
+          </div>
+          <span
+            className={`w-12 h-7 rounded-full p-1 transition-colors flex items-center shrink-0 ${
+              startOnSongbooks ? 'fc-accent-bg justify-end' : 'bg-[var(--surface-elevated)] border border-[var(--surface-border)] justify-start'
+            }`}
+          >
+            <span className="w-5 h-5 rounded-full bg-white shadow" />
+          </span>
+        </button>
 
         {/* Open Full Settings Row */}
         <button

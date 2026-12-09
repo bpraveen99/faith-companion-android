@@ -545,7 +545,7 @@ const SongDetail = ({ song, onBack, isFavorite, onToggleFavorite, playlists = []
     const currentDisplayTitle = showRomanized ? (displaySong.teluguTitle || (!isChorus && displaySong.romanizedTitle) || displaySong.title) : displaySong.title;
 
     return (
-        <div className="fixed inset-0 bg-bg-dark z-[100] animate-fade-in flex flex-col h-screen overflow-hidden" onClick={handleScreenTap}>
+        <div className="fixed inset-0 fc-canvas z-[100] animate-fade-in flex flex-col h-screen overflow-hidden" onClick={handleScreenTap}>
             {toast && (
                 <Toast
                     message={toast.message}
@@ -561,67 +561,67 @@ const SongDetail = ({ song, onBack, isFavorite, onToggleFavorite, playlists = []
 
             {/* Top Navigation Protector to hide scrolling text above the dynamic island pill */}
             <div
-                className={`fixed top-0 left-0 right-0 z-[49] bg-bg-dark pointer-events-none transition-opacity duration-500 ${scrolled ? 'opacity-100' : 'opacity-0'}`}
+                className={`fixed top-0 left-0 right-0 z-[49] fc-canvas pointer-events-none transition-opacity duration-500 ${scrolled ? 'opacity-100' : 'opacity-0'}`}
                 style={{ height: 'calc(env(safe-area-inset-top, 0px) + 0.6rem)' }}
             />
 
             {/* Immersive Glass Header - Dynamic Island Style */}
-            <header className={`fixed z-50 transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${isNavHidden ? '-translate-y-[150%] opacity-0 pointer-events-none' : 'translate-y-0 opacity-100'} ${scrolled
+            <header className={`fixed z-50 transition-[left,right,padding,transform,opacity] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${isNavHidden ? '-translate-y-[150%] opacity-0 pointer-events-none' : 'translate-y-0 opacity-100'} ${scrolled
                 ? 'left-2 right-2'
                 : 'left-0 right-0'
                 }`} style={{
                     top: scrolled ? 'calc(env(safe-area-inset-top, 0px) + 0.5rem)' : '0px',
-                    paddingTop: scrolled ? '0.625rem' : 'calc(1rem + env(safe-area-inset-top, 0px))',
-                    paddingBottom: scrolled ? '0.625rem' : '1rem'
+                    paddingTop: scrolled ? '0.45rem' : 'calc(0.95rem + env(safe-area-inset-top, 0px))',
+                    paddingBottom: scrolled ? '0.45rem' : '0.95rem'
                 }}>
-                {/* Separated background to prevent backdrop-filter from creating a containing block for fixed overlays */}
-                <div className={`absolute inset-0 transition-all duration-500 -z-10 ${scrolled ? 'bg-[#0f1016]/80 backdrop-blur-3xl shadow-2xl rounded-[2rem]' : 'bg-transparent'}`} />
+                {/* Separated background to prevent backdrop-filter from creating a containing block and to avoid border-color transitions */}
+                <div className={`absolute inset-0 -z-10 fc-nav shadow-xl rounded-[2rem] pointer-events-none transition-opacity duration-300 ${scrolled ? 'opacity-100' : 'opacity-0'}`} />
 
-                <div className={`px-4 flex items-center justify-between transition-all duration-500 ${scrolled ? 'px-2' : 'px-5'}`}>
+                <div className={`flex items-center justify-between transition-[padding] duration-500 ${scrolled ? 'px-2.5' : 'px-5'}`}>
                     {/* Left: Back */}
                     <button
                         onClick={onBack}
-                        className="w-10 h-10 rounded-full flex items-center justify-center transition-all bg-black/20 hover:bg-black/30 backdrop-blur-md border border-white/5 active:scale-95"
+                        className={`rounded-full flex items-center justify-center transition-[background-color,transform] duration-200 border active:scale-95 ${scrolled ? 'w-8 h-8 border-transparent hover:bg-[var(--surface-elevated)]' : 'w-9 h-9 fc-card hover:bg-[var(--surface-elevated)]'}`}
                     >
-                        <ArrowLeft size={20} className="text-white" />
+                        <ArrowLeft size={scrolled ? 17 : 18} className="text-text-main" />
                     </button>
 
                     {/* Center: Title Fade In */}
-                    <h1 className={`text-sm font-bold text-white/90 transition-all duration-500 font-serif ${scrolled ? 'opacity-100 translate-y-0' : 'opacity-0 -translate-y-2'} truncate flex-1 text-center mx-4`}>
+                    <h1 className={`text-[0.85rem] font-bold text-text-main transition-[opacity,transform] duration-300 font-serif ${scrolled ? 'opacity-100 translate-y-0' : 'opacity-0 -translate-y-2'} truncate flex-1 text-center mx-2`}>
                         {currentDisplayTitle}
                     </h1>
 
                     {/* Right: Actions */}
-                    <div className="flex items-center gap-3">
+                    <div className={`flex items-center ${scrolled ? 'gap-1' : 'gap-2'}`}>
                         {/* Appearance Toggle */}
                         <div className="static">
                             <button
                                 onClick={() => setShowAppearance(!showAppearance)}
-                                className={`w-10 h-10 rounded-full flex items-center justify-center transition-all bg-black/20 hover:bg-black/30 backdrop-blur-md border border-white/5 active:scale-95 ${showAppearance ? 'ring-2 ring-accent-violet' : ''}`}
+                                className={`rounded-full flex items-center justify-center transition-[background-color,transform] duration-200 border active:scale-95 ${scrolled ? 'w-8 h-8 border-transparent hover:bg-[var(--surface-elevated)]' : 'w-9 h-9 fc-card hover:bg-[var(--surface-elevated)]'} ${showAppearance ? 'ring-2 ring-accent-violet' : ''}`}
                             >
-                                <Type size={18} className="text-white" />
+                                <Type size={scrolled ? 16 : 17} className="text-text-main" />
                             </button>
 
                             {/* Glass Popover for Appearance - Fixed & Centered */}
                             {showAppearance && (
                                 <>
                                     <div className="fixed inset-0 z-40" onClick={() => setShowAppearance(false)} />
-                                    <div className="fixed top-20 left-1/2 -translate-x-1/2 w-[90%] max-w-sm p-4 rounded-2xl bg-[#1a1a1a]/95 backdrop-blur-xl border border-white/10 shadow-2xl animate-fade-in-up z-50">
+                                    <div className="fixed top-20 left-1/2 -translate-x-1/2 w-[90%] max-w-sm p-4 rounded-2xl fc-solid shadow-2xl animate-fade-in-up z-50">
                                         <div className="flex justify-between items-center mb-4">
-                                            <span className="text-xs font-bold text-muted uppercase tracking-wider">Text Size</span>
-                                            <span className="text-xs font-mono text-white bg-white/10 px-2 py-0.5 rounded">{fontSize}px</span>
+                                            <span className="text-xs font-bold text-text-muted uppercase tracking-wider">Text Size</span>
+                                            <span className="text-xs font-mono fc-accent-soft text-accent-violet px-2 py-0.5 rounded font-bold">{fontSize}px</span>
                                         </div>
                                         <div className="flex items-center gap-3">
-                                            <span className="text-sm text-muted">A</span>
+                                            <span className="text-sm text-text-muted">A</span>
                                             <input
                                                 type="range"
                                                 min="16"
                                                 max="42"
                                                 value={fontSize}
                                                 onChange={(e) => onFontSizeChange(parseInt(e.target.value))}
-                                                className="flex-1 h-1.5 bg-white/20 rounded-lg appearance-none cursor-pointer accent-accent-violet hover:accent-accent-glow transition-all"
+                                                className="flex-1 h-1.5 bg-[var(--surface-border)] rounded-lg appearance-none cursor-pointer accent-accent-violet hover:accent-accent-glow transition-all"
                                             />
-                                            <span className="text-lg text-white font-serif">A</span>
+                                            <span className="text-lg text-text-main font-serif">A</span>
                                         </div>
                                     </div>
                                 </>
@@ -639,11 +639,11 @@ const SongDetail = ({ song, onBack, isFavorite, onToggleFavorite, playlists = []
                                 return (
                                     <button
                                         onClick={() => setShowRomanized(!showRomanized)}
-                                        className={`h-10 px-3 rounded-full flex items-center justify-center gap-1.5 transition-all bg-black/20 hover:bg-black/30 backdrop-blur-md border border-white/5 active:scale-95 ${showRomanized ? 'border-accent-glow bg-accent-glow/10 shadow-[0_0_10px_rgba(2ec4b6,0.2)]' : ''}`}
+                                        className={`rounded-full flex items-center justify-center gap-1 transition-[background-color,transform] duration-200 border active:scale-95 ${scrolled ? 'h-8 px-2.5' : 'h-9 px-3'} ${showRomanized ? 'fc-accent-soft border-accent-violet text-accent-violet shadow-sm' : scrolled ? 'border-transparent hover:bg-[var(--surface-elevated)] text-text-main' : 'fc-card hover:bg-[var(--surface-elevated)] text-text-main'}`}
                                         title={showRomanized ? "Show Main Lyrics" : "Translate Lyrics"}
                                     >
-                                        <Globe size={14} className={showRomanized ? "text-accent-glow" : "text-white"} />
-                                        <span className={`font-bold text-[13px] ${showRomanized ? "text-accent-glow" : "text-white"}`}>
+                                        <Globe size={13} className={showRomanized ? "text-accent-violet" : "text-text-main"} />
+                                        <span className={`font-bold text-xs ${showRomanized ? "text-accent-violet" : "text-text-main"}`}>
                                             {isCurrentlyEnglish ? 'తె' : 'En'}
                                         </span>
                                     </button>
@@ -652,10 +652,10 @@ const SongDetail = ({ song, onBack, isFavorite, onToggleFavorite, playlists = []
                         ) : (
                             <button
                                 onClick={() => setShowShareModal(true)}
-                                className="w-10 h-10 rounded-full flex items-center justify-center transition-all bg-black/20 hover:bg-black/30 backdrop-blur-md border border-white/5 active:scale-95"
+                                className={`rounded-full flex items-center justify-center transition-[background-color,transform] duration-200 border active:scale-95 ${scrolled ? 'w-8 h-8 border-transparent hover:bg-[var(--surface-elevated)]' : 'w-9 h-9 fc-card hover:bg-[var(--surface-elevated)]'}`}
                                 title="Share Song"
                             >
-                                <Share2 size={18} className="text-white" />
+                                <Share2 size={scrolled ? 16 : 17} className="text-text-main" />
                             </button>
                         )}
 
@@ -663,34 +663,34 @@ const SongDetail = ({ song, onBack, isFavorite, onToggleFavorite, playlists = []
                         <div className="relative">
                             <button
                                 onClick={() => setShowMenu(!showMenu)}
-                                className={`w-10 h-10 rounded-full flex items-center justify-center transition-all bg-black/20 hover:bg-black/30 backdrop-blur-md border border-white/5 active:scale-95 ${showMenu ? 'bg-white/10' : ''}`}
+                                className={`rounded-full flex items-center justify-center transition-[background-color,transform] duration-200 border active:scale-95 ${scrolled ? 'w-8 h-8 border-transparent hover:bg-[var(--surface-elevated)]' : 'w-9 h-9 fc-card hover:bg-[var(--surface-elevated)]'} ${showMenu ? 'ring-2 ring-accent-violet' : ''}`}
                             >
-                                <MoreVertical size={18} className="text-white" />
+                                <MoreVertical size={scrolled ? 16 : 17} className="text-text-main" />
                             </button>
 
                             {showMenu && (
                                 <>
                                     <div className="fixed inset-0 z-40" onClick={() => setShowMenu(false)} />
-                                    <div className="absolute top-12 right-0 w-48 py-2 rounded-xl bg-[#1a1a1a]/95 backdrop-blur-xl border border-white/10 shadow-2xl animate-fade-in-up z-50 origin-top-right">
+                                    <div className="absolute top-12 right-0 w-48 py-2 rounded-xl fc-solid shadow-2xl animate-fade-in-up z-50 origin-top-right">
                                         <button
                                             onClick={() => {
                                                 setShowNotesModal(true);
                                                 setShowMenu(false);
                                             }}
-                                            className="w-full px-4 py-3 flex items-center gap-3 hover:bg-white/5 transition-colors text-left"
+                                            className="w-full px-4 py-3 flex items-center gap-3 hover:bg-[var(--surface-elevated)] transition-colors text-left"
                                         >
                                             <FileText size={16} className="text-accent-violet" />
-                                            <span className="text-sm font-medium text-white">Notes</span>
+                                            <span className="text-sm font-medium text-text-main">Notes</span>
                                         </button>
                                         <button
                                             onClick={() => {
                                                 setShowPlaylistModal(true);
                                                 setShowMenu(false);
                                             }}
-                                            className="w-full px-4 py-3 flex items-center gap-3 hover:bg-white/5 transition-colors text-left border-t border-white/5"
+                                            className="w-full px-4 py-3 flex items-center gap-3 hover:bg-[var(--surface-elevated)] transition-colors text-left border-t border-[var(--surface-border)]"
                                         >
                                             <Music2 size={16} className="text-accent-violet" />
-                                            <span className="text-sm font-medium text-white">Add to Playlist</span>
+                                            <span className="text-sm font-medium text-text-main">Add to Playlist</span>
                                         </button>
                                         {(displaySong.romanizedLyrics || displaySong.teluguLyrics) && (
                                             <button
@@ -698,10 +698,10 @@ const SongDetail = ({ song, onBack, isFavorite, onToggleFavorite, playlists = []
                                                     setShowShareModal(true);
                                                     setShowMenu(false);
                                                 }}
-                                                className="w-full px-4 py-3 flex items-center gap-3 hover:bg-white/5 transition-colors text-left border-t border-white/5"
+                                                className="w-full px-4 py-3 flex items-center gap-3 hover:bg-[var(--surface-elevated)] transition-colors text-left border-t border-[var(--surface-border)]"
                                             >
                                                 <Share2 size={16} className="text-accent-violet" />
-                                                <span className="text-sm font-medium text-white">Share Song</span>
+                                                <span className="text-sm font-medium text-text-main">Share Song</span>
                                             </button>
                                         )}
                                         {displaySong.isCustom && (
@@ -711,17 +711,17 @@ const SongDetail = ({ song, onBack, isFavorite, onToggleFavorite, playlists = []
                                                         setShowMenu(false);
                                                         onEditCustomSong?.(displaySong);
                                                     }}
-                                                    className="w-full px-4 py-3 flex items-center gap-3 hover:bg-white/5 transition-colors text-left border-t border-white/5"
+                                                    className="w-full px-4 py-3 flex items-center gap-3 hover:bg-[var(--surface-elevated)] transition-colors text-left border-t border-[var(--surface-border)]"
                                                 >
                                                     <Edit size={16} className="text-accent-violet" />
-                                                    <span className="text-sm font-medium text-white">Edit Song</span>
+                                                    <span className="text-sm font-medium text-text-main">Edit Song</span>
                                                 </button>
                                                 <button
                                                     onClick={() => {
                                                         setShowMenu(false);
                                                         onDeleteCustomSong?.(displaySong);
                                                     }}
-                                                    className="w-full px-4 py-3 flex items-center gap-3 hover:bg-red-500/10 transition-colors text-left border-t border-white/5"
+                                                    className="w-full px-4 py-3 flex items-center gap-3 hover:bg-red-500/10 transition-colors text-left border-t border-[var(--surface-border)]"
                                                 >
                                                     <Trash2 size={16} className="text-red-500" />
                                                     <span className="text-sm font-medium text-red-500">Delete Song</span>
@@ -752,21 +752,21 @@ const SongDetail = ({ song, onBack, isFavorite, onToggleFavorite, playlists = []
                                 <div className="flex items-center gap-2 mb-6">
                                     <span
                                         className={`text-xs font-bold px-4 py-1.5 rounded-full transition-all ${isNonLatin ? 'tracking-normal' : 'uppercase tracking-[0.2em]'} ${lowPowerMode
-                                            ? 'border border-white/40 text-white/80'
-                                            : 'bg-accent-violet text-text-on-accent'
+                                            ? 'border border-[var(--surface-border)] text-text-muted'
+                                            : 'fc-accent-bg'
                                             }`}
                                         style={!lowPowerMode ? { boxShadow: '0 2px 8px color-mix(in srgb, var(--accent-primary) 30%, transparent)' } : {}}
                                     >
                                         {categoryName}
                                     </span>
-                                    <span className={`text-xs font-bold ${lowPowerMode ? 'text-white/60' : 'text-accent-violet/50'}`}>#{displaySong.number}</span>
+                                    <span className={`text-xs font-bold ${lowPowerMode ? 'text-text-muted' : 'text-accent-violet/70'}`}>#{displaySong.number}</span>
                                 </div>
                             );
                         })()}
 
                         {/* Song title — large and prominent */}
                         <h2
-                            className="text-[28px] font-bold text-white font-serif leading-snug text-center w-full max-w-[90%] min-w-0 mx-auto pb-8 border-b border-white/15 break-words"
+                            className="text-[28px] font-bold text-text-main font-serif leading-snug text-center w-full max-w-[90%] min-w-0 mx-auto pb-8 border-b border-[var(--surface-border)] break-words"
                             style={{ overflowWrap: 'anywhere' }}
                         >
                             {currentDisplayTitle}
@@ -776,7 +776,7 @@ const SongDetail = ({ song, onBack, isFavorite, onToggleFavorite, playlists = []
                     {/* Inline YouTube Player */}
                     {showYouTubePlayer && displaySong.youtube && (
                         <div className={`relative z-[60] pointer-events-auto w-full max-w-lg mx-auto transition-all duration-500 ease-in-out ${isVideoVisible ? 'mb-10 opacity-100' : 'h-0 opacity-0 mb-0 overflow-hidden'}`}>
-                            <div className="bg-black rounded-t-2xl overflow-hidden shadow-[0_10px_30px_rgba(0,0,0,0.3)] border border-white/10 border-b-0 relative w-full pointer-events-auto" style={{ paddingBottom: '56.25%' }}>
+                            <div className="bg-black rounded-t-2xl overflow-hidden shadow-[0_10px_30px_rgba(0,0,0,0.3)] border border-[var(--surface-border)] border-b-0 relative w-full pointer-events-auto" style={{ paddingBottom: '56.25%' }}>
                                 <iframe
                                     ref={iframeRef}
                                     src={youtubeEmbedUrl}
@@ -788,12 +788,12 @@ const SongDetail = ({ song, onBack, isFavorite, onToggleFavorite, playlists = []
                                     style={{ touchAction: 'auto' }}
                                 ></iframe>
                             </div>
-                            <div className="bg-black/40 backdrop-blur-md rounded-b-2xl border border-white/10 flex items-center justify-between px-5 py-2.5 transition-colors">
+                            <div className="fc-solid rounded-b-2xl flex items-center justify-between px-5 py-2.5 transition-colors">
                                 <button
                                     onClick={() => {
                                         window.open(`https://www.youtube.com/results?search_query=${getAdvancedSearchQuery()}`, '_blank');
                                     }}
-                                    className="flex items-center gap-1.5 text-white/60 hover:text-white text-[13px] font-medium transition-colors active:scale-95"
+                                    className="flex items-center gap-1.5 text-text-muted hover:text-text-main text-[13px] font-medium transition-colors active:scale-95"
                                 >
                                     <Search size={14} />
                                     Other Versions
@@ -810,10 +810,9 @@ const SongDetail = ({ song, onBack, isFavorite, onToggleFavorite, playlists = []
                     )}
 
                     <div
-                        className="text-white/80 leading-[1.6] transition-all duration-300 lyrics-container whitespace-pre-wrap font-medium text-center w-full break-words"
+                        className="text-text-main leading-[1.6] transition-all duration-300 lyrics-container whitespace-pre-wrap font-medium text-center w-full break-words"
                         style={{
                             fontSize: `${fontSize}px`,
-                            textShadow: '0 1px 2px rgba(0,0,0,0.1)',
                             overflowWrap: 'anywhere'
                         }}
                         onTouchStart={handleTouchStart}
@@ -828,7 +827,7 @@ const SongDetail = ({ song, onBack, isFavorite, onToggleFavorite, playlists = []
                                     text = text.replace(/^\[Chorus\]\n?/i, '').trim();
                                 }
                                 return (
-                                    <div key={idx} className={`mb-8 ${isChorus ? 'italic text-white/95 bg-white/[0.07] rounded-2xl p-4' : ''}`}>
+                                    <div key={idx} className={`mb-8 ${isChorus ? 'italic text-text-main fc-card rounded-2xl p-4' : ''}`}>
                                         <div>
                                             {text}
                                         </div>
@@ -837,9 +836,9 @@ const SongDetail = ({ song, onBack, isFavorite, onToggleFavorite, playlists = []
                             })
                             : Array.isArray(currentLyrics)
                                 ? currentLyrics.map((section, idx) => (
-                                    <div key={idx} className={`mb-8 ${section.type === 'chorus' ? 'bg-white/[0.07] rounded-2xl p-4 italic text-white/95' : ''}`}>
+                                    <div key={idx} className={`mb-8 ${section.type === 'chorus' ? 'fc-card rounded-2xl p-4 italic text-text-main' : ''}`}>
                                         {section.type !== 'chorus' && (
-                                            <div className="text-[10px] uppercase tracking-[0.2em] font-bold text-accent-violet/60 mb-2">
+                                            <div className="text-[10px] uppercase tracking-[0.2em] font-bold text-accent-violet mb-2">
                                                 Verse {section.number}
                                             </div>
                                         )}
@@ -854,22 +853,22 @@ const SongDetail = ({ song, onBack, isFavorite, onToggleFavorite, playlists = []
                                     .sort(([a], [b]) => a.localeCompare(b))
                                     .map(([verse, text]) => (
                                         <div key={verse} className="mb-8">
-                                            <div className="text-[10px] uppercase tracking-[0.2em] font-bold text-accent-violet/60 mb-2">{verse}</div>
+                                            <div className="text-[10px] uppercase tracking-[0.2em] font-bold text-accent-violet mb-2">{verse}</div>
                                             <div className="px-4">{text}</div>
                                         </div>
                                     ))
                         }
                     </div>
 
-                    <div className="mt-20 pt-8 border-t border-white/15 text-center">
-                        <p className="text-white/20 text-[10px] uppercase tracking-widest font-bold">God Bless You</p>
+                    <div className="mt-20 pt-8 border-t border-[var(--surface-border)] text-center">
+                        <p className="text-text-muted/60 text-[10px] uppercase tracking-widest font-bold">God Bless You</p>
                     </div>
                 </div>
             </div>
 
             {/* Navigation Bar Protector (for Pixel transparent 3-button nav) */}
             <div
-                className="fixed bottom-0 left-0 right-0 z-[49] bg-bg-dark/90 backdrop-blur-md pointer-events-none"
+                className="fixed bottom-0 left-0 right-0 z-[49] bg-[var(--surface-canvas)]/90 backdrop-blur-md pointer-events-none"
                 style={{ height: 'env(safe-area-inset-bottom, 0px)' }}
             />
 
@@ -889,7 +888,7 @@ const SongDetail = ({ song, onBack, isFavorite, onToggleFavorite, playlists = []
                     {!lowPowerMode && <div className={`absolute -inset-0.5 bg-gradient-to-r from-accent-violet to-accent-glow rounded-[1.25rem] blur transition duration-700 ${playerIdle ? 'opacity-10' : 'opacity-40 group-hover:opacity-60'}`}></div>}
 
                     {/* Main Player Content */}
-                    <div className={`relative rounded-[1.125rem] border flex flex-col cursor-pointer transition-all overflow-hidden ${lowPowerMode ? 'bg-[#1a1b26] border-white/20 shadow-[0_10px_40px_rgba(0,0,0,0.5)]' : 'bg-bg-dark/95 backdrop-blur-xl border-accent-violet/30 shadow-[0_10px_40px_rgba(0,0,0,0.5)] hover:border-accent-violet/50'}`}>
+                    <div className={`relative rounded-[1.125rem] flex flex-col cursor-pointer transition-all overflow-hidden fc-solid shadow-xl ${!lowPowerMode ? 'border-accent-violet/30 hover:border-accent-violet/50' : ''}`}>
                         {/* Subtle Theme Tint Overlay */}
                         {!lowPowerMode && <div className="absolute inset-0 bg-gradient-to-br from-accent-violet/10 to-accent-glow/5 pointer-events-none"></div>}
 
@@ -897,7 +896,7 @@ const SongDetail = ({ song, onBack, isFavorite, onToggleFavorite, playlists = []
                             <div className="flex items-center gap-3">
                                 {/* Thumbnail */}
                                 {youtubeThumbnailUrl ? (
-                                    <div className={`w-12 h-12 rounded-lg overflow-hidden flex-shrink-0 relative ${lowPowerMode ? 'border border-white/10' : 'shadow-md border border-accent-violet/20'}`}>
+                                    <div className={`w-12 h-12 rounded-lg overflow-hidden flex-shrink-0 relative ${lowPowerMode ? 'border border-[var(--surface-border)]' : 'shadow-md border border-accent-violet/20'}`}>
                                         <img src={youtubeThumbnailUrl} alt="Thumbnail" className="w-full h-full object-cover scale-105" />
                                         {/* Small audio visualizer overlay if playing */}
                                         {isPlaying && (
@@ -909,38 +908,38 @@ const SongDetail = ({ song, onBack, isFavorite, onToggleFavorite, playlists = []
                                         )}
                                     </div>
                                 ) : (
-                                    <div className={`w-12 h-12 rounded-lg flex items-center justify-center flex-shrink-0 ${lowPowerMode ? 'border border-white/10 bg-white/5' : 'bg-accent-violet/10 border border-accent-violet/20 shadow-md'}`}>
-                                        <Youtube size={20} className={lowPowerMode ? 'text-white/40' : 'text-accent-violet'} />
+                                    <div className={`w-12 h-12 rounded-lg flex items-center justify-center flex-shrink-0 ${lowPowerMode ? 'border border-[var(--surface-border)] bg-[var(--surface-elevated)]' : 'fc-accent-soft border border-accent-violet/20 shadow-md'}`}>
+                                        <Youtube size={20} className={lowPowerMode ? 'text-text-muted' : 'text-accent-violet'} />
                                     </div>
                                 )}
 
                                 {/* Title and Subtitle */}
                                 <div className="flex-1 min-w-0 flex flex-col justify-center">
-                                    <p className="text-[14px] font-semibold text-white truncate leading-tight tracking-wide">{displaySong.title}</p>
-                                    <p className="text-[11px] text-white/50 truncate leading-tight mt-1 flex items-center gap-1.5 font-medium">
-                                        <Youtube size={10} className={lowPowerMode ? 'text-white/40' : 'text-accent-glow'} /> YouTube
+                                    <p className="text-[14px] font-semibold text-text-main truncate leading-tight tracking-wide">{displaySong.title}</p>
+                                    <p className="text-[11px] text-text-muted truncate leading-tight mt-1 flex items-center gap-1.5 font-medium">
+                                        <Youtube size={10} className="text-rose-500" /> YouTube
                                     </p>
                                 </div>
 
                                 {/* Controls */}
                                 <div className="flex items-center gap-0.5 shrink-0">
-                                    <button onClick={(e) => { e.stopPropagation(); replayVideo(); }} className="p-1.5 text-white/50 hover:text-accent-violet active:scale-95 transition-all hidden sm:block" title="Replay">
+                                    <button onClick={(e) => { e.stopPropagation(); replayVideo(); }} className="p-1.5 text-text-muted hover:text-accent-violet active:scale-95 transition-all hidden sm:block" title="Replay">
                                         <RotateCcw size={16} />
                                     </button>
-                                    <button onClick={(e) => { e.stopPropagation(); skipBackward(); }} className="p-1.5 text-white/60 hover:text-accent-violet active:scale-95 transition-all">
+                                    <button onClick={(e) => { e.stopPropagation(); skipBackward(); }} className="p-1.5 text-text-muted hover:text-accent-violet active:scale-95 transition-all">
                                         <SkipBack size={18} />
                                     </button>
-                                    <button onClick={(e) => { e.stopPropagation(); togglePlayPause(); }} className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 active:scale-95 mx-0.5 text-text-on-accent ${lowPowerMode ? 'bg-accent-violet border border-white/30' : 'bg-gradient-to-tr from-accent-violet to-accent-glow shadow-lg shadow-accent-violet/20 border border-white/20 transition-all'}`}>
+                                    <button onClick={(e) => { e.stopPropagation(); togglePlayPause(); }} className="w-10 h-10 rounded-full flex items-center justify-center shrink-0 active:scale-95 mx-0.5 fc-accent-bg shadow-lg">
                                         {isPlaying ? <Pause size={18} fill="currentColor" /> : <Play size={18} fill="currentColor" className="ml-0.5" />}
                                     </button>
-                                    <button onClick={(e) => { e.stopPropagation(); skipForward(); }} className="p-1.5 text-white/60 hover:text-accent-violet active:scale-95 transition-all">
+                                    <button onClick={(e) => { e.stopPropagation(); skipForward(); }} className="p-1.5 text-text-muted hover:text-accent-violet active:scale-95 transition-all">
                                         <SkipForward size={18} />
                                     </button>
-                                    <div className="w-[1px] h-5 bg-white/10 mx-1"></div>
-                                    <button onClick={handleReportVideo} className="p-1.5 text-white/40 hover:text-red-400 rounded-full transition-colors" title="Report Incorrect Video">
+                                    <div className="w-[1px] h-5 bg-[var(--surface-border)] mx-1"></div>
+                                    <button onClick={handleReportVideo} className="p-1.5 text-text-muted hover:text-rose-500 rounded-full transition-colors" title="Report Incorrect Video">
                                         <Flag size={14} />
                                     </button>
-                                    <button onClick={(e) => { e.stopPropagation(); setShowYouTubePlayer(false); setIsPlaying(false); }} className="p-1.5 text-white/40 hover:text-accent-glow hover:bg-accent-glow/10 rounded-full transition-colors">
+                                    <button onClick={(e) => { e.stopPropagation(); setShowYouTubePlayer(false); setIsPlaying(false); }} className="p-1.5 text-text-muted hover:text-text-main rounded-full transition-colors">
                                         <X size={18} />
                                     </button>
                                 </div>
@@ -949,7 +948,7 @@ const SongDetail = ({ song, onBack, isFavorite, onToggleFavorite, playlists = []
                             {/* Prominent Progress Bar inside padding */}
                             <div className="w-full px-1 mb-0.5">
                                 <div
-                                    className="w-full relative h-[4px] bg-white/20 rounded-full cursor-pointer overflow-hidden"
+                                    className="w-full relative h-[4px] bg-[var(--surface-border)] rounded-full cursor-pointer overflow-hidden"
                                     onClick={(e) => { e.stopPropagation(); handleSeek(e); }}
                                 >
                                     <div
@@ -972,7 +971,8 @@ const SongDetail = ({ song, onBack, isFavorite, onToggleFavorite, playlists = []
             >
                 <button
                     onClick={scrollToTop}
-                    className="w-10 h-10 rounded-full bg-accent-violet/90 text-white flex items-center justify-center shadow-[0_4px_15px_rgba(0,0,0,0.3)] hover:bg-accent-glow hover:scale-105 active:scale-95 transition-all border border-white/20 backdrop-blur-md"
+                    className="w-10 h-10 rounded-full fc-accent-bg flex items-center justify-center shadow-lg hover:scale-105 active:scale-95 transition-all border border-white/25"
+                    aria-label="Scroll to top"
                 >
                     <ArrowUp size={20} strokeWidth={2.5} />
                 </button>
@@ -982,11 +982,11 @@ const SongDetail = ({ song, onBack, isFavorite, onToggleFavorite, playlists = []
                 className={`fixed bottom-0 left-0 right-0 z-50 transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${isNavHidden ? 'translate-y-[150%]' : (showYouTubePlayer && displaySong.youtube ? 'translate-y-[150%]' : 'translate-y-0')}`}
                 style={{ padding: '1rem', paddingBottom: 'calc(1rem + env(safe-area-inset-bottom, 0px))' }}
             >
-                <div className="card-glass flex items-center justify-between h-16 px-4 bg-[#1a1b26]/90 backdrop-blur-2xl border border-white/10 shadow-2xl gap-2">
+                <div className="fc-nav rounded-3xl flex items-center justify-between h-16 px-4 shadow-xl gap-2">
                     <button
                         onClick={handlePrev}
                         disabled={!hasPrev}
-                        className={`w-10 h-full flex flex-col items-center justify-center transition-all ${hasPrev ? 'text-white active:scale-95' : 'text-white/20 cursor-not-allowed'}`}
+                        className={`w-10 h-full flex flex-col items-center justify-center transition-all ${hasPrev ? 'text-text-main active:scale-95' : 'text-text-muted/35 cursor-not-allowed'}`}
                     >
                         <SkipBack size={20} />
                     </button>
@@ -995,43 +995,43 @@ const SongDetail = ({ song, onBack, isFavorite, onToggleFavorite, playlists = []
                     <div className="flex-1 flex justify-center gap-3">
                         <button
                             onClick={() => { setShowSearch(true); setSearchQuery(''); }}
-                            className="w-10 h-10 rounded-full bg-white/5 border border-white/10 flex items-center justify-center active:scale-95 transition-all group hover:bg-white/10"
+                            className="w-10 h-10 rounded-full fc-card hover:bg-[var(--surface-elevated)] flex items-center justify-center active:scale-95 transition-all group"
                             title="Search"
                         >
-                            <Search size={18} className="text-white/60 group-hover:text-white" />
+                            <Search size={18} className="text-text-muted group-hover:text-text-main" />
                         </button>
 
-                        <div className="flex items-center gap-1 bg-white/5 rounded-2xl border border-white/5 px-2 py-1.5 h-10">
+                        <div className="flex items-center gap-1 fc-card rounded-2xl px-2 py-1.5 h-10">
                             <button
                                 onClick={handleYouTubeSearch}
                                 className="w-10 h-full flex items-center justify-center group"
                                 title="Watch on YouTube"
                             >
-                                <Youtube size={18} className="text-white/80 group-hover:text-red-500 transition-colors" />
+                                <Youtube size={18} className="text-text-main/80 group-hover:text-red-500 transition-colors" />
                             </button>
-                            <div className="w-[1px] h-5 bg-white/10 mx-1" />
+                            <div className="w-[1px] h-5 bg-[var(--surface-border)] mx-1" />
                             <button
                                 onClick={onToggleFavorite}
                                 className="w-10 h-full flex items-center justify-center group"
                                 title={isFavorite ? "Remove from Favorites" : "Add to Favorites"}
                             >
-                                <Heart size={18} className={`transition-transform ${isFavorite ? "text-red-500 fill-red-500 scale-110" : "text-white/80 group-hover:text-red-400"}`} />
+                                <Heart size={18} className={`transition-transform ${isFavorite ? "text-red-500 fill-red-500 scale-110" : "text-text-main/80 group-hover:text-red-500"}`} />
                             </button>
                         </div>
 
                         <button
                             onClick={onHome}
-                            className="w-10 h-10 rounded-full bg-gradient-to-b from-accent-violet/20 to-accent-violet/10 border border-white/10 flex items-center justify-center shadow-[0_0_15px_rgba(139,92,246,0.15)] active:scale-95 transition-all group hover:border-accent-violet/30"
+                            className="w-10 h-10 rounded-full fc-accent-soft flex items-center justify-center shadow-sm active:scale-95 transition-all"
                             title="Go Home"
                         >
-                            <Home size={18} className="text-white/90 group-hover:text-white" />
+                            <Home size={18} className="text-accent-violet" />
                         </button>
                     </div>
 
                     <button
                         onClick={handleNext}
                         disabled={!hasNext}
-                        className={`w-10 h-full flex flex-col items-center justify-center transition-all ${hasNext ? 'text-white active:scale-95' : 'text-white/20 cursor-not-allowed'}`}
+                        className={`w-10 h-full flex flex-col items-center justify-center transition-all ${hasNext ? 'text-text-main active:scale-95' : 'text-text-muted/35 cursor-not-allowed'}`}
                     >
                         <SkipForward size={20} />
                     </button>
@@ -1045,9 +1045,9 @@ const SongDetail = ({ song, onBack, isFavorite, onToggleFavorite, playlists = []
                         className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[100] animate-fade-in"
                         onClick={() => setShowShareModal(false)}
                     />
-                    <div className="fixed bottom-0 left-0 right-0 bg-[#1a1a1a] rounded-t-[32px] z-[101] animate-slide-up pb-8 px-6 pt-4 border-t border-white/10 shadow-2xl" style={{ paddingBottom: 'calc(2rem + env(safe-area-inset-bottom, 0px))' }}>
-                        <div className="w-12 h-1.5 bg-white/20 rounded-full mx-auto mb-6" />
-                        <h3 className="text-xl font-bold text-white mb-6">Share song</h3>
+                    <div className="fixed bottom-0 left-0 right-0 fc-solid rounded-t-[32px] z-[101] animate-slide-up pb-8 px-6 pt-4 border-t border-[var(--surface-border)] shadow-2xl" style={{ paddingBottom: 'calc(2rem + env(safe-area-inset-bottom, 0px))' }}>
+                        <div className="w-12 h-1.5 bg-[var(--surface-border)] rounded-full mx-auto mb-6" />
+                        <h3 className="text-xl font-bold text-text-main mb-6">Share song</h3>
 
                         <div className="space-y-3">
                             <button
@@ -1055,16 +1055,16 @@ const SongDetail = ({ song, onBack, isFavorite, onToggleFavorite, playlists = []
                                     handleShareText();
                                     setShowShareModal(false);
                                 }}
-                                className="w-full flex items-center p-3 rounded-2xl hover:bg-white/5 transition-colors text-left border border-transparent hover:border-white/5 group"
+                                className="w-full flex items-center p-3 rounded-2xl hover:bg-[var(--surface-elevated)] transition-colors text-left group"
                             >
-                                <div className="w-12 h-12 bg-accent-violet/10 rounded-xl flex items-center justify-center mr-4 shrink-0 border border-accent-violet/20 group-hover:bg-accent-violet/20 transition-colors">
+                                <div className="w-12 h-12 fc-accent-soft rounded-xl flex items-center justify-center mr-4 shrink-0">
                                     <Type size={20} className="text-accent-violet" />
                                 </div>
                                 <div className="flex-1">
-                                    <div className="font-bold text-white text-[15px] mb-0.5">Text only</div>
-                                    <div className="text-[11px] text-white/50">Share lyrics as text.</div>
+                                    <div className="font-bold text-text-main text-[15px] mb-0.5">Text only</div>
+                                    <div className="text-[11px] text-text-muted">Share lyrics as text.</div>
                                 </div>
-                                <ChevronRight size={18} className="text-white/30 ml-2 group-hover:text-white/50 transition-colors" />
+                                <ChevronRight size={18} className="text-text-muted ml-2" />
                             </button>
 
                             <button
@@ -1072,14 +1072,14 @@ const SongDetail = ({ song, onBack, isFavorite, onToggleFavorite, playlists = []
                                     handleDownloadImage(true); // share = true
                                     setShowShareModal(false);
                                 }}
-                                className="w-full flex items-center p-3 rounded-2xl hover:bg-white/5 transition-colors text-left border border-transparent hover:border-white/5 group relative"
+                                className="w-full flex items-center p-3 rounded-2xl hover:bg-[var(--surface-elevated)] transition-colors text-left group relative"
                             >
-                                <div className="w-12 h-12 bg-accent-blue/10 rounded-xl flex items-center justify-center mr-4 shrink-0 border border-accent-blue/20 group-hover:bg-accent-blue/20 transition-colors">
-                                    <Image size={20} className="text-accent-blue" />
+                                <div className="w-12 h-12 bg-sky-500/15 rounded-xl flex items-center justify-center mr-4 shrink-0 border border-sky-500/20">
+                                    <Image size={20} className="text-sky-500" />
                                 </div>
                                 <div className="flex-1">
-                                    <div className="font-bold text-white text-[15px] mb-0.5">Image</div>
-                                    <div className="text-[11px] text-white/50">Share lyrics as an image.</div>
+                                    <div className="font-bold text-text-main text-[15px] mb-0.5">Image</div>
+                                    <div className="text-[11px] text-text-muted">Share lyrics as an image.</div>
                                 </div>
                                 <div
                                     onClick={(e) => {
@@ -1087,11 +1087,11 @@ const SongDetail = ({ song, onBack, isFavorite, onToggleFavorite, playlists = []
                                         handleDownloadImage(false); // share = false (just download)
                                         setShowShareModal(false);
                                     }}
-                                    className="p-2 -mr-1 rounded-full hover:bg-white/10 transition-colors cursor-pointer"
+                                    className="p-2 -mr-1 rounded-full hover:bg-[var(--surface-elevated)] transition-colors cursor-pointer"
                                 >
-                                    <Download size={16} className="text-accent-blue mx-1" />
+                                    <Download size={16} className="text-sky-500 mx-1" />
                                 </div>
-                                <ChevronRight size={18} className="text-white/30 ml-1 group-hover:text-white/50 transition-colors" />
+                                <ChevronRight size={18} className="text-text-muted ml-1" />
                             </button>
 
                             <button
@@ -1099,16 +1099,16 @@ const SongDetail = ({ song, onBack, isFavorite, onToggleFavorite, playlists = []
                                     handleDownloadPPT();
                                     setShowShareModal(false);
                                 }}
-                                className="w-full flex items-center p-3 rounded-2xl hover:bg-white/5 transition-colors text-left border border-transparent hover:border-white/5 group relative"
+                                className="w-full flex items-center p-3 rounded-2xl hover:bg-[var(--surface-elevated)] transition-colors text-left group relative"
                             >
-                                <div className="w-12 h-12 bg-orange-500/10 rounded-xl flex items-center justify-center mr-4 shrink-0 border border-orange-500/20 group-hover:bg-orange-500/20 transition-colors">
+                                <div className="w-12 h-12 bg-orange-500/15 rounded-xl flex items-center justify-center mr-4 shrink-0 border border-orange-500/20">
                                     <Presentation size={20} className="text-orange-500" />
                                 </div>
                                 <div className="flex-1">
-                                    <div className="font-bold text-white text-[15px] mb-0.5">PowerPoint</div>
-                                    <div className="text-[11px] text-white/50">Export lyrics as a .pptx file.</div>
+                                    <div className="font-bold text-text-main text-[15px] mb-0.5">PowerPoint</div>
+                                    <div className="text-[11px] text-text-muted">Export lyrics as a .pptx file.</div>
                                 </div>
-                                <ChevronRight size={18} className="text-white/30 ml-2 group-hover:text-white/50 transition-colors" />
+                                <ChevronRight size={18} className="text-text-muted ml-2" />
                             </button>
                         </div>
                     </div>
@@ -1119,18 +1119,18 @@ const SongDetail = ({ song, onBack, isFavorite, onToggleFavorite, playlists = []
             {showSearch && (
                 <div className="fixed inset-0 z-[60] flex items-start justify-center pt-20 px-4">
                     <div className="fixed inset-0 bg-black/60 backdrop-blur-sm transition-opacity" onClick={() => setShowSearch(false)} />
-                    <div className="relative w-full max-w-md bg-[#1e1e2e] border border-white/10 rounded-2xl shadow-2xl overflow-hidden animate-fade-in-up flex flex-col max-h-[60vh]">
-                        <div className="p-4 border-b border-white/5 flex gap-3 items-center">
-                            <Search size={20} className="text-white/40" />
+                    <div className="relative w-full max-w-md fc-solid rounded-2xl shadow-2xl overflow-hidden animate-fade-in-up flex flex-col max-h-[60vh]">
+                        <div className="p-4 border-b border-[var(--surface-border)] flex gap-3 items-center">
+                            <Search size={20} className="text-text-muted" />
                             <input
                                 type="text"
                                 autoFocus
                                 placeholder="Jump to song..."
                                 value={searchQuery}
                                 onChange={(e) => setSearchQuery(e.target.value)}
-                                className="flex-1 bg-transparent text-white placeholder-white/30 focus:outline-none text-lg font-medium"
+                                className="flex-1 bg-transparent text-text-main placeholder:text-text-muted focus:outline-none text-lg font-medium"
                             />
-                            <button onClick={() => setShowSearch(false)} className="p-1 rounded-full bg-white/5 hover:bg-white/10 text-white/60"><X size={18} /></button>
+                            <button onClick={() => setShowSearch(false)} className="p-1 rounded-full fc-card text-text-muted"><X size={18} /></button>
                         </div>
                         <div className="flex-1 overflow-y-auto custom-scrollbar p-2">
                             {filteredSongs.length > 0 ? (
@@ -1141,16 +1141,16 @@ const SongDetail = ({ song, onBack, isFavorite, onToggleFavorite, playlists = []
                                             onNavigate(s, songList); // Navigate within existing context
                                             setShowSearch(false);
                                         }}
-                                        className="w-full flex items-center gap-4 p-3 hover:bg-white/5 rounded-xl transition-colors text-left group"
+                                        className="w-full flex items-center gap-4 p-3 hover:bg-[var(--surface-elevated)] rounded-xl transition-colors text-left group"
                                     >
-                                        <span className="w-8 text-center text-accent-violet font-bold text-sm bg-accent-violet/10 py-1 rounded-md">{s.number}</span>
-                                        <span className="flex-1 text-white/90 truncate font-medium group-hover:text-white">{s.title}</span>
+                                        <span className="w-8 text-center text-accent-violet font-bold text-sm fc-accent-soft py-1 rounded-md">{s.number}</span>
+                                        <span className="flex-1 text-text-main truncate font-medium">{s.title}</span>
                                     </button>
                                 ))
                             ) : searchQuery ? (
-                                <div className="text-center py-8 text-white/30">No matches found</div>
+                                <div className="text-center py-8 text-text-muted">No matches found</div>
                             ) : (
-                                <div className="text-center py-8 text-white/30 text-sm">Type a number or title</div>
+                                <div className="text-center py-8 text-text-muted text-sm">Type a number or title</div>
                             )}
                         </div>
                     </div>
@@ -1170,17 +1170,17 @@ const SongDetail = ({ song, onBack, isFavorite, onToggleFavorite, playlists = []
             {showPlaylistModal && (
                 <div className="fixed inset-0 z-[60] flex items-end justify-center sm:items-center">
                     <div className="fixed inset-0 bg-black/60 backdrop-blur-sm transition-opacity" onClick={() => setShowPlaylistModal(false)} />
-                    <div className="relative w-full max-w-sm mx-auto bg-gradient-to-b from-[#1a1a2e]/80 to-[#0f1016]/90 backdrop-blur-xl border-t sm:border border-white/20 sm:rounded-3xl p-6 shadow-[0_8px_32px_0_rgba(0,0,0,0.36)] animate-fade-in-up ring-1 ring-white/10">
+                    <div className="relative w-full max-w-sm mx-auto fc-solid border-t sm:border border-[var(--surface-border)] rounded-t-3xl sm:rounded-3xl p-6 shadow-2xl animate-fade-in-up">
                         <div className="flex justify-between items-center mb-6">
-                            <h3 className="text-lg font-bold text-white font-serif tracking-wide">Add to Playlist</h3>
-                            <button onClick={() => setShowPlaylistModal(false)} className="bg-white/5 hover:bg-white/10 p-2 rounded-full transition-colors backdrop-blur-md border border-white/5"><X size={18} className="text-white/80" /></button>
+                            <h3 className="text-lg font-bold text-text-main font-serif tracking-wide">Add to Playlist</h3>
+                            <button onClick={() => setShowPlaylistModal(false)} className="fc-card hover:bg-[var(--surface-elevated)] p-2 rounded-full transition-colors"><X size={18} className="text-text-muted" /></button>
                         </div>
 
                         <div className="space-y-3 max-h-[40vh] overflow-y-auto mb-6 custom-scrollbar pr-2">
                             {playlists.length === 0 ? (
-                                <div className="text-center py-8 px-4 rounded-2xl bg-white/5 border border-white/5 border-dashed">
-                                    <Music2 size={32} className="mx-auto text-white/20 mb-3" />
-                                    <p className="text-white/50 text-sm">No playlists yet</p>
+                                <div className="text-center py-8 px-4 rounded-2xl fc-card border-dashed">
+                                    <Music2 size={32} className="mx-auto text-text-muted/40 mb-3" />
+                                    <p className="text-text-muted text-sm">No playlists yet</p>
                                 </div>
                             ) : (
                                 playlists.map(pl => (
@@ -1191,14 +1191,14 @@ const SongDetail = ({ song, onBack, isFavorite, onToggleFavorite, playlists = []
                                             setShowPlaylistModal(false);
                                             setShowMenu(false);
                                         }}
-                                        className="w-full p-3 rounded-2xl bg-gradient-to-r from-white/5 to-white/[0.02] hover:from-white/10 hover:to-white/5 border border-white/5 flex items-center gap-4 transition-all group active:scale-[0.98]"
+                                        className="w-full p-3 rounded-2xl fc-card hover:bg-[var(--surface-elevated)] flex items-center gap-4 transition-all group active:scale-[0.98]"
                                     >
-                                        <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-indigo-500/20 to-purple-500/20 flex items-center justify-center group-hover:from-indigo-500/30 group-hover:to-purple-500/30 border border-white/5 shadow-inner">
-                                            <Music2 size={20} className="text-indigo-300 drop-shadow-sm" />
+                                        <div className="w-12 h-12 rounded-xl fc-accent-soft flex items-center justify-center">
+                                            <Music2 size={20} className="text-accent-violet" />
                                         </div>
                                         <div className="text-left">
-                                            <p className="text-white font-semibold text-sm tracking-wide group-hover:text-indigo-200 transition-colors">{pl.name}</p>
-                                            <p className="text-[11px] text-white/40 font-medium">{pl.songs.length} songs</p>
+                                            <p className="text-text-main font-semibold text-sm tracking-wide">{pl.name}</p>
+                                            <p className="text-[11px] text-text-muted font-medium">{pl.songs.length} songs</p>
                                         </div>
                                     </button>
                                 ))
@@ -1206,7 +1206,7 @@ const SongDetail = ({ song, onBack, isFavorite, onToggleFavorite, playlists = []
                         </div>
 
                         {/* Create New Inline Form */}
-                        <div className="pt-5 border-t border-white/10">
+                        <div className="pt-5 border-t border-[var(--surface-border)]">
                             {isCreatingPlaylist ? (
                                 <div className="flex gap-2 animate-fade-in">
                                     <input
@@ -1214,12 +1214,12 @@ const SongDetail = ({ song, onBack, isFavorite, onToggleFavorite, playlists = []
                                         placeholder="Playlist name..."
                                         value={newPlaylistName}
                                         onChange={(e) => setNewPlaylistName(e.target.value)}
-                                        className="flex-1 bg-black/20 border border-white/10 rounded-xl px-4 py-3 text-sm text-white placeholder-white/30 focus:outline-none focus:border-accent-violet/50 focus:bg-black/40 transition-all"
+                                        className="flex-1 bg-[var(--surface-elevated)] border border-[var(--surface-border)] rounded-xl px-4 py-3 text-sm text-text-main placeholder:text-text-muted focus:outline-none focus:border-accent-violet/50 transition-all"
                                         autoFocus
                                     />
                                     <button
                                         onClick={handleCreateAndAdd}
-                                        className="bg-accent-violet hover:bg-accent-violet/80 text-text-on-accent px-5 rounded-xl text-sm font-bold shadow-lg shadow-accent-violet/20 transition-all active:scale-95"
+                                        className="fc-accent-bg px-5 rounded-xl text-sm font-bold shadow-lg transition-all active:scale-95"
                                     >
                                         Add
                                     </button>
@@ -1227,9 +1227,9 @@ const SongDetail = ({ song, onBack, isFavorite, onToggleFavorite, playlists = []
                             ) : (
                                 <button
                                     onClick={() => setIsCreatingPlaylist(true)}
-                                    className="w-full py-3.5 border border-dashed border-white/10 rounded-xl text-white/60 hover:text-white hover:border-white/20 hover:bg-white/5 transition-all flex items-center justify-center gap-2 group active:scale-[0.99]"
+                                    className="w-full py-3.5 border border-dashed border-[var(--surface-border)] rounded-xl text-text-muted hover:text-text-main hover:bg-[var(--surface-elevated)] transition-all flex items-center justify-center gap-2 group active:scale-[0.99]"
                                 >
-                                    <div className="w-6 h-6 rounded-full bg-white/10 flex items-center justify-center group-hover:bg-accent-violet/20 transition-colors">
+                                    <div className="w-6 h-6 rounded-full bg-[var(--surface-elevated)] flex items-center justify-center group-hover:bg-accent-violet/20 transition-colors">
                                         <Plus size={14} className="group-hover:text-accent-violet" />
                                     </div>
                                     <span className="text-sm font-medium">Create New Playlist</span>
@@ -1250,39 +1250,39 @@ const SongDetail = ({ song, onBack, isFavorite, onToggleFavorite, playlists = []
             {showReportModal && (
                 <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
                     <div className={`fixed inset-0 bg-black/60 ${lowPowerMode ? 'backdrop-blur-none' : 'backdrop-blur-sm animate-fade-in'}`} onClick={() => setShowReportModal(false)} />
-                    <div className={`bg-[#1a1a2e] rounded-3xl p-6 w-full max-w-sm relative z-[101] border border-white/10 ${lowPowerMode ? 'shadow-none' : 'shadow-2xl animate-scale-in'}`}>
+                    <div className={`fc-solid rounded-3xl p-6 w-full max-w-sm relative z-[101] ${lowPowerMode ? 'shadow-none' : 'shadow-2xl animate-scale-in'}`}>
                         <div className="flex justify-between items-start mb-4">
                             <div>
-                                <h3 className="text-xl font-bold text-white mb-1">Report Video</h3>
-                                <p className="text-xs text-white/50 leading-relaxed">This video seems incorrect? You can report it below.</p>
+                                <h3 className="text-xl font-bold text-text-main mb-1">Report Video</h3>
+                                <p className="text-xs text-text-muted leading-relaxed">This video seems incorrect? You can report it below.</p>
                             </div>
-                            <button onClick={() => setShowReportModal(false)} className="w-8 h-8 rounded-full bg-white/5 hover:bg-white/10 flex items-center justify-center transition-colors">
-                                <X size={18} className="text-white/70" />
+                            <button onClick={() => setShowReportModal(false)} className="w-8 h-8 rounded-full fc-card hover:bg-[var(--surface-elevated)] flex items-center justify-center transition-colors">
+                                <X size={18} className="text-text-muted" />
                             </button>
                         </div>
                         <div className="space-y-4">
                             <div>
-                                <label className="block text-xs font-semibold text-white/70 mb-2 uppercase tracking-wide">Suggested Correct URL (Optional)</label>
+                                <label className="block text-xs font-semibold text-text-muted mb-2 uppercase tracking-wide">Suggested Correct URL (Optional)</label>
                                 <input
                                     type="text"
                                     value={reportUrl}
                                     onChange={(e) => setReportUrl(e.target.value)}
                                     placeholder="https://youtube.com/watch?v=..."
-                                    className="w-full bg-black/30 border border-white/10 rounded-xl px-4 py-3 text-white placeholder-white/30 focus:outline-none focus:border-accent-violet transition-colors text-sm"
+                                    className="w-full bg-[var(--surface-elevated)] border border-[var(--surface-border)] rounded-xl px-4 py-3 text-text-main placeholder:text-text-muted focus:outline-none focus:border-accent-violet transition-colors text-sm"
                                     autoFocus
                                 />
                             </div>
                             <div className="pt-2">
                                 <button
                                     onClick={submitReport}
-                                    className="w-full py-3 rounded-xl bg-accent-violet hover:bg-accent-violet/90 text-text-on-accent font-bold transition-all active:scale-95 flex items-center justify-center gap-2"
+                                    className="w-full py-3 rounded-xl fc-accent-bg font-bold transition-all active:scale-95 flex items-center justify-center gap-2"
                                 >
                                     <Flag size={18} />
                                     Submit Report
                                 </button>
                                 <button
                                     onClick={() => setShowReportModal(false)}
-                                    className="w-full py-3 rounded-xl bg-transparent hover:bg-white/5 text-white/70 font-semibold transition-all mt-2"
+                                    className="w-full py-3 rounded-xl bg-transparent hover:bg-[var(--surface-elevated)] text-text-muted font-semibold transition-all mt-2"
                                 >
                                     Cancel
                                 </button>

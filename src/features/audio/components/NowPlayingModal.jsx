@@ -18,6 +18,7 @@ import {
   Disc3,
   Moon,
   ChevronUp,
+  X,
 } from 'lucide-react';
 import { useAudioPlayer } from '../store/AudioPlayerContext';
 import { audioBridge } from '../nativeAudioBridge';
@@ -25,9 +26,11 @@ import { formatDuration, formatTrackSubtitle, parseLrcLines } from '../audioServ
 import QueueDrawer from './QueueDrawer';
 
 /**
- * Full-screen Now Playing player modal with 3 selectable visual styles ('halo' | 'cover' | 'compact'),
- * circular live frequency wave visualizer, expandable synced .lrc lyrics, Sleep Timer & Queue Drawer.
+ * Full-screen Now Playing player modal with 3 selectable control dock styles
+ * ('glass' Glass Dock | 'pill' Control Pill | 'halo' Halo + Peek),
+ * circular live frequency wave visualizer, expandable synced .lrc lyrics & Scripture peek.
  */
+const VALID_PLAYER_STYLES = ['glass', 'pill', 'halo'];
 const NowPlayingModal = ({ onOpenBibleRef, onOpenLinkedSong, onOpenArtist }) => {
   const {
     queue,
@@ -60,9 +63,13 @@ const NowPlayingModal = ({ onOpenBibleRef, onOpenLinkedSong, onOpenArtist }) => 
     cycleRepeat,
     toggleShuffle,
     cycleSleepTimer,
+    stop,
   } = useAudioPlayer();
 
-  const [playerStyle, setPlayerStyle] = useState(() => localStorage.getItem('fc_player_style') || 'halo');
+  const [playerStyle, setPlayerStyle] = useState(() => {
+    const saved = localStorage.getItem('fc_player_style');
+    return VALID_PLAYER_STYLES.includes(saved) ? saved : 'glass';
+  });
   const [lyricsExpanded, setLyricsExpanded] = useState(false);
   const canvasRef = useRef(null);
 
@@ -85,9 +92,9 @@ const NowPlayingModal = ({ onOpenBibleRef, onOpenLinkedSong, onOpenArtist }) => 
     return () => window.removeEventListener('app:back_requested', onBack);
   }, [isFullPlayerOpen, isQueueOpen, lyricsExpanded, setIsFullPlayerOpen]);
 
-  // Circular radial spectrum visualizer loop
+  // Circular radial spectrum visualizer loop (always active behind art when lyrics are collapsed)
   useEffect(() => {
-    if (!isFullPlayerOpen || lyricsExpanded || playerStyle === 'cover') return undefined;
+    if (!isFullPlayerOpen || lyricsExpanded) return undefined;
     const canvas = canvasRef.current;
     if (!canvas) return undefined;
     const ctx = canvas.getContext('2d');
@@ -100,7 +107,7 @@ const NowPlayingModal = ({ onOpenBibleRef, onOpenLinkedSong, onOpenArtist }) => 
       const cy = h / 2;
       ctx.clearRect(0, 0, w, h);
 
-      const radius = playerStyle === 'halo' ? 84 : 74;
+      const radius = playerStyle === 'halo' ? 86 : 78;
       const count = 36;
       ctx.save();
       ctx.translate(cx, cy);
@@ -193,28 +200,40 @@ const NowPlayingModal = ({ onOpenBibleRef, onOpenLinkedSong, onOpenArtist }) => 
               </p>
             </div>
 
-            <button
-              type="button"
-              onClick={() => setIsQueueOpen(true)}
-              className="w-10 h-10 rounded-full fc-card flex items-center justify-center text-text-main active:scale-95"
-              aria-label="Queue & Song Options"
-            >
-              <MoreHorizontal size={19} />
-            </button>
+            <div className="flex items-center gap-1.5 shrink-0">
+              <button
+                type="button"
+                onClick={() => setIsQueueOpen(true)}
+                className="w-10 h-10 rounded-full fc-card flex items-center justify-center text-text-main active:scale-95"
+                aria-label="Queue & Song Options"
+                title="Queue & Options"
+              >
+                <MoreHorizontal size={19} />
+              </button>
+              <button
+                type="button"
+                onClick={stop}
+                className="w-10 h-10 rounded-full fc-card flex items-center justify-center text-text-muted hover:text-rose-500 active:scale-95"
+                aria-label="Stop & Close Player"
+                title="Stop & Close Player"
+              >
+                <X size={18} />
+              </button>
+            </div>
           </div>
 
           <div className="flex justify-center">
             <div className="inline-flex p-1 rounded-full fc-card gap-1">
               {[
-                { id: 'halo', label: 'Wave Halo' },
-                { id: 'cover', label: 'Square Art' },
-                { id: 'compact', label: 'Minimal' },
+                { id: 'glass', label: 'Glass Dock' },
+                { id: 'pill', label: 'Control Pill' },
+                { id: 'halo', label: 'Halo + Peek' },
               ].map((s) => (
                 <button
                   key={s.id}
                   type="button"
                   onClick={() => setPlayerStyle(s.id)}
-                  className={`px-3 py-1 rounded-full text-[11px] font-bold transition ${
+                  className={`px-3 py-1 rounded-full text-xs font-bold transition ${
                     playerStyle === s.id ? 'fc-accent-bg shadow-sm' : 'text-text-muted'
                   }`}
                 >
@@ -225,20 +244,20 @@ const NowPlayingModal = ({ onOpenBibleRef, onOpenLinkedSong, onOpenArtist }) => 
           </div>
         </div>
 
-        {/* Center Stage: Live Visualizer / Art OR Expanded Synced Lyrics */}
+        {/* Center Stage: Live Circular Wave Visualizer OR Expanded Synced Lyrics */}
         {lyricsExpanded ? (
           <div
-            className="my-3 rounded-3xl p-4 text-white shadow-2xl flex-1 flex flex-col justify-between min-h-[250px] overflow-hidden"
+            className="my-3 rounded-3xl p-4 text-white shadow-2xl flex-1 flex flex-col justify-between min-h-[240px] overflow-hidden"
             style={{ background: currentTrack.gradient || 'var(--hero-bg)' }}
           >
             <div className="flex items-center justify-between gap-2 pb-2 border-b border-white/15">
-              <span className="px-2.5 py-0.5 rounded-full bg-black/25 text-[11px] font-bold">
+              <span className="px-2.5 py-0.5 rounded-full bg-black/25 text-xs font-bold">
                 {parsedLyrics.some((l) => l.hasTimestamp) ? 'Live Synced Lyrics (.lrc)' : 'Worship Lyrics'}
               </span>
               <button
                 type="button"
                 onClick={() => setLyricsExpanded(false)}
-                className="px-2.5 py-0.5 rounded-full bg-black/25 text-[11px] font-bold"
+                className="px-2.5 py-0.5 rounded-full bg-black/25 text-xs font-bold"
               >
                 Show Art
               </button>
@@ -279,9 +298,9 @@ const NowPlayingModal = ({ onOpenBibleRef, onOpenLinkedSong, onOpenArtist }) => 
                     setIsFullPlayerOpen(false);
                     onOpenBibleRef?.(currentTrack.bibleRefs[0]);
                   }}
-                  className="px-2.5 py-1 rounded-full bg-white/15 text-[11px] font-bold inline-flex items-center gap-1"
+                  className="px-2.5 py-1 rounded-full bg-white/15 text-xs font-bold inline-flex items-center gap-1"
                 >
-                  <BookOpen size={11} />
+                  <BookOpen size={12} />
                   {currentTrack.bibleRefs[0]}
                 </button>
               ) : (
@@ -295,7 +314,7 @@ const NowPlayingModal = ({ onOpenBibleRef, onOpenLinkedSong, onOpenArtist }) => 
                     setIsFullPlayerOpen(false);
                     onOpenLinkedSong?.(currentTrack.linkedSongId);
                   }}
-                  className="px-2.5 py-1 rounded-full bg-white/20 text-[11px] font-bold"
+                  className="px-2.5 py-1 rounded-full bg-white/20 text-xs font-bold"
                 >
                   Open Lyrics &amp; Chords →
                 </button>
@@ -303,233 +322,381 @@ const NowPlayingModal = ({ onOpenBibleRef, onOpenLinkedSong, onOpenArtist }) => 
             </div>
           </div>
         ) : (
-          <div className="relative flex items-center justify-center my-2 shrink-0 h-[230px]">
-            {playerStyle !== 'cover' && (
-              <canvas
-                ref={canvasRef}
-                width={230}
-                height={230}
-                className="absolute inset-0 m-auto pointer-events-none"
-              />
-            )}
-
-            {playerStyle === 'cover' ? (
-              <div
-                className="w-48 h-48 rounded-[28px] shadow-2xl border border-white/15 flex flex-col items-center justify-center text-white relative z-10 overflow-hidden"
-                style={{ background: currentTrack.gradient || 'var(--hero-bg)' }}
-              >
-                {currentTrack.artworkUrl ? (
-                  <img
-                    src={currentTrack.artworkUrl}
-                    alt={currentTrack.title}
-                    className="w-full h-full object-cover"
-                  />
-                ) : (
-                  <>
-                    <Music2 size={44} className="opacity-90" />
-                    <span className="text-[11px] font-bold uppercase tracking-wider opacity-80 mt-2">
-                      {currentTrack.languageLabel || 'Worship Audio'}
-                    </span>
-                  </>
-                )}
-              </div>
-            ) : (
-              <div
-                className={`${
-                  playerStyle === 'halo' ? 'w-36 h-36' : 'w-32 h-32'
-                } rounded-full shadow-2xl border-4 border-white/20 flex flex-col items-center justify-center text-white relative z-10 overflow-hidden`}
-                style={{ background: currentTrack.gradient || 'var(--hero-bg)' }}
-              >
-                {currentTrack.artworkUrl ? (
-                  <img
-                    src={currentTrack.artworkUrl}
-                    alt={currentTrack.title}
-                    className="w-full h-full object-cover"
-                  />
-                ) : (
-                  <>
-                    <Disc3 size={32} className={isPlaying ? 'animate-spin' : ''} style={{ animationDuration: '9s' }} />
-                    <span className="text-[11px] font-bold opacity-85 mt-1">
-                      {isBuffering ? 'Buffering' : isPlaying ? 'Playing' : 'Paused'}
-                    </span>
-                  </>
-                )}
-              </div>
-            )}
+          <div className="relative flex items-center justify-center my-1 shrink-0 h-[232px]">
+            <canvas
+              ref={canvasRef}
+              width={232}
+              height={232}
+              className="absolute inset-0 m-auto pointer-events-none"
+            />
+            <div
+              className={`${
+                playerStyle === 'halo' ? 'w-40 h-40' : 'w-36 h-36'
+              } rounded-full shadow-2xl border-4 border-white/20 flex flex-col items-center justify-center text-white relative z-10 overflow-hidden transition-all`}
+              style={{ background: currentTrack.gradient || 'var(--hero-bg)' }}
+            >
+              {currentTrack.artworkUrl ? (
+                <img
+                  src={currentTrack.artworkUrl}
+                  alt={currentTrack.title}
+                  className="w-full h-full object-cover"
+                />
+              ) : (
+                <>
+                  <Disc3 size={34} className={isPlaying ? 'animate-spin' : ''} style={{ animationDuration: '9s' }} />
+                  <span className="text-xs font-bold opacity-85 mt-1">
+                    {isBuffering ? 'Buffering' : isPlaying ? 'Playing' : 'Paused'}
+                  </span>
+                </>
+              )}
+            </div>
           </div>
         )}
 
-        {/* Title, Subtitle, Progress Bar & Transport */}
-        <div className="space-y-3.5 shrink-0">
-          <div className="flex items-start justify-between gap-3">
-            <div className="min-w-0 flex-1">
-              <h2 className="text-lg font-extrabold text-text-main truncate">{currentTrack.title}</h2>
-              {currentTrack.artistIds?.length > 0 ? (
+        {/* Controls Section — switches cleanly between Glass Dock, Control Pill, and Halo + Peek */}
+        <div className="space-y-3 shrink-0">
+          {playerStyle === 'glass' && (
+            <>
+              <div className="fc-card rounded-3xl p-4 space-y-3 shadow-xl backdrop-blur-md">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0 flex-1">
+                    <h2 className="text-base font-extrabold text-text-main truncate">{currentTrack.title}</h2>
+                    {currentTrack.artistIds?.length > 0 ? (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setIsFullPlayerOpen(false);
+                          onOpenArtist?.(currentTrack.artistIds[0]);
+                        }}
+                        className="text-xs text-text-muted hover:text-accent-violet font-semibold truncate text-left"
+                      >
+                        {subtitle} →
+                      </button>
+                    ) : (
+                      <p className="text-xs text-text-muted truncate">{subtitle}</p>
+                    )}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => toggleLike(currentTrack.id)}
+                    className={`w-10 h-10 rounded-full fc-solid flex items-center justify-center shrink-0 active:scale-90 ${
+                      isLiked ? 'text-rose-500' : 'text-text-muted'
+                    }`}
+                    aria-label="Like Track"
+                  >
+                    <Heart size={18} className={isLiked ? 'fill-current' : ''} />
+                  </button>
+                </div>
+
+                {/* Scrubber */}
+                <div className="space-y-1">
+                  <input
+                    type="range"
+                    min={0}
+                    max={safeDuration}
+                    value={Math.min(elapsed, safeDuration)}
+                    onChange={(e) => seek(Number(e.target.value))}
+                    className="w-full h-1.5 rounded-lg appearance-none cursor-pointer accent-[var(--accent-violet)]"
+                    style={{
+                      background: `linear-gradient(to right, var(--accent-violet) ${progressPct}%, rgba(128,128,160,0.28) ${progressPct}%)`,
+                    }}
+                  />
+                  <div className="flex justify-between text-xs font-bold text-text-muted tabular-nums">
+                    <span>{formatDuration(elapsed)}</span>
+                    <span>{formatDuration(safeDuration)}</span>
+                  </div>
+                </div>
+
+                {/* 5-Control Circular Dock */}
+                <div className="flex items-center justify-center gap-4 pt-0.5">
+                  <button
+                    type="button"
+                    onClick={toggleShuffle}
+                    className={`w-9 h-9 rounded-full flex items-center justify-center ${shuffle ? 'fc-accent-soft text-accent-violet' : 'text-text-muted'}`}
+                    aria-label="Shuffle"
+                  >
+                    <Shuffle size={17} />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={prevTrack}
+                    className="w-10 h-10 rounded-full fc-solid flex items-center justify-center text-text-main active:scale-90"
+                    aria-label="Previous"
+                  >
+                    <SkipBack size={19} className="fill-current" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={togglePlay}
+                    className="w-14 h-14 rounded-full fc-accent-bg flex items-center justify-center shadow-lg active:scale-95 transition-transform"
+                    aria-label={isPlaying ? 'Pause' : 'Play'}
+                  >
+                    {isPlaying ? <Pause size={22} className="fill-current" /> : <Play size={22} className="fill-current ml-0.5" />}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={nextTrack}
+                    className="w-10 h-10 rounded-full fc-solid flex items-center justify-center text-text-main active:scale-90"
+                    aria-label="Next"
+                  >
+                    <SkipForward size={19} className="fill-current" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={cycleRepeat}
+                    className={`w-9 h-9 rounded-full flex items-center justify-center relative ${repeat !== 'off' ? 'fc-accent-soft text-accent-violet' : 'text-text-muted'}`}
+                    aria-label="Repeat Mode"
+                  >
+                    <Repeat size={17} />
+                    {repeat === 'one' && <span className="absolute -top-0.5 -right-0.5 text-[10px] font-black">1</span>}
+                  </button>
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between px-1 text-xs">
+                <button
+                  type="button"
+                  onClick={() => setIsQueueOpen(true)}
+                  className="font-bold text-accent-violet inline-flex items-center gap-1.5"
+                >
+                  <ListMusic size={15} />
+                  <span>Up Next ({Math.max(0, queue.length - currentIndex - 1)})</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setLyricsExpanded((v) => !v)}
+                  className={`font-semibold inline-flex items-center gap-1.5 ${lyricsExpanded ? 'text-accent-violet' : 'text-text-muted'}`}
+                >
+                  <Mic size={14} />
+                  <span>Synced Lyrics</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={cycleSleepTimer}
+                  className={`font-semibold inline-flex items-center gap-1.5 ${sleepTimer !== 'off' ? 'text-amber-500' : 'text-text-muted'}`}
+                >
+                  <Moon size={14} />
+                  <span>{sleepTimer === 'off' ? 'Sleep' : sleepTimer}</span>
+                </button>
+              </div>
+            </>
+          )}
+
+          {playerStyle === 'pill' && (
+            <>
+              <div className="min-w-0">
+                <h2 className="text-lg font-extrabold text-text-main truncate">{currentTrack.title}</h2>
+                {currentTrack.artistIds?.length > 0 ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsFullPlayerOpen(false);
+                      onOpenArtist?.(currentTrack.artistIds[0]);
+                    }}
+                    className="text-xs text-text-muted hover:text-accent-violet font-semibold truncate"
+                  >
+                    {subtitle} →
+                  </button>
+                ) : (
+                  <p className="text-xs text-text-muted truncate">{subtitle}</p>
+                )}
+              </div>
+
+              <div className="space-y-1">
+                <input
+                  type="range"
+                  min={0}
+                  max={safeDuration}
+                  value={Math.min(elapsed, safeDuration)}
+                  onChange={(e) => seek(Number(e.target.value))}
+                  className="w-full h-1.5 rounded-lg appearance-none cursor-pointer accent-[var(--accent-violet)]"
+                  style={{
+                    background: `linear-gradient(to right, var(--accent-violet) ${progressPct}%, rgba(128,128,160,0.28) ${progressPct}%)`,
+                  }}
+                />
+                <div className="flex justify-between text-xs font-bold text-text-muted tabular-nums">
+                  <span>{formatDuration(elapsed)}</span>
+                  <span>{formatDuration(safeDuration)}</span>
+                </div>
+              </div>
+
+              {/* Floating Pill Transport */}
+              <div className="flex items-center justify-center gap-3">
+                <button
+                  type="button"
+                  onClick={toggleShuffle}
+                  className={`w-9 h-9 rounded-full flex items-center justify-center ${shuffle ? 'fc-accent-soft text-accent-violet' : 'text-text-muted'}`}
+                  aria-label="Shuffle"
+                >
+                  <Shuffle size={17} />
+                </button>
+                <div className="fc-card rounded-full px-3 py-1.5 flex items-center gap-3 shadow-lg">
+                  <button type="button" onClick={prevTrack} className="w-10 h-10 rounded-full flex items-center justify-center text-text-main active:scale-90" aria-label="Previous">
+                    <SkipBack size={20} className="fill-current" />
+                  </button>
+                  <button type="button" onClick={togglePlay} className="w-14 h-14 rounded-full fc-accent-bg flex items-center justify-center shadow active:scale-95" aria-label={isPlaying ? 'Pause' : 'Play'}>
+                    {isPlaying ? <Pause size={22} className="fill-current" /> : <Play size={22} className="fill-current ml-0.5" />}
+                  </button>
+                  <button type="button" onClick={nextTrack} className="w-10 h-10 rounded-full flex items-center justify-center text-text-main active:scale-90" aria-label="Next">
+                    <SkipForward size={20} className="fill-current" />
+                  </button>
+                </div>
+                <button
+                  type="button"
+                  onClick={cycleRepeat}
+                  className={`w-9 h-9 rounded-full flex items-center justify-center relative ${repeat !== 'off' ? 'fc-accent-soft text-accent-violet' : 'text-text-muted'}`}
+                  aria-label="Repeat Mode"
+                >
+                  <Repeat size={17} />
+                  {repeat === 'one' && <span className="absolute -top-0.5 -right-0.5 text-[10px] font-black">1</span>}
+                </button>
+              </div>
+
+              <div className="grid grid-cols-5 pt-2 border-t border-[var(--surface-border)] text-xs font-semibold text-text-muted">
+                <button type="button" onClick={() => toggleLike(currentTrack.id)} className={`flex flex-col items-center gap-1 py-1 ${isLiked ? 'text-rose-500 font-bold' : ''}`}>
+                  <Heart size={16} className={isLiked ? 'fill-current' : ''} />
+                  <span>Like</span>
+                </button>
+                <button type="button" onClick={() => setLyricsExpanded((v) => !v)} className={`flex flex-col items-center gap-1 py-1 ${lyricsExpanded ? 'text-accent-violet font-bold' : ''}`}>
+                  <Mic size={16} />
+                  <span>Lyrics</span>
+                </button>
+                <button type="button" onClick={cycleSpeed} className="flex flex-col items-center gap-1 py-1 text-text-main">
+                  <span className="text-xs font-extrabold">{speed}x</span>
+                  <span>Speed</span>
+                </button>
+                <button type="button" onClick={() => setIsQueueOpen(true)} className="flex flex-col items-center gap-1 py-1">
+                  <ListMusic size={16} />
+                  <span>Queue</span>
+                </button>
+                <button type="button" onClick={() => (isSavedOffline ? removeOffline(currentTrack.id) : downloadTrack(currentTrack))} className={`flex flex-col items-center gap-1 py-1 ${isSavedOffline ? 'text-emerald-500 font-bold' : ''}`}>
+                  {isSavedOffline ? <Check size={16} /> : <Download size={16} />}
+                  <span>{dlPct !== undefined ? `${dlPct}%` : isSavedOffline ? 'Saved' : 'Save'}</span>
+                </button>
+              </div>
+            </>
+          )}
+
+          {playerStyle === 'halo' && (
+            <>
+              <div className="text-center min-w-0">
+                <h2 className="text-lg font-extrabold text-text-main truncate px-2">{currentTrack.title}</h2>
+                {currentTrack.artistIds?.length > 0 ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsFullPlayerOpen(false);
+                      onOpenArtist?.(currentTrack.artistIds[0]);
+                    }}
+                    className="text-xs text-text-muted hover:text-accent-violet font-semibold truncate"
+                  >
+                    {subtitle} →
+                  </button>
+                ) : (
+                  <p className="text-xs text-text-muted truncate">{subtitle}</p>
+                )}
+              </div>
+
+              <div className="space-y-1">
+                <input
+                  type="range"
+                  min={0}
+                  max={safeDuration}
+                  value={Math.min(elapsed, safeDuration)}
+                  onChange={(e) => seek(Number(e.target.value))}
+                  className="w-full h-1.5 rounded-lg appearance-none cursor-pointer accent-[var(--accent-violet)]"
+                  style={{
+                    background: `linear-gradient(to right, var(--accent-violet) ${progressPct}%, rgba(128,128,160,0.28) ${progressPct}%)`,
+                  }}
+                />
+                <div className="flex justify-between text-xs font-bold text-text-muted tabular-nums">
+                  <span>{formatDuration(elapsed)}</span>
+                  <span>{formatDuration(safeDuration)}</span>
+                </div>
+              </div>
+
+              <div className="flex items-center justify-center gap-6">
+                <button type="button" onClick={toggleShuffle} className={`p-2 rounded-full ${shuffle ? 'text-accent-violet' : 'text-text-muted'}`} aria-label="Shuffle">
+                  <Shuffle size={18} />
+                </button>
+                <button type="button" onClick={prevTrack} className="p-2 text-text-main active:scale-90" aria-label="Previous">
+                  <SkipBack size={24} className="fill-current" />
+                </button>
+                <button type="button" onClick={togglePlay} className="w-16 h-16 rounded-full fc-accent-bg flex items-center justify-center shadow-xl active:scale-95 transition-transform" aria-label={isPlaying ? 'Pause' : 'Play'}>
+                  {isPlaying ? <Pause size={24} className="fill-current" /> : <Play size={24} className="fill-current ml-0.5" />}
+                </button>
+                <button type="button" onClick={nextTrack} className="p-2 text-text-main active:scale-90" aria-label="Next">
+                  <SkipForward size={24} className="fill-current" />
+                </button>
+                <button type="button" onClick={() => toggleLike(currentTrack.id)} className={`p-2 rounded-full ${isLiked ? 'text-rose-500' : 'text-text-muted'}`} aria-label="Like Track">
+                  <Heart size={20} className={isLiked ? 'fill-current' : ''} />
+                </button>
+              </div>
+
+              {nextUp && (
+                <button
+                  type="button"
+                  onClick={() => setIsQueueOpen(true)}
+                  className="w-full fc-card rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-2 text-left"
+                >
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <div
+                      className="w-8 h-8 rounded-lg shrink-0 flex items-center justify-center text-white"
+                      style={{ background: nextUp.gradient || 'var(--hero-bg)' }}
+                    >
+                      <Music2 size={14} />
+                    </div>
+                    <div className="min-w-0">
+                      <p className="text-[11px] font-bold uppercase text-text-muted">Up Next</p>
+                      <p className="text-xs font-bold text-text-main truncate">{nextUp.title}</p>
+                    </div>
+                  </div>
+                  <span className="text-xs font-bold text-accent-violet inline-flex items-center gap-1 shrink-0">
+                    Queue <ChevronUp size={14} />
+                  </span>
+                </button>
+              )}
+            </>
+          )}
+
+          {/* Standout Peek Row below Controls (Bible Link + Lyrics Card) */}
+          <div className="pt-2 border-t border-[var(--surface-border)] space-y-2">
+            <div className="flex items-center justify-between gap-2 text-xs">
+              {(currentTrack.bibleRefs || []).length > 0 ? (
                 <button
                   type="button"
                   onClick={() => {
                     setIsFullPlayerOpen(false);
-                    onOpenArtist?.(currentTrack.artistIds[0]);
+                    onOpenBibleRef?.(currentTrack.bibleRefs[0]);
                   }}
-                  className="text-xs text-text-muted hover:text-accent-violet font-semibold truncate"
+                  className="px-2.5 py-1 rounded-full font-bold inline-flex items-center gap-1"
+                  style={{ background: 'var(--gold-soft)', color: 'var(--gold-ink)' }}
                 >
-                  {subtitle} →
+                  <BookOpen size={12} />
+                  <span>{currentTrack.bibleRefs[0]} → Bible</span>
                 </button>
               ) : (
-                <p className="text-xs text-text-muted truncate">{subtitle}</p>
+                <span />
               )}
+              <span className="text-xs text-text-muted font-semibold">{speed}x · AAC</span>
             </div>
 
-            <button
-              type="button"
-              onClick={() => toggleLike(currentTrack.id)}
-              className={`w-10 h-10 rounded-full fc-card flex items-center justify-center shrink-0 active:scale-90 ${
-                isLiked ? 'text-rose-500' : 'text-text-muted'
-              }`}
-              aria-label="Like Track"
-            >
-              <Heart size={18} className={isLiked ? 'fill-current' : ''} />
-            </button>
+            {parsedLyrics.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setLyricsExpanded((v) => !v)}
+                className="w-full fc-card rounded-2xl p-3 flex items-center justify-between gap-2 text-left active:scale-[0.99]"
+              >
+                <div className="min-w-0">
+                  <div className="text-xs text-accent-violet font-bold">Worship Lyrics &amp; Synced Verse</div>
+                  <div className="text-xs text-text-muted truncate">{parsedLyrics[0]?.text}</div>
+                </div>
+                <span className="text-xs text-accent-violet font-bold shrink-0">
+                  {lyricsExpanded ? 'Close' : 'Expand ↗'}
+                </span>
+              </button>
+            )}
           </div>
-
-          {/* Scrubber */}
-          <div className="space-y-1">
-            <input
-              type="range"
-              min={0}
-              max={safeDuration}
-              value={Math.min(elapsed, safeDuration)}
-              onChange={(e) => seek(Number(e.target.value))}
-              className="w-full h-1.5 rounded-lg appearance-none cursor-pointer accent-[var(--accent-violet)]"
-              style={{
-                background: `linear-gradient(to right, var(--accent-violet) ${progressPct}%, rgba(128,128,160,0.25) ${progressPct}%)`,
-              }}
-            />
-            <div className="flex justify-between text-[11px] font-bold text-text-muted tabular-nums">
-              <span>{formatDuration(elapsed)}</span>
-              <span>{formatDuration(safeDuration)}</span>
-            </div>
-          </div>
-
-          {/* Main Transport Controls */}
-          <div className="flex items-center justify-between px-2">
-            <button
-              type="button"
-              onClick={toggleShuffle}
-              className={`p-2 rounded-full ${shuffle ? 'text-accent-violet' : 'text-text-muted'}`}
-              aria-label="Shuffle"
-            >
-              <Shuffle size={18} />
-            </button>
-
-            <button
-              type="button"
-              onClick={prevTrack}
-              className="p-2 text-text-main active:scale-90"
-              aria-label="Previous"
-            >
-              <SkipBack size={24} className="fill-current" />
-            </button>
-
-            <button
-              type="button"
-              onClick={togglePlay}
-              className="w-16 h-16 rounded-full fc-accent-bg flex items-center justify-center shadow-xl active:scale-95 transition-transform"
-              aria-label={isPlaying ? 'Pause' : 'Play'}
-            >
-              {isPlaying ? (
-                <Pause size={24} className="fill-current" />
-              ) : (
-                <Play size={24} className="fill-current ml-0.5" />
-              )}
-            </button>
-
-            <button
-              type="button"
-              onClick={nextTrack}
-              className="p-2 text-text-main active:scale-90"
-              aria-label="Next"
-            >
-              <SkipForward size={24} className="fill-current" />
-            </button>
-
-            <button
-              type="button"
-              onClick={cycleRepeat}
-              className={`p-2 rounded-full relative ${repeat !== 'off' ? 'text-accent-violet' : 'text-text-muted'}`}
-              aria-label="Repeat Mode"
-            >
-              <Repeat size={18} />
-              {repeat === 'one' && (
-                <span className="absolute -top-0.5 -right-0.5 text-[9px] font-black">1</span>
-              )}
-            </button>
-          </div>
-
-          {/* Utility Row: Speed | Lyrics | Sleep | Offline | Queue */}
-          <div className="grid grid-cols-5 gap-1 pt-2 border-t border-[var(--surface-border)] text-[11px] font-semibold text-text-muted">
-            <button
-              type="button"
-              onClick={cycleSpeed}
-              className="flex flex-col items-center gap-1 py-1 text-text-main"
-            >
-              <span className="text-xs font-extrabold">{speed}x</span>
-              <span>Speed</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setLyricsExpanded((v) => !v)}
-              className={`flex flex-col items-center gap-1 py-1 ${lyricsExpanded ? 'text-accent-violet font-bold' : ''}`}
-            >
-              <Mic size={16} />
-              <span>Lyrics</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={cycleSleepTimer}
-              className={`flex flex-col items-center gap-1 py-1 ${sleepTimer !== 'off' ? 'text-amber-500 font-bold' : ''}`}
-            >
-              <Moon size={16} />
-              <span>{sleepTimer === 'off' ? 'Sleep' : sleepTimer}</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => (isSavedOffline ? removeOffline(currentTrack.id) : downloadTrack(currentTrack))}
-              className={`flex flex-col items-center gap-1 py-1 ${isSavedOffline ? 'text-emerald-500 font-bold' : ''}`}
-            >
-              {isSavedOffline ? <Check size={16} /> : <Download size={16} />}
-              <span>{dlPct !== undefined ? `${dlPct}%` : isSavedOffline ? 'Saved' : 'Save'}</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setIsQueueOpen(true)}
-              className="flex flex-col items-center gap-1 py-1"
-            >
-              <ListMusic size={16} />
-              <span>Queue</span>
-            </button>
-          </div>
-
-          {/* Up Next Pill Peek */}
-          {nextUp && (
-            <button
-              type="button"
-              onClick={() => setIsQueueOpen(true)}
-              className="w-full fc-card rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-2 text-left"
-            >
-              <div className="min-w-0">
-                <p className="text-[10px] font-bold uppercase text-text-muted">Up Next</p>
-                <p className="text-xs font-bold text-text-main truncate">{nextUp.title}</p>
-              </div>
-              <span className="text-xs font-bold text-accent-violet inline-flex items-center gap-1 shrink-0">
-                Queue <ChevronUp size={14} />
-              </span>
-            </button>
-          )}
         </div>
       </div>
 

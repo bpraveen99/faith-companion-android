@@ -230,74 +230,73 @@ const SongList = ({ category, onBack, onSongSelect, onAddSongToPlaylist, onRemov
     }, [songs]);
 
     return (
-        <div className="fixed inset-0 bg-[#0f1016] z-50 animate-fade-in flex flex-col h-screen">
+        <div className="fixed inset-0 fc-canvas z-50 animate-fade-in flex flex-col h-screen">
             {/* Dynamic Background Mesh */}
             <div className="absolute top-[-10%] right-[-5%] w-[500px] h-[500px] bg-accent-violet/10 rounded-full blur-[100px] pointer-events-none" />
             <div className="absolute bottom-[-10%] left-[-10%] w-[400px] h-[400px] bg-blue-600/10 rounded-full blur-[100px] pointer-events-none" />
 
             {/* Top Navigation Protector to hide scrolling text above the dynamic island pill */}
             <div
-                className={`fixed top-0 left-0 right-0 z-[39] bg-[#0f1016] pointer-events-none transition-opacity duration-500 ${scrolled ? 'opacity-100' : 'opacity-0'}`}
+                className={`fixed top-0 left-0 right-0 z-[39] fc-canvas pointer-events-none transition-opacity duration-500 ${scrolled ? 'opacity-100' : 'opacity-0'}`}
                 style={{ height: 'calc(env(safe-area-inset-top, 0px) + 0.6rem)' }}
             />
 
             {/* Premium Header - Dynamic Island Style */}
             <div className={`
-                fixed z-40 transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)]
-                ${scrolled
-                    ? 'left-2 right-2 rounded-[2rem] bg-[#0f1016]/80 backdrop-blur-3xl border border-white/10 shadow-2xl'
-                    : 'left-0 right-0 bg-transparent border border-transparent rounded-[2rem]'}
+                fixed z-40 transition-[left,right,padding] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)]
+                ${scrolled ? 'left-2 right-2' : 'left-0 right-0'}
             `} style={{
                     top: scrolled ? 'calc(env(safe-area-inset-top, 0px) + 0.5rem)' : '0px',
-                    paddingTop: scrolled ? '0.5rem' : 'calc(1.25rem + env(safe-area-inset-top, 0px))',
-                    paddingBottom: scrolled ? '0.5rem' : '1.25rem'
+                    paddingTop: scrolled ? '0.45rem' : 'calc(1.15rem + env(safe-area-inset-top, 0px))',
+                    paddingBottom: scrolled ? '0.45rem' : '1.15rem'
                 }}>
-                <div className={`px-5 flex items-center justify-between gap-4 transition-all duration-500 ${scrolled ? 'px-2' : ''}`}>
+                <div className={`absolute inset-0 -z-10 fc-nav shadow-xl rounded-[2rem] pointer-events-none transition-opacity duration-300 ${scrolled ? 'opacity-100' : 'opacity-0'}`} />
+                <div className={`px-5 flex items-center justify-between gap-3 transition-[padding] duration-500 ${scrolled ? 'px-2.5' : ''}`}>
                     {showSearch ? (
                         <div className="flex-1 flex items-center gap-3 animate-fade-in-right">
                             <div className="flex-1 relative">
-                                <SearchIcon size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-white/50" />
+                                <SearchIcon size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-text-muted" />
                                 <input
                                     type="text"
                                     autoFocus
                                     placeholder={`Search in ${category?.name || 'songs'}...`}
                                     value={searchQuery}
                                     onChange={(e) => setSearchQuery(e.target.value)}
-                                    className="w-full bg-white/10 border border-white/10 rounded-xl pl-10 pr-4 py-2.5 text-white placeholder-white/40 focus:outline-none focus:bg-white/15 focus:border-accent-violet/50 transition-all font-sans"
+                                    className="w-full fc-card rounded-xl pl-10 pr-4 py-2.5 text-text-main placeholder:text-text-muted focus:outline-none focus:border-accent-violet/50 transition-all font-sans"
                                 />
                             </div>
                             <button
                                 onClick={() => { setShowSearch(false); setSearchQuery(''); }}
-                                className="p-2.5 rounded-full hover:bg-white/10 text-white/70 transition-colors"
+                                className="p-2.5 rounded-full hover:bg-[var(--surface-elevated)] text-text-muted transition-colors"
                             >
                                 <ArrowLeft size={20} />
                             </button>
                         </div>
                     ) : (
                         <>
-                            <div className="flex items-center gap-4 flex-1 min-w-0">
+                            <div className="flex items-center gap-3 flex-1 min-w-0">
                                 <button
                                     onClick={onBack}
-                                    className={`w-10 h-10 rounded-full flex items-center justify-center transition-all border ${scrolled ? 'bg-white/5 hover:bg-white/10 border-transparent' : 'bg-black/20 hover:bg-black/30 backdrop-blur-md border-white/5'} active:scale-95`}
+                                    className={`rounded-full flex items-center justify-center transition-[background-color,transform] duration-200 border ${scrolled ? 'w-8 h-8 border-transparent hover:bg-[var(--surface-elevated)]' : 'w-9 h-9 fc-card'} active:scale-95`}
                                 >
-                                    <ArrowLeft size={20} className="text-white" />
+                                    <ArrowLeft size={scrolled ? 17 : 18} className="text-text-main" />
                                 </button>
-                                <h1 className={`text-xl font-bold text-white tracking-wide font-serif truncate capitalize transition-all duration-500 ${scrolled ? 'opacity-100 ml-2' : 'opacity-90'}`}>
+                                <h1 className={`text-xl font-bold text-text-main tracking-wide font-serif truncate capitalize transition-[opacity,margin] duration-500 ${scrolled ? 'opacity-100 ml-1' : 'opacity-95'}`}>
                                     {category?.name || 'Songs'}
                                 </h1>
                             </div>
-                            <div className="flex gap-2">
+                            <div className={`flex ${scrolled ? 'gap-1' : 'gap-2'}`}>
                                 <button
                                     onClick={() => setShowSearch(true)}
-                                    className={`w-10 h-10 rounded-full flex items-center justify-center transition-all border ${scrolled ? 'bg-white/5 hover:bg-white/10 border-transparent' : 'bg-black/20 hover:bg-black/30 backdrop-blur-md border-white/5'} active:scale-95`}
+                                    className={`rounded-full flex items-center justify-center transition-[background-color,transform] duration-200 border ${scrolled ? 'w-8 h-8 border-transparent hover:bg-[var(--surface-elevated)]' : 'w-9 h-9 fc-card'} active:scale-95`}
                                 >
-                                    <SearchIcon size={18} className="text-white" />
+                                    <SearchIcon size={scrolled ? 16 : 17} className="text-text-main" />
                                 </button>
                                 <button
                                     onClick={() => setShowSortMenu(true)}
-                                    className={`w-10 h-10 rounded-full flex items-center justify-center transition-all border ${scrolled ? 'bg-white/5 hover:bg-white/10 border-transparent' : 'bg-black/20 hover:bg-black/30 backdrop-blur-md border-white/5'} active:scale-95`}
+                                    className={`rounded-full flex items-center justify-center transition-[background-color,transform] duration-200 border ${scrolled ? 'w-8 h-8 border-transparent hover:bg-[var(--surface-elevated)]' : 'w-9 h-9 fc-card'} active:scale-95`}
                                 >
-                                    <SlidersHorizontal size={18} className="text-white" />
+                                    <SlidersHorizontal size={scrolled ? 16 : 17} className="text-text-main" />
                                 </button>
                             </div>
                         </>
@@ -326,7 +325,7 @@ const SongList = ({ category, onBack, onSongSelect, onAddSongToPlaylist, onRemov
                                     scrollContainerRef.current.scrollTop = 0;
                                 }
                             }}
-                            className={`px-4 py-1.5 rounded-full whitespace-nowrap text-sm font-medium transition-all ${selectedTag === 'All' ? 'bg-accent-violet text-text-on-accent shadow-[0_0_15px_rgba(139,92,246,0.3)]' : 'bg-white/5 text-white/60 hover:bg-white/10 hover:text-white/90 border border-white/5'}`}
+                            className={`px-4 py-1.5 rounded-full whitespace-nowrap text-sm font-medium transition-all ${selectedTag === 'All' ? 'fc-accent-bg shadow-sm' : 'fc-card text-text-muted hover:text-text-main'}`}
                         >
                             All
                         </button>
@@ -340,7 +339,7 @@ const SongList = ({ category, onBack, onSongSelect, onAddSongToPlaylist, onRemov
                                         scrollContainerRef.current.scrollTop = 0;
                                     }
                                 }}
-                                className={`px-4 py-1.5 rounded-full whitespace-nowrap text-sm font-medium transition-all ${selectedTag === tag ? 'bg-accent-violet text-text-on-accent shadow-[0_0_15px_rgba(139,92,246,0.3)]' : 'bg-white/5 text-white/60 hover:bg-white/10 hover:text-white/90 border border-white/5'}`}
+                                className={`px-4 py-1.5 rounded-full whitespace-nowrap text-sm font-medium transition-all ${selectedTag === tag ? 'fc-accent-bg shadow-sm' : 'fc-card text-text-muted hover:text-text-main'}`}
                             >
                                 {tag}
                             </button>
@@ -348,12 +347,12 @@ const SongList = ({ category, onBack, onSongSelect, onAddSongToPlaylist, onRemov
                     </div>
                 )}
 
-                <div className="mx-4 mb-4 bg-[#1a1a2e]/40 backdrop-blur-xl rounded-[2.5rem] border border-white/5 shadow-2xl overflow-hidden ring-1 ring-white/5">
+                <div className="mx-4 mb-4 fc-card rounded-[2rem] shadow-sm overflow-hidden">
                     {filteredSongs.map((song, index) => (
                         <button
                             key={song.id}
                             onClick={() => onSongSelect(song, navigationSongs)}
-                            className="w-full relative group px-6 py-5 flex items-center gap-5 hover:bg-white/[0.07] active:bg-white/[0.1] transition-all duration-200 border-b border-white/5 last:border-0"
+                            className="w-full relative group px-6 py-5 flex items-center gap-5 hover:bg-[var(--surface-elevated)] active:bg-[var(--surface-elevated)] transition-all duration-200 border-b border-[var(--surface-border)] last:border-0"
                         >
                             {/* Modern Number Badge */}
                             <div className="w-10 text-center font-bold text-lg text-accent-violet">
@@ -362,7 +361,7 @@ const SongList = ({ category, onBack, onSongSelect, onAddSongToPlaylist, onRemov
 
                             {/* Text Info */}
                             <div className="flex-1 min-w-0 text-left">
-                                <h3 className="text-[1.05rem] font-medium text-white/90 group-hover:text-white transition-colors truncate">
+                                <h3 className="text-[1.05rem] font-semibold text-text-main transition-colors truncate">
                                     {song.title}
                                 </h3>
                             </div>
@@ -376,32 +375,32 @@ const SongList = ({ category, onBack, onSongSelect, onAddSongToPlaylist, onRemov
                                             onRemoveSongFromPlaylist(category.id, song.id);
                                         }
                                     }}
-                                    className="p-3 -mr-3 text-white/30 hover:text-red-400 hover:bg-red-500/10 rounded-full transition-colors active:scale-95 z-10"
+                                    className="p-3 -mr-3 text-text-muted hover:text-rose-500 hover:bg-rose-500/10 rounded-full transition-colors active:scale-95 z-10"
                                 >
                                     <Trash2 size={18} />
                                 </button>
                             ) : (
-                                <ChevronRight size={18} className="text-white/10 group-hover:text-white/50 transition-colors" />
+                                <ChevronRight size={18} className="text-text-muted/50 group-hover:text-text-main transition-colors" />
                             )}
                         </button>
                     ))}
 
                     {filteredSongs.length === 0 && (
                         <div className="text-center py-16 px-6 flex flex-col items-center">
-                            <div className="w-16 h-16 rounded-full bg-white/5 flex items-center justify-center mb-4 border border-white/5">
-                                {category?.isPlaylist ? <Music size={24} className="text-white/30" /> : <SearchIcon size={24} className="text-white/30" />}
+                            <div className="w-16 h-16 rounded-full bg-[var(--surface-elevated)] flex items-center justify-center mb-4 border border-[var(--surface-border)]">
+                                {category?.isPlaylist ? <Music size={24} className="text-text-muted" /> : <SearchIcon size={24} className="text-text-muted" />}
                             </div>
-                            <p className="text-lg text-white font-medium">
+                            <p className="text-lg text-text-main font-medium">
                                 {category?.isPlaylist ? 'Playlist is empty' : songs.length === 0 ? 'No songs yet' : 'No songs found'}
                             </p>
-                            <p className="text-sm text-white/40 mt-2 mb-6">
+                            <p className="text-sm text-text-muted mt-2 mb-6">
                                 {category?.isPlaylist ? 'Add some songs to get started' : songs.length === 0 ? 'Songs added to this book will appear here.' : 'Try a different search term'}
                             </p>
 
                             {category?.isPlaylist && (
                                 <button
                                     onClick={() => setIsAddingSongs(true)}
-                                    className="px-6 py-3 bg-accent-violet text-text-on-accent rounded-xl font-medium shadow-lg hover:bg-accent-violet/90 active:scale-95 transition-all flex items-center gap-2"
+                                    className="px-6 py-3 fc-accent-bg rounded-xl font-medium shadow-lg active:scale-95 transition-all flex items-center gap-2"
                                 >
                                     <Plus size={18} />
                                     Add Songs
@@ -419,21 +418,21 @@ const SongList = ({ category, onBack, onSongSelect, onAddSongToPlaylist, onRemov
                         className="fixed inset-0 bg-black/60 z-[60] backdrop-blur-sm animate-fade-in"
                         onClick={() => setShowSortMenu(false)}
                     />
-                    <div className="fixed bottom-0 left-0 right-0 z-[70] bg-[#151520] border-t border-white/10 rounded-t-[2rem] p-6 shadow-2xl animate-slide-up ring-1 ring-white/5" style={{ paddingBottom: 'calc(1.5rem + env(safe-area-inset-bottom, 0px))' }}>
-                        <div className="w-12 h-1.5 bg-white/10 rounded-full mx-auto mb-8" />
+                    <div className="fixed bottom-0 left-0 right-0 z-[70] fc-solid border-t border-[var(--surface-border)] rounded-t-[2rem] p-6 shadow-2xl animate-slide-up" style={{ paddingBottom: 'calc(1.5rem + env(safe-area-inset-bottom, 0px))' }}>
+                        <div className="w-12 h-1.5 bg-[var(--surface-border)] rounded-full mx-auto mb-8" />
 
-                        <h3 className="text-xl font-bold text-white mb-6 font-serif">Sort Songs</h3>
+                        <h3 className="text-xl font-bold text-text-main mb-6 font-serif">Sort Songs</h3>
 
                         <div className="space-y-3">
                             <button
                                 onClick={() => handleSort('number')}
-                                className="w-full flex items-center justify-between p-4 rounded-2xl bg-white/5 hover:bg-white/10 border border-white/5 transition-all active:scale-[0.98]"
+                                className="w-full flex items-center justify-between p-4 rounded-2xl fc-card hover:bg-[var(--surface-elevated)] transition-all active:scale-[0.98]"
                             >
                                 <div className="flex items-center gap-3">
-                                    <div className={`w-8 h-8 rounded-full flex items-center justify-center ${sortBy === 'number' ? 'bg-accent-violet text-text-on-accent' : 'bg-white/5 text-white/40'}`}>
+                                    <div className={`w-8 h-8 rounded-full flex items-center justify-center ${sortBy === 'number' ? 'fc-accent-bg' : 'bg-[var(--surface-elevated)] text-text-muted'}`}>
                                         <span className="text-xs font-bold">123</span>
                                     </div>
-                                    <span className={`font-medium ${sortBy === 'number' ? 'text-white' : 'text-white/60'}`}>Song Number</span>
+                                    <span className={`font-medium ${sortBy === 'number' ? 'text-text-main font-bold' : 'text-text-muted'}`}>Song Number</span>
                                 </div>
                                 {sortBy === 'number' && (
                                     <ArrowUpDown size={16} className={`text-accent-violet transition-transform ${sortDirection === 'desc' ? 'rotate-180' : ''}`} />
@@ -442,13 +441,13 @@ const SongList = ({ category, onBack, onSongSelect, onAddSongToPlaylist, onRemov
 
                             <button
                                 onClick={() => handleSort('title')}
-                                className="w-full flex items-center justify-between p-4 rounded-2xl bg-white/5 hover:bg-white/10 border border-white/5 transition-all active:scale-[0.98]"
+                                className="w-full flex items-center justify-between p-4 rounded-2xl fc-card hover:bg-[var(--surface-elevated)] transition-all active:scale-[0.98]"
                             >
                                 <div className="flex items-center gap-3">
-                                    <div className={`w-8 h-8 rounded-full flex items-center justify-center ${sortBy === 'title' ? 'bg-accent-violet text-text-on-accent' : 'bg-white/5 text-white/40'}`}>
+                                    <div className={`w-8 h-8 rounded-full flex items-center justify-center ${sortBy === 'title' ? 'fc-accent-bg' : 'bg-[var(--surface-elevated)] text-text-muted'}`}>
                                         <span className="text-xs font-bold">ABC</span>
                                     </div>
-                                    <span className={`font-medium ${sortBy === 'title' ? 'text-white' : 'text-white/60'}`}>Alphabetical</span>
+                                    <span className={`font-medium ${sortBy === 'title' ? 'text-text-main font-bold' : 'text-text-muted'}`}>Alphabetical</span>
                                 </div>
                                 {sortBy === 'title' && (
                                     <ArrowUpDown size={16} className={`text-accent-violet transition-transform ${sortDirection === 'desc' ? 'rotate-180' : ''}`} />
@@ -461,7 +460,7 @@ const SongList = ({ category, onBack, onSongSelect, onAddSongToPlaylist, onRemov
 
             {/* Navigation Bar Protector (for Pixel transparent 3-button nav) */}
             <div
-                className="fixed bottom-0 left-0 right-0 z-[45] bg-bg-dark/90 backdrop-blur-md pointer-events-none"
+                className="fixed bottom-0 left-0 right-0 z-[45] bg-[var(--surface-canvas)]/90 backdrop-blur-md pointer-events-none"
                 style={{ height: 'env(safe-area-inset-bottom, 0px)' }}
             />
 
@@ -469,7 +468,7 @@ const SongList = ({ category, onBack, onSongSelect, onAddSongToPlaylist, onRemov
             {category?.isPlaylist && filteredSongs.length > 0 && (
                 <button
                     onClick={() => setIsAddingSongs(true)}
-                    className="fixed bottom-10 right-6 w-14 h-14 bg-accent-violet text-text-on-accent rounded-full flex items-center justify-center shadow-[0_0_20px_rgba(139,92,246,0.4)] z-40 hover:scale-105 active:scale-95 transition-all"
+                    className="fixed bottom-10 right-6 w-14 h-14 fc-accent-bg rounded-full flex items-center justify-center shadow-[0_0_20px_rgba(139,92,246,0.4)] z-40 hover:scale-105 active:scale-95 transition-all"
                 >
                     <Plus size={24} />
                 </button>
@@ -477,7 +476,7 @@ const SongList = ({ category, onBack, onSongSelect, onAddSongToPlaylist, onRemov
 
             {/* Add Songs Modal */}
             {isAddingSongs && (
-                <div className="fixed inset-0 z-[100] bg-bg-dark animate-fade-in">
+                <div className="fixed inset-0 z-[100] fc-canvas animate-fade-in">
                     <SearchPage
                         onBack={() => setIsAddingSongs(false)}
                         onSongSelect={(song) => {

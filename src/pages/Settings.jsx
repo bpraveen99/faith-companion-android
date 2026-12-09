@@ -927,26 +927,26 @@ const Settings = ({
             <SubView title="Your Sticky Notes" onBack={() => setActiveSection('data')}>
                 <div className="space-y-4">
                     {songsWithNotes.length === 0 ? (
-                        <div className="card-glass p-8 text-center flex flex-col items-center">
-                            <div className="w-16 h-16 bg-white/5 rounded-full flex items-center justify-center mb-4 border border-white/10">
-                                <FileText size={24} className="text-white/20" />
+                        <div className="fc-card rounded-3xl p-8 text-center flex flex-col items-center">
+                            <div className="w-16 h-16 bg-[var(--surface-elevated)] rounded-full flex items-center justify-center mb-4 border border-[var(--surface-border)]">
+                                <FileText size={24} className="text-text-muted" />
                             </div>
-                            <p className="text-white/50 text-sm">You haven't added any notes yet.</p>
-                            <p className="text-white/30 text-xs mt-2">Open a song and tap the notes icon to get started.</p>
+                            <p className="text-text-main font-semibold text-sm">You haven't added any notes yet.</p>
+                            <p className="text-text-muted text-xs mt-2">Open a song and tap the notes icon to get started.</p>
                         </div>
                     ) : (
                         songsWithNotes.map(item => (
                             <div
                                 key={item.songId}
                                 onClick={() => item.songObject && onSongSelect(item.songObject)}
-                                className="card-glass p-5 rounded-2xl border border-white/5 bg-white/5 hover:bg-white/10 transition-colors cursor-pointer group"
+                                className="fc-card p-5 rounded-2xl hover:bg-[var(--surface-elevated)] transition-colors cursor-pointer group"
                             >
-                                <div className="flex items-center justify-between mb-4 pb-3 border-b border-white/5">
+                                <div className="flex items-center justify-between mb-4 pb-3 border-b border-[var(--surface-border)]">
                                     <div className="flex items-center gap-2 overflow-hidden">
-                                        <span className="text-[10px] font-bold px-2 py-0.5 rounded text-accent-violet bg-accent-violet/10 shrink-0">
+                                        <span className="text-[10px] font-bold px-2 py-0.5 rounded text-accent-violet fc-accent-soft shrink-0">
                                             {item.songNumber}
                                         </span>
-                                        <h3 className="text-white font-bold text-sm truncate group-hover:text-accent-violet transition-colors">{item.songTitle}</h3>
+                                        <h3 className="text-text-main font-bold text-sm truncate group-hover:text-accent-violet transition-colors">{item.songTitle}</h3>
                                     </div>
                                     <div className="flex items-center">
                                         <button
@@ -954,22 +954,22 @@ const Settings = ({
                                                 e.stopPropagation();
                                                 setEditingNotesForSong(item.songId);
                                             }}
-                                            className="p-2 hover:bg-white/10 rounded-xl transition-colors text-white/50 hover:text-white mr-1"
+                                            className="p-2 hover:bg-[var(--surface-elevated)] rounded-xl transition-colors text-text-muted hover:text-text-main mr-1"
                                             title="Edit Notes"
                                         >
                                             <Edit3 size={16} />
                                         </button>
-                                        <ChevronRight size={16} className="text-white/30 group-hover:text-white/60 shrink-0" />
+                                        <ChevronRight size={16} className="text-text-muted group-hover:text-text-main shrink-0" />
                                     </div>
                                 </div>
                                 <div className="space-y-3">
                                     {item.notes.map(note => (
-                                        <div key={note.id} className="bg-black/20 rounded-xl p-3 border border-white/5 relative">
-                                            <div className="absolute top-3 right-3 text-[10px] text-white/30 font-medium">
+                                        <div key={note.id} className="bg-[var(--surface-elevated)] rounded-xl p-3 border border-[var(--surface-border)] relative">
+                                            <div className="absolute top-3 right-3 text-[10px] text-text-muted font-medium">
                                                 {note.timestamp}
                                             </div>
                                             <div
-                                                className="text-white/80 text-sm prose prose-invert prose-p:my-0 prose-sm max-w-none pr-16 line-clamp-3 break-words break-all"
+                                                className="text-text-main text-sm max-w-none pr-16 line-clamp-3 break-words break-all"
                                                 dangerouslySetInnerHTML={{ __html: note.content }}
                                             />
                                         </div>

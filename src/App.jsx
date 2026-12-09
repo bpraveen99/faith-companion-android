@@ -35,12 +35,23 @@ const WHATS_NEW_VERSION = '1.3.0'; // Update this ONLY when there are new featur
 function AppShell() {
   const { currentTrack, setIsFullPlayerOpen } = useAudioPlayer();
   const [userName, setUserName] = useState(localStorage.getItem('userName') || null);
-  const [activeTab, setActiveTab] = useState('home');
+  const [startOnSongbooks, setStartOnSongbooks] = useState(() => {
+    const saved = localStorage.getItem('fc_start_on_songbooks_v1');
+    return saved === null ? true : saved === 'true';
+  });
+  const [activeTab, setActiveTab] = useState(() => {
+    const saved = localStorage.getItem('fc_start_on_songbooks_v1');
+    return (saved === null ? true : saved === 'true') ? 'songs' : 'home';
+  });
   const [songsInitialMode, setSongsInitialMode] = useState('songbooks');
   const [pendingBibleRef, setPendingBibleRef] = useState(null);
   const [kidSafeLocked, setKidSafeLocked] = useState(false);
   const [isPrayerWallOpen, setIsPrayerWallOpen] = useState(false);
-  const previousMainTabRef = React.useRef('home');
+  const previousMainTabRef = React.useRef(startOnSongbooks ? 'songs' : 'home');
+
+  useEffect(() => {
+    localStorage.setItem('fc_start_on_songbooks_v1', String(startOnSongbooks));
+  }, [startOnSongbooks]);
 
   useEffect(() => {
     if (['home', 'discover', 'songs', 'bible', 'me'].includes(activeTab)) {
@@ -471,7 +482,7 @@ function AppShell() {
   }
 
   if (selectedCategory) {
-    if (selectedCategory.isCustomBook) {
+    if (selectedCategory.isCustomBook || selectedCategory.isCustom) {
       return (
         <>
           {showSnowfall && <SnowfallOverlay />}
@@ -577,6 +588,7 @@ function AppShell() {
         return (
           <DiscoverTab
             onNavigateBibleRef={(ref) => handleNavigateTab('bible', { ref })}
+            onNavigateTab={handleNavigateTab}
             onOpenPrayerWall={() => setIsPrayerWallOpen(true)}
             kidSafeLocked={kidSafeLocked}
             onSetKidSafeLocked={setKidSafeLocked}
@@ -587,6 +599,7 @@ function AppShell() {
         return (
           <SongsTab
             initialMode={songsInitialMode}
+            lastReadSong={lastReadSong}
             favorites={favorites}
             playlists={playlists}
             onCategoryClick={handleCategoryClick}
@@ -635,9 +648,21 @@ function AppShell() {
           onToggleKeepScreenOn={setKeepScreenOn}
           lowPowerMode={lowPowerMode}
           onToggleLowPowerMode={setLowPowerMode}
+          startOnSongbooks={startOnSongbooks}
+          onToggleStartOnSongbooks={setStartOnSongbooks}
         />;
       case 'add-custom-book':
-        return <AddCustomBook onBack={() => setActiveTab(previousMainTabRef.current)} onSuccess={() => setActiveTab('home')} />;
+        return (
+          <AddCustomBook
+            onBack={() => setActiveTab(previousMainTabRef.current || 'songs')}
+            onSuccess={(_name, _icon, createdBook) => {
+              setActiveTab(previousMainTabRef.current || 'songs');
+              if (createdBook) {
+                setSelectedCategory({ ...createdBook, isCustomBook: true, isCustom: true });
+              }
+            }}
+          />
+        );
       case 'add-song':
         return <AddSong onBack={() => setActiveTab('me')} />;
       case 'feedback':
@@ -668,9 +693,7 @@ function AppShell() {
     <div
       className="min-h-screen text-text-main"
       style={{
-        paddingBottom: currentTrack
-          ? 'calc(9.5rem + env(safe-area-inset-bottom, 0px))'
-          : 'calc(5.5rem + env(safe-area-inset-bottom, 0px))',
+        paddingBottom: 'calc(var(--bottom-dock-height, 5.5rem) + 0.5rem)',
       }}
     >
       {showSnowfall && <SnowfallOverlay />}

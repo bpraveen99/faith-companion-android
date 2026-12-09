@@ -1,4 +1,5 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import {
   X,
   Copy,
@@ -8,12 +9,9 @@ import {
   Image as ImageIcon,
   Brain,
   StickyNote,
-  Download,
 } from 'lucide-react';
-import html2canvas from 'html2canvas';
-import { Share } from '@capacitor/share';
-import { Filesystem, Directory } from '@capacitor/filesystem';
 import { exportVersesToPptx } from './bibleStorage';
+import VerseImageStudioModal from './VerseImageStudioModal';
 
 const HIGHLIGHT_SWATCHES = [
   { id: 'gold', label: 'Gold', bg: 'bg-amber-400' },
@@ -46,7 +44,6 @@ const VerseExportSheet = ({
   const [newColName, setNewColName] = useState('');
   const [showShareCard, setShowShareCard] = useState(false);
   const [exportStatus, setExportStatus] = useState(null);
-  const cardRef = useRef(null);
 
   useEffect(() => {
     setNoteDraft(activeNote || '');
@@ -92,33 +89,19 @@ const VerseExportSheet = ({
     setTimeout(() => setExportStatus(null), 2200);
   };
 
-  const handleExportCard = async () => {
-    if (!cardRef.current) return;
-    setExportStatus('Rendering card...');
-    try {
-      const canvas = await html2canvas(cardRef.current, { scale: 2, backgroundColor: null });
-      const dataUrl = canvas.toDataURL('image/png');
-      const fileName = `verse-${selectedVerseObj.canonicalId.replace(/\./g, '-')}.png`;
-      try {
-        const res = await Filesystem.writeFile({
-          path: fileName,
-          data: dataUrl.split(',')[1],
-          directory: Directory.Cache,
-        });
-        await Share.share({ title: refTitle, url: res.uri });
-      } catch {
-        const a = document.createElement('a');
-        a.href = dataUrl;
-        a.download = fileName;
-        a.click();
-      }
-      setExportStatus('Card ready!');
-    } catch {
-      setExportStatus('Failed to generate card');
-    }
-  };
+  if (showShareCard) {
+    return (
+      <VerseImageStudioModal
+        isOpen={showShareCard}
+        onClose={() => setShowShareCard(false)}
+        verseText={selectedVerseObj.text}
+        verseRef={refTitle}
+        subtitle={`${selectedVerseObj.versionShort} Scripture`}
+      />
+    );
+  }
 
-  return (
+  return createPortal(
     <div className="fixed inset-0 z-[1650] bg-black/65 backdrop-blur-sm flex items-end justify-center p-0 animate-fade-in">
       <div
         className="w-full max-w-md fc-solid rounded-t-[28px] p-5 space-y-4 max-h-[88vh] overflow-y-auto shadow-2xl"
@@ -171,41 +154,8 @@ const VerseExportSheet = ({
           </div>
         </div>
 
-        {/* Share Card Visual Preview */}
-        {showShareCard ? (
-          <div className="space-y-3">
-            <div
-              ref={cardRef}
-              className="fc-hero rounded-3xl p-6 text-white space-y-3 shadow-xl border border-white/15"
-            >
-              <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-amber-300">
-                {refTitle} ({selectedVerseObj.versionShort})
-              </span>
-              <p className="text-base font-serif leading-relaxed text-white">
-                “{selectedVerseObj.text}”
-              </p>
-              <div className="pt-2 border-t border-white/15 text-[10px] text-white/60 font-semibold">
-                Faith Companion Bible
-              </div>
-            </div>
-            <div className="flex gap-2">
-              <button
-                type="button"
-                onClick={handleExportCard}
-                className="flex-1 py-2.5 rounded-xl fc-accent-bg text-xs font-extrabold inline-flex items-center justify-center gap-1.5"
-              >
-                <Download size={14} /> Share / Save PNG
-              </button>
-              <button
-                type="button"
-                onClick={() => setShowShareCard(false)}
-                className="px-4 py-2.5 rounded-xl fc-card text-xs font-bold text-text-main"
-              >
-                Back
-              </button>
-            </div>
-          </div>
-        ) : showCollectionsPicker ? (
+        {/* Collections Picker */}
+        {showCollectionsPicker ? (
           <div className="fc-card rounded-2xl p-3.5 space-y-2.5">
             <div className="flex items-center justify-between">
               <span className="text-xs font-bold text-text-main">Save to My Collections</span>
@@ -337,10 +287,11 @@ const VerseExportSheet = ({
         )}
 
         {exportStatus && (
-          <p className="text-center text-[11px] font-bold text-accent-violet">{exportStatus}</p>
+          <p className="text-center text-xs font-bold text-accent-violet">{exportStatus}</p>
         )}
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };
 

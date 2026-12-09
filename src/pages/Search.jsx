@@ -22,34 +22,34 @@ const getIconComponent = (iconId) => {
 
 const CATEGORY_CHIP_STYLES = {
     hymns: {
-        chip: 'bg-blue-500/10 border-blue-500/20 text-blue-300 hover:bg-blue-500/20 shadow-[0_0_15px_rgba(59,130,246,0.1)]',
-        badge: 'bg-blue-500/20 text-blue-300 border border-blue-500/30',
-        activePill: 'bg-blue-500/20 border-blue-400/40 text-blue-200',
+        chip: 'bg-blue-500/12 border-blue-500/25 text-blue-500 hover:bg-blue-500/20',
+        badge: 'bg-blue-500/15 text-blue-500 border border-blue-500/30',
+        activePill: 'bg-blue-500 text-white border-blue-400',
     },
     choruses: {
-        chip: 'bg-purple-500/10 border-purple-500/20 text-purple-300 hover:bg-purple-500/20 shadow-[0_0_15px_rgba(168,85,247,0.1)]',
-        badge: 'bg-purple-500/20 text-purple-300 border border-purple-500/30',
-        activePill: 'bg-purple-500/20 border-purple-400/40 text-purple-200',
+        chip: 'bg-purple-500/12 border-purple-500/25 text-purple-500 hover:bg-purple-500/20',
+        badge: 'bg-purple-500/15 text-purple-500 border border-purple-500/30',
+        activePill: 'bg-purple-500 text-white border-purple-400',
     },
     supplement: {
-        chip: 'bg-orange-500/10 border-orange-500/20 text-orange-300 hover:bg-orange-500/20 shadow-[0_0_15px_rgba(249,115,22,0.1)]',
-        badge: 'bg-orange-500/20 text-orange-300 border border-orange-500/30',
-        activePill: 'bg-orange-500/20 border-orange-400/40 text-orange-200',
+        chip: 'bg-orange-500/12 border-orange-500/25 text-orange-500 hover:bg-orange-500/20',
+        badge: 'bg-orange-500/15 text-orange-500 border border-orange-500/30',
+        activePill: 'bg-orange-500 text-white border-orange-400',
     },
     'Aradhana Geethalu': {
-        chip: 'bg-teal-500/10 border-teal-500/20 text-teal-300 hover:bg-teal-500/20 shadow-[0_0_15px_rgba(20,184,166,0.1)]',
-        badge: 'bg-teal-500/20 text-teal-300 border border-teal-500/30',
-        activePill: 'bg-teal-500/20 border-teal-400/40 text-teal-200',
+        chip: 'bg-teal-500/12 border-teal-500/25 text-teal-500 hover:bg-teal-500/20',
+        badge: 'bg-teal-500/15 text-teal-500 border border-teal-500/30',
+        activePill: 'bg-teal-500 text-white border-teal-400',
     },
     christmasCarols: {
-        chip: 'bg-rose-500/10 border-rose-500/20 text-rose-300 hover:bg-rose-500/20 shadow-[0_0_15px_rgba(244,63,94,0.1)]',
-        badge: 'bg-rose-500/20 text-rose-300 border border-rose-500/30',
-        activePill: 'bg-rose-500/20 border-rose-400/40 text-rose-200',
+        chip: 'bg-rose-500/12 border-rose-500/25 text-rose-500 hover:bg-rose-500/20',
+        badge: 'bg-rose-500/15 text-rose-500 border border-rose-500/30',
+        activePill: 'bg-rose-500 text-white border-rose-400',
     },
     custom: {
-        chip: 'bg-fuchsia-500/10 border-fuchsia-500/20 text-fuchsia-300 hover:bg-fuchsia-500/20 shadow-[0_0_15px_rgba(217,70,239,0.1)]',
-        badge: 'bg-fuchsia-500/20 text-fuchsia-300 border border-fuchsia-500/30',
-        activePill: 'bg-fuchsia-500/20 border-fuchsia-400/40 text-fuchsia-200',
+        chip: 'bg-fuchsia-500/12 border-fuchsia-500/25 text-fuchsia-500 hover:bg-fuchsia-500/20',
+        badge: 'bg-fuchsia-500/15 text-fuchsia-500 border border-fuchsia-500/30',
+        activePill: 'bg-fuchsia-500 text-white border-fuchsia-400',
     },
 };
 
@@ -260,7 +260,7 @@ const Search = ({ onBack, onSongSelect }) => {
 
     const getCategoryStyle = (catName) => {
         const styleKey = getCategoryStyleKey(catName);
-        return (styleKey && CATEGORY_CHIP_STYLES[styleKey]?.badge) || 'bg-white/10 text-white/60';
+        return (styleKey && CATEGORY_CHIP_STYLES[styleKey]?.badge) || 'fc-accent-soft';
     };
 
     const getCategoryLabel = (catName) => {
@@ -279,25 +279,20 @@ const Search = ({ onBack, onSongSelect }) => {
     };
 
     return (
-        <div className="min-h-screen bg-bg-dark animate-fade-in flex flex-col relative overflow-hidden">
-            {/* Ambient Background Glow */}
-            <div className="absolute top-[-10%] right-[-10%] w-[80vw] h-[80vw] bg-accent-violet/10 rounded-full blur-[100px] pointer-events-none" />
-            <div className="absolute bottom-[-10%] left-[-10%] w-[60vw] h-[60vw] bg-accent-blue/10 rounded-full blur-[80px] pointer-events-none" />
-
-            {/* Search Header */}
-            <div className="bg-bg-dark/80 backdrop-blur-md pb-4 px-4 flex flex-col gap-3 sticky top-0 z-20 border-b border-white/5" style={{ paddingTop: 'calc(1.5rem + env(safe-area-inset-top, 0px))' }}>
+        <div className="min-h-screen fc-canvas animate-fade-in flex flex-col relative overflow-hidden">
+            {/* Search Header matching 2.0.0 Atmospheric Hero */}
+            <div className="fc-hero pb-6 px-4 flex flex-col gap-3 sticky top-0 z-20" style={{ paddingTop: 'calc(1.25rem + env(safe-area-inset-top, 0px))' }}>
                 <div className="flex items-center gap-3">
-                    <button onClick={onBack} className="p-2 -ml-2 rounded-full hover:bg-white/10">
-                        <ArrowLeft size={24} className="text-white" />
+                    <button onClick={onBack} className="w-9 h-9 rounded-full bg-white/15 border border-white/20 flex items-center justify-center text-white active:scale-95 transition">
+                        <ArrowLeft size={20} />
                     </button>
-                    <h1 className="text-2xl font-bold text-white">Search</h1>
+                    <h1 className="text-xl font-extrabold text-white">Search</h1>
                 </div>
 
                 <div className="relative">
-                    {/* <SearchIcon size={20} className="absolute left-4 top-1/2 -translate-y-1/2 text-muted" /> */}
                     <input
                         type="text"
-                        placeholder={selectedCategory ? `Search in ${selectedCategory.name}...` : "Search for songs, lyrics, artists..."}
+                        placeholder={selectedCategory ? `Search in ${selectedCategory.name}...` : "Search for songs, lyrics, numbers..."}
                         autoFocus
                         value={query}
                         onChange={(e) => setQuery(e.target.value)}
@@ -308,7 +303,7 @@ const Search = ({ onBack, onSongSelect }) => {
                                 else updateHistory(query.trim());
                             }
                         }}
-                        className="w-full bg-white/10 backdrop-blur-md border border-white/10 shadow-[0_0_15px_rgba(0,0,0,0.2)] text-lg text-white placeholder-white/40 pl-5 pr-20 py-4 rounded-2xl focus:outline-none focus:ring-1 focus:ring-accent-violet/50 focus:shadow-[0_0_25px_rgba(139,92,246,0.15)] transition-all duration-300"
+                        className="w-full bg-white/15 backdrop-blur-md border border-white/20 text-base text-white placeholder-white/65 pl-4 pr-20 py-3.5 rounded-2xl focus:outline-none focus:ring-2 focus:ring-white/40 transition-all duration-300"
                     />
 
                     <div className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-1">
@@ -324,14 +319,14 @@ const Search = ({ onBack, onSongSelect }) => {
                                     setIsPowerSearchEnabled(false);
                                 }
                             }}
-                            className={`p-2 rounded-full transition-all duration-300 ${isPowerSearchEnabled ? 'bg-accent-violet/20 text-accent-violet' : 'text-white/40 hover:text-white/60'}`}
+                            className={`p-2 rounded-full transition-all duration-300 ${isPowerSearchEnabled ? 'bg-amber-400 text-slate-950' : 'text-white/65 hover:text-white'}`}
                             title="Toggle Power Search"
                         >
-                            <Zap size={18} className={isPowerSearchEnabled ? 'fill-accent-violet' : ''} />
+                            <Zap size={18} className={isPowerSearchEnabled ? 'fill-current' : ''} />
                         </button>
                         {query && (
                             <button onClick={() => setQuery('')} className="p-2" aria-label="Clear search text">
-                                <X size={18} className="text-white/60" />
+                                <X size={18} className="text-white/80" />
                             </button>
                         )}
                     </div>
@@ -339,12 +334,10 @@ const Search = ({ onBack, onSongSelect }) => {
 
                 {selectedCategory && (
                     <div className="flex items-center gap-2 animate-fade-in">
-                        <span className="text-xs text-white/40 font-medium">Filter:</span>
+                        <span className="text-xs text-white/70 font-medium">Filter:</span>
                         <button
                             onClick={() => setSelectedCategory(null)}
-                            className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium border transition-all active:scale-95 ${
-                                CATEGORY_CHIP_STYLES[selectedCategory.isCustom ? 'custom' : selectedCategory.id]?.activePill || 'bg-white/10 border-white/20 text-white'
-                            }`}
+                            className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold border bg-white text-slate-900 border-white transition-all active:scale-95"
                             aria-label={`Remove ${selectedCategory.name} filter`}
                         >
                             <selectedCategory.icon size={13} />
@@ -356,9 +349,9 @@ const Search = ({ onBack, onSongSelect }) => {
             </div>
 
             {/* Main Content */}
-            <div className="flex-1 overflow-y-auto px-4 pb-20 relative z-10">
+            <div className="flex-1 fc-canvas rounded-t-[26px] -mt-3 overflow-y-auto px-4 pb-24 pt-2 relative z-10">
 
-                <div className="mt-4">
+                <div className="mt-3">
                     {(deferredQuery || selectedCategory) ? (
                         /* Search Results */
                         filteredResults.length > 0 ? (
@@ -367,15 +360,15 @@ const Search = ({ onBack, onSongSelect }) => {
                                     <button
                                         key={song.id}
                                         onClick={() => handleSongSelect(song)}
-                                        className="w-full bg-white/5 hover:bg-white/10 p-3 rounded-xl flex items-center gap-4 text-left transition-colors border border-white/5 hover:border-white/10"
+                                        className="w-full fc-card p-3 rounded-2xl flex items-center gap-4 text-left active:scale-[0.99] transition-all"
                                     >
-                                        <div className="w-10 h-10 rounded-lg bg-accent-violet/20 flex items-center justify-center text-sm font-bold text-accent-violet">
+                                        <div className="w-10 h-10 rounded-xl fc-accent-soft flex items-center justify-center text-sm font-bold text-accent-violet shrink-0">
                                             {song.number}
                                         </div>
                                         <div className="flex-1 min-w-0">
-                                            <h4 className="text-white font-medium truncate">{song.title}</h4>
+                                            <h4 className="text-text-main font-bold truncate">{song.title}</h4>
                                             <p className="text-xs truncate mt-1">
-                                                <span className={`px-2 py-0.5 rounded-md text-[10px] font-medium tracking-wide ${getCategoryStyle(song.category)}`}>
+                                                <span className={`px-2 py-0.5 rounded-md text-[10px] font-semibold tracking-wide ${getCategoryStyle(song.category)}`}>
                                                     {getCategoryLabel(song.category)}
                                                 </span>
                                             </p>
@@ -384,38 +377,37 @@ const Search = ({ onBack, onSongSelect }) => {
                                 ))}
                             </div>
                         ) : (
-                            <div className="flex flex-col items-center justify-center mt-12 animate-fade-in p-8 text-center">
-                                <div className="relative mb-6">
-                                    <div className="absolute inset-0 bg-red-500/20 blur-xl rounded-full" />
-                                    <div className="relative bg-white/5 p-6 rounded-full border border-white/10 shadow-2xl">
-                                        <SearchIcon size={48} className="text-white/40" />
-                                        <X size={24} className="absolute bottom-2 right-2 text-red-400 bg-bg-dark rounded-full p-0.5 border border-bg-dark" />
+                            <div className="flex flex-col items-center justify-center mt-10 animate-fade-in p-6 text-center">
+                                <div className="relative mb-5">
+                                    <div className="fc-card p-5 rounded-full shadow-lg">
+                                        <SearchIcon size={42} className="text-text-muted" />
+                                        <X size={22} className="absolute -bottom-1 -right-1 text-white bg-rose-500 rounded-full p-0.5" />
                                     </div>
                                 </div>
-                                <h3 className="text-white font-bold text-xl mb-2">No matches found</h3>
-                                <p className="text-white/50 max-w-xs mx-auto mb-6">
+                                <h3 className="text-text-main font-bold text-xl mb-2">No matches found</h3>
+                                <p className="text-text-muted max-w-xs mx-auto mb-6 text-sm">
                                     {deferredQuery ? (
                                         <>
-                                            We couldn't find any songs matching <span className="text-white font-medium">"{deferredQuery}"</span>
-                                            {selectedCategory ? <> in <span className="text-white font-medium">{selectedCategory.name}</span></> : null}
+                                            We couldn't find any songs matching <span className="text-text-main font-bold">"{deferredQuery}"</span>
+                                            {selectedCategory ? <> in <span className="text-text-main font-bold">{selectedCategory.name}</span></> : null}
                                         </>
                                     ) : (
-                                        <>No songs found in <span className="text-white font-medium">{selectedCategory?.name}</span></>
+                                        <>No songs found in <span className="text-text-main font-bold">{selectedCategory?.name}</span></>
                                     )}
                                 </p>
-                                <div className="bg-white/5 rounded-xl p-4 text-sm text-left max-w-xs w-full border border-white/5">
-                                    <p className="text-white/40 font-medium mb-2 uppercase tracking-wide text-xs">Search Tips:</p>
-                                    <ul className="space-y-2 text-white/70">
+                                <div className="fc-card rounded-2xl p-4 text-sm text-left max-w-xs w-full">
+                                    <p className="text-text-muted font-bold mb-2 uppercase tracking-wide text-xs">Search Tips:</p>
+                                    <ul className="space-y-2 text-text-main text-xs">
                                         <li className="flex items-center gap-2">
-                                            <div className="w-1 h-1 rounded-full bg-white/40" />
+                                            <div className="w-1.5 h-1.5 rounded-full bg-accent-violet" />
                                             Check for typos or spelling errors
                                         </li>
                                         <li className="flex items-center gap-2">
-                                            <div className="w-1 h-1 rounded-full bg-white/40" />
+                                            <div className="w-1.5 h-1.5 rounded-full bg-accent-violet" />
                                             Try using fewer keywords
                                         </li>
                                         <li className="flex items-center gap-2">
-                                            <div className="w-1 h-1 rounded-full bg-white/40" />
+                                            <div className="w-1.5 h-1.5 rounded-full bg-accent-violet" />
                                             Search by song number directly
                                         </li>
                                     </ul>
@@ -424,12 +416,12 @@ const Search = ({ onBack, onSongSelect }) => {
                         )
                     ) : (
                         /* Search History & Browse Categories */
-                        <div className="space-y-8 animate-fade-in">
+                        <div className="space-y-6 animate-fade-in">
 
                             {/* 1. Browse Categories Section */}
                             <div>
-                                <h3 className="text-white font-semibold mb-3 flex items-center gap-2">
-                                    <Music size={16} className="text-accent-blue" />
+                                <h3 className="text-text-main font-bold text-sm mb-3 flex items-center gap-2">
+                                    <Music size={16} className="text-accent-violet" />
                                     Browse Categories
                                 </h3>
                                 <div className="grid grid-cols-2 gap-3">
@@ -509,18 +501,17 @@ const Search = ({ onBack, onSongSelect }) => {
                                             <circle cx="18" cy="50" r="1.5" fill="#fff" fillOpacity="0.3" />
                                         </svg>
                                     </div>
-                                    <h3 className="text-white/80 font-bold text-lg mb-1 tracking-wide">No Recent Searches</h3>
-                                    <p className="text-white/40 text-sm font-medium">Your search history will appear here</p>
+                                    <h3 className="text-text-main font-bold text-lg mb-1 tracking-wide">No Recent Searches</h3>
+                                    <p className="text-text-muted text-sm font-medium">Your search history will appear here</p>
                                 </div>
                             ) : (
                                 <div className="space-y-4">
                                     <div className="flex items-center justify-between">
-                                        <h3 className="text-accent-pink font-semibold">Recent Searches</h3>
-                                        <button onClick={handleClearAll} className="text-xs text-white/40 hover:text-white transition-colors">Clear All</button>
+                                        <h3 className="text-text-main font-bold text-sm">Recent Searches</h3>
+                                        <button onClick={handleClearAll} className="text-xs text-text-muted hover:text-text-main font-semibold transition-colors">Clear All</button>
                                     </div>
 
                                     <div className="space-y-2">
-                                        {/* History terms/songs logic... omitted for brevity, keeping existing structure via map */}
                                         {historyTerms.map((term, index) => (
                                             <div key={`term-${index}`} className="group relative">
                                                 <button
@@ -529,37 +520,37 @@ const Search = ({ onBack, onSongSelect }) => {
                                                         if (match) { handleSongSelect(match); }
                                                         else setQuery(term);
                                                     }}
-                                                    className="w-full bg-white/5 hover:bg-white/10 p-3 rounded-xl flex items-center gap-4 text-left transition-colors pr-12 border border-white/5"
+                                                    className="w-full fc-card p-3 rounded-2xl flex items-center gap-4 text-left transition-colors pr-12"
                                                 >
-                                                    <div className="w-10 h-10 rounded-lg bg-white/5 flex items-center justify-center">
-                                                        <Clock size={20} className="text-white/40" />
+                                                    <div className="w-10 h-10 rounded-xl fc-accent-soft flex items-center justify-center">
+                                                        <Clock size={18} className="text-text-muted" />
                                                     </div>
                                                     <div className="flex-1 min-w-0">
-                                                        <span className="text-lg text-white/80">{term}</span>
+                                                        <span className="text-base font-medium text-text-main">{term}</span>
                                                     </div>
                                                 </button>
-                                                <button onClick={(e) => handleRemove(e, term)} className="absolute right-3 top-1/2 -translate-y-1/2 p-2 text-white/20 hover:text-white hover:bg-white/10 rounded-full"><X size={18} /></button>
+                                                <button onClick={(e) => handleRemove(e, term)} className="absolute right-3 top-1/2 -translate-y-1/2 p-2 text-text-muted hover:text-text-main rounded-full"><X size={18} /></button>
                                             </div>
                                         ))}
                                         {historySongs.map((song, index) => (
                                             <div key={`song-${index}`} className="group relative">
                                                 <button
                                                     onClick={() => handleSongSelect(song)}
-                                                    className="w-full bg-white/5 hover:bg-white/10 p-3 rounded-xl flex items-center gap-4 text-left transition-colors pr-12 border border-white/5"
+                                                    className="w-full fc-card p-3 rounded-2xl flex items-center gap-4 text-left transition-colors pr-12"
                                                 >
-                                                    <div className="w-10 h-10 rounded-lg bg-accent-violet/20 flex items-center justify-center text-sm font-bold text-accent-violet shadow-[0_0_15px_rgba(139,92,246,0.3)]">
+                                                    <div className="w-10 h-10 rounded-xl fc-accent-soft flex items-center justify-center text-sm font-bold text-accent-violet shrink-0">
                                                         {song.number}
                                                     </div>
                                                     <div className="flex-1 min-w-0">
-                                                        <h4 className="text-white font-medium truncate text-lg">{song.title}</h4>
-                                                        <p className="text-sm truncate mt-1">
-                                                            <span className={`px-2 py-0.5 rounded-md text-[10px] font-medium tracking-wide ${getCategoryStyle(song.category)}`}>
+                                                        <h4 className="text-text-main font-bold truncate text-base">{song.title}</h4>
+                                                        <p className="text-xs truncate mt-1">
+                                                            <span className={`px-2 py-0.5 rounded-md text-[10px] font-semibold tracking-wide ${getCategoryStyle(song.category)}`}>
                                                                 {getCategoryLabel(song.category)}
                                                             </span>
                                                         </p>
                                                     </div>
                                                 </button>
-                                                <button onClick={(e) => handleRemove(e, song)} className="absolute right-3 top-1/2 -translate-y-1/2 p-2 text-white/20 hover:text-white hover:bg-white/10 rounded-full"><X size={18} /></button>
+                                                <button onClick={(e) => handleRemove(e, song)} className="absolute right-3 top-1/2 -translate-y-1/2 p-2 text-text-muted hover:text-text-main rounded-full"><X size={18} /></button>
                                             </div>
                                         ))}
                                     </div>
@@ -575,12 +566,12 @@ const Search = ({ onBack, onSongSelect }) => {
             {showPowerModal && (
                 <div className="fixed top-0 left-0 w-[100vw] h-[100dvh] z-[9999] flex items-center justify-center p-4" style={{ position: 'fixed' }}>
                     <div className="absolute inset-0 bg-black/70 backdrop-blur-md" onClick={() => setShowPowerModal(false)}></div>
-                    <div className="bg-[#151520] border border-white/10 p-6 rounded-3xl shadow-2xl relative z-10 max-w-xs w-full animate-fade-in-up ring-1 ring-white/5">
-                        <div className="w-14 h-14 bg-white/5 rounded-full flex items-center justify-center mb-5 mx-auto border border-white/10">
+                    <div className="fc-solid p-6 rounded-3xl shadow-2xl relative z-10 max-w-xs w-full animate-fade-in-up">
+                        <div className="w-14 h-14 fc-accent-soft rounded-full flex items-center justify-center mb-5 mx-auto">
                             <Zap size={28} className="text-accent-violet" />
                         </div>
-                        <h3 className="text-white text-[1.35rem] font-bold text-center mb-2">Deep Search</h3>
-                        <p className="text-white/60 text-center text-[13px] mb-6 leading-relaxed px-2">
+                        <h3 className="text-text-main text-[1.35rem] font-bold text-center mb-2">Deep Search</h3>
+                        <p className="text-text-muted text-center text-[13px] mb-6 leading-relaxed px-2">
                             Deep search helps find songs even if words are misspelled. However, it uses more battery power and you may feel a slight lag when typing.
                         </p>
                         
@@ -599,12 +590,12 @@ const Search = ({ onBack, onSongSelect }) => {
                                             }
                                         }}
                                     />
-                                    <div className="w-4 h-4 rounded-[4px] border border-white/20 bg-white/5 peer-checked:bg-accent-violet peer-checked:border-accent-violet transition-all"></div>
+                                    <div className="w-4 h-4 rounded-[4px] border border-[var(--surface-border)] fc-card peer-checked:bg-accent-violet peer-checked:border-accent-violet transition-all"></div>
                                     <svg className="absolute w-3 h-3 text-text-on-accent scale-0 peer-checked:scale-100 transition-transform duration-200 pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="3">
                                         <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
                                     </svg>
                                 </div>
-                                <span className="text-white/60 text-[13px] group-hover:text-white/90 transition-colors">Don't show this again</span>
+                                <span className="text-text-muted text-[13px] transition-colors">Don't show this again</span>
                             </label>
                         </div>
 
@@ -614,13 +605,13 @@ const Search = ({ onBack, onSongSelect }) => {
                                     setIsPowerSearchEnabled(true);
                                     setShowPowerModal(false);
                                 }}
-                                className="w-full py-3.5 px-4 rounded-xl font-bold text-text-on-accent bg-accent-violet hover:bg-accent-violet/90 transition-all active:scale-95"
+                                className="w-full py-3.5 px-4 rounded-xl font-bold fc-accent-bg transition-all active:scale-95"
                             >
                                 Enable Deep Search
                             </button>
                             <button
                                 onClick={() => setShowPowerModal(false)}
-                                className="w-full py-3 px-4 rounded-xl font-semibold text-white/50 hover:text-white hover:bg-white/5 transition-colors active:scale-95"
+                                className="w-full py-3 px-4 rounded-xl font-semibold text-text-muted hover:text-text-main fc-card transition-colors active:scale-95"
                             >
                                 Cancel
                             </button>

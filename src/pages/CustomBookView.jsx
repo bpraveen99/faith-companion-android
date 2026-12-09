@@ -186,39 +186,40 @@ const CustomBookView = ({ book, onBack, onSongSelect, onAddSong }) => {
     }
 
     return (
-        <div className="fixed inset-0 bg-[#0f1016] z-50 animate-fade-in flex flex-col h-screen">
+        <div className="fixed inset-0 fc-canvas z-50 animate-fade-in flex flex-col h-screen">
             {/* Background */}
             <div className="absolute top-[-10%] right-[-5%] w-[500px] h-[500px] bg-accent-violet/10 rounded-full blur-[100px] pointer-events-none" />
 
             {/* Header */}
             <div className={`
-                fixed z-40 transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)]
-                ${scrolled ? 'left-2 right-2 rounded-[2rem] bg-[#0f1016]/80 backdrop-blur-3xl border border-white/10 shadow-2xl' : 'left-0 right-0 bg-transparent border border-transparent rounded-[2rem]'}
+                fixed z-40 transition-[left,right,padding] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)]
+                ${scrolled ? 'left-2 right-2' : 'left-0 right-0'}
             `} style={{ 
                 top: scrolled ? 'calc(env(safe-area-inset-top, 0px) + 0.5rem)' : '0px',
                 paddingTop: scrolled ? '0.5rem' : 'calc(1.25rem + env(safe-area-inset-top, 0px))',
                 paddingBottom: scrolled ? '0.5rem' : '1.25rem'
             }}>
-                <div className={`px-5 flex items-center justify-between gap-4 ${scrolled ? 'px-2' : ''}`}>
+                <div className={`absolute inset-0 -z-10 fc-nav shadow-xl rounded-[2rem] pointer-events-none transition-opacity duration-300 ${scrolled ? 'opacity-100' : 'opacity-0'}`} />
+                <div className={`px-5 flex items-center justify-between gap-4 transition-[padding] duration-500 ${scrolled ? 'px-2' : ''}`}>
                     <div className="flex items-center gap-4 flex-1 min-w-0">
                         <button
                             onClick={onBack}
-                            className={`w-10 h-10 rounded-full flex items-center justify-center transition-all border ${scrolled ? 'bg-white/5 hover:bg-white/10 border-transparent' : 'bg-black/20 hover:bg-black/30 backdrop-blur-md border-white/5'}`}
+                            className={`w-10 h-10 rounded-full flex items-center justify-center transition-[background-color,transform] duration-200 border ${scrolled ? 'bg-[var(--surface-elevated)] border-transparent' : 'bg-[var(--surface-elevated)] backdrop-blur-md border-[var(--surface-border)]'} active:scale-95`}
                         >
-                            <ArrowLeft size={20} className="text-white" />
+                            <ArrowLeft size={20} className="text-text-main" />
                         </button>
-                        <h1 className="text-xl font-bold text-white tracking-wide font-serif truncate capitalize">
+                        <h1 className="text-xl font-bold text-text-main tracking-wide font-serif truncate capitalize">
                             {bookDetails.name}
                         </h1>
                     </div>
                     <div className="flex items-center gap-2">
-                        <button onClick={() => setIsEditing(true)} className="w-10 h-10 rounded-full flex items-center justify-center bg-white/10 hover:bg-white/20 text-white transition-colors border border-white/20">
+                        <button onClick={() => setIsEditing(true)} className="w-10 h-10 rounded-full flex items-center justify-center bg-[var(--surface-elevated)] text-text-main transition-colors border border-[var(--surface-border)]">
                             <Edit2 size={18} />
                         </button>
-                        <button onClick={handleShareBook} className="w-10 h-10 rounded-full flex items-center justify-center bg-blue-500/10 hover:bg-blue-500/20 text-blue-400 transition-colors border border-blue-500/20">
+                        <button onClick={handleShareBook} className="w-10 h-10 rounded-full flex items-center justify-center bg-blue-500/12 hover:bg-blue-500/20 text-blue-600 dark:text-blue-400 transition-colors border border-blue-500/25">
                             <Share2 size={18} />
                         </button>
-                        <button onClick={handleDeleteBook} className="w-10 h-10 rounded-full flex items-center justify-center bg-red-500/10 hover:bg-red-500/20 text-red-400 transition-colors border border-red-500/20">
+                        <button onClick={handleDeleteBook} className="w-10 h-10 rounded-full flex items-center justify-center bg-red-500/12 hover:bg-red-500/20 text-red-600 dark:text-red-400 transition-colors border border-red-500/25">
                             <Trash2 size={18} />
                         </button>
                     </div>
@@ -237,13 +238,13 @@ const CustomBookView = ({ book, onBack, onSongSelect, onAddSong }) => {
                 {/* Search Bar */}
                 <div className="px-5 mb-5 mt-2">
                     <div className="relative">
-                        <Search size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-white/50" />
+                        <Search size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-text-muted" />
                         <input
                             type="text"
                             placeholder="Search songs..."
                             value={searchQuery}
                             onChange={e => setSearchQuery(e.target.value)}
-                            className="w-full bg-white/10 border border-white/10 rounded-2xl pl-12 pr-4 py-3.5 text-white placeholder-white/40 focus:outline-none focus:border-accent-violet/50 focus:bg-white/[0.15] transition-all"
+                            className="w-full fc-card rounded-2xl pl-12 pr-4 py-3.5 text-text-main placeholder:text-text-muted/60 focus:outline-none focus:border-accent-violet/50 transition-all"
                         />
                     </div>
                 </div>
@@ -257,8 +258,8 @@ const CustomBookView = ({ book, onBack, onSongSelect, onAddSong }) => {
                                 onClick={() => setActiveLang(lang)}
                                 className={`px-4 py-1.5 rounded-full text-sm font-medium whitespace-nowrap transition-all border ${
                                     activeLang === lang 
-                                        ? 'bg-accent-violet text-text-on-accent border-accent-violet' 
-                                        : 'bg-white/5 text-white/60 hover:bg-white/10 border-white/10'
+                                        ? 'fc-accent-bg border-transparent' 
+                                        : 'bg-[var(--surface-elevated)] text-text-muted border-[var(--surface-border)]'
                                 }`}
                             >
                                 {lang}
@@ -269,7 +270,7 @@ const CustomBookView = ({ book, onBack, onSongSelect, onAddSong }) => {
 
                 {/* List */}
                 <div className="px-5">
-                    <div className="bg-[#1a1a2e]/40 backdrop-blur-xl rounded-[2.5rem] border border-white/5 shadow-2xl overflow-hidden ring-1 ring-white/5 mb-24">
+                    <div className="fc-card rounded-[2.5rem] shadow-lg overflow-hidden mb-24">
                         {filteredSongs.map(song => (
                             <button
                                 key={song.id}
@@ -277,32 +278,32 @@ const CustomBookView = ({ book, onBack, onSongSelect, onAddSong }) => {
                                     const contextWithCategory = filteredSongs.map(s => ({ ...s, category: bookDetails.name }));
                                     onSongSelect({ ...song, category: bookDetails.name }, contextWithCategory);
                                 }}
-                                className="w-full relative group px-6 py-5 flex items-center gap-5 hover:bg-white/[0.07] active:bg-white/[0.1] transition-all duration-200 border-b border-white/5 last:border-0"
+                                className="w-full relative group px-6 py-5 flex items-center gap-5 hover:bg-[var(--surface-elevated)] active:bg-[var(--surface-elevated)] transition-all duration-200 border-b border-[var(--surface-border)] last:border-0"
                             >
                                 <div className="w-10 text-center font-bold text-lg text-accent-violet">
                                     {song.number}
                                 </div>
                                 <div className="flex-1 min-w-0 text-left">
-                                    <h3 className="text-[1.05rem] font-medium text-white/90 group-hover:text-white transition-colors truncate">
+                                    <h3 className="text-[1.05rem] font-medium text-text-main transition-colors truncate">
                                         {song.title}
                                     </h3>
                                     {song.language && (
-                                        <p className="text-[10px] text-white/40 mt-1 uppercase tracking-wider">{song.language}</p>
+                                        <p className="text-xs text-text-muted mt-1 uppercase tracking-wider">{song.language}</p>
                                     )}
                                 </div>
-                                <ChevronRight size={18} className="text-white/10 group-hover:text-white/50 transition-colors" />
+                                <ChevronRight size={18} className="text-text-muted/50 group-hover:text-text-main transition-colors" />
                             </button>
                         ))}
 
                         {filteredSongs.length === 0 && (
                             <div className="text-center py-16 px-6 flex flex-col items-center">
-                                <div className="w-16 h-16 rounded-full bg-white/5 flex items-center justify-center mb-4 border border-white/5">
-                                    <Music size={24} className="text-white/30" />
+                                <div className="w-16 h-16 rounded-full bg-[var(--surface-elevated)] flex items-center justify-center mb-4 border border-[var(--surface-border)]">
+                                    <Music size={24} className="text-text-muted" />
                                 </div>
-                                <p className="text-lg text-white font-medium">
+                                <p className="text-lg text-text-main font-medium">
                                     {songs.length === 0 ? "This book is empty." : "No songs found."}
                                 </p>
-                                <p className="text-sm text-white/40 mt-2">
+                                <p className="text-sm text-text-muted mt-2">
                                     {songs.length === 0 ? "Tap the + button to add a song." : "Try a different search term."}
                                 </p>
                             </div>
@@ -314,7 +315,7 @@ const CustomBookView = ({ book, onBack, onSongSelect, onAddSong }) => {
             {/* FAB */}
             <button
                 onClick={() => onAddSong(book)}
-                className="absolute right-6 z-50 w-14 h-14 bg-accent-violet hover:bg-accent-violet/90 active:scale-95 text-text-on-accent rounded-full flex items-center justify-center shadow-[0_8px_30px_rgb(139,92,246,0.3)] transition-all"
+                className="absolute right-6 z-50 w-14 h-14 fc-accent-bg active:scale-95 rounded-full flex items-center justify-center shadow-[0_8px_30px_rgb(139,92,246,0.3)] transition-all"
                 style={{ bottom: 'calc(1.5rem + env(safe-area-inset-bottom, 0px))' }}
             >
                 <Plus size={28} />
