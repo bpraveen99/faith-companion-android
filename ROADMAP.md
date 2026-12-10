@@ -48,10 +48,16 @@ Release `2.0.0` transforms Faith Companion from a songbook-first app into a cohe
 - [ ] **Phase 7:** `Me` tab & `Prayer Wall` MVP (Google Sign-In, Pre-moderation in `Admin.jsx`, 3-day Answered TTL + `Prayed For` continuity, Offline Storage Manager)
 - [ ] **Phase 8:** Android QA (Telugu/multi-language text, font scaling, Light/Dark themes, offline resilience, safe areas, Play Store bundle) → Merge `Release-2.0.0` → `master`
 
+### Pre-Play Store Release Blockers (Must Complete Before Production Rollout)
+- [ ] **Bible `v1` Source Text Corrections (Before Go-Live):** Review and apply all needed verse/heading corrections across source XML Bibles (e.g., Psalm superscriptions like Psalm 58:1 `"To the Chief Musician..."` in NKJV) cleanly into `v1` before go-live, then regenerate `prepare-bibles.mjs`, upload final `v1` bundles to R2, re-publish `catalog-seed.json`, and re-bundle offline NKJV into the release APK.
+- [ ] **Cloudflare R2 Custom Domain (Replace `r2.dev`):** `pub-*.r2.dev` does not use full Cloudflare CDN caching and is rate-limited. Before wide Play Store release, attach a custom domain (e.g., `cdn.yourdomain.com`) under R2 **Custom Domains**, re-publish `catalog-seed.json` / `.env` with the custom domain as `VITE_R2_PUBLIC_URL`, and disable the temporary `r2.dev` Public Development URL.
+- [ ] **Firestore Rules Verification:** Replace global `match /{document=**} { allow write: if request.auth != null; }` with scoped rules so `bibleConfig/{docId}`, `songbooks`, `system`, and `streams_in_the_desert` allow `read: if true` and `write` **only** for your admin account (`request.auth != null && request.auth.token.email == 'boddupraveen99@gmail.com'`), rather than any Google-signed-in user.
+
 ---
 
 ## 4. Post-2.0.0 Backlog (`2.0.x`)
 
+- [ ] **Admin-Curated Daily Verse (Replacing OurManna):** Replace the temporary OurManna daily verse feed with a custom Firestore/Admin scheduler (`dailyVerses` / `Admin → Bible OTA` or Devotionals) so the church can publish/curate its own daily or monthly Verse of the Day schedule (pre-synced for consistent offline + online reading across NKJV/KJV/తెలుగు).
 - [ ] **Games** plugging cleanly into `Discover` & Streaks: Bible Quiz / `"Who Am I?"`, Verse Builder, Daily Bible Word, Bible Crossword
 - [ ] **Paid Audio Albums** (`/protected/...` R2 signed URLs via Worker + Firestore entitlements + Google Play Billing)
 - [ ] **Bible:** `"Worship This Passage"` (Related Hymns & Devotionals), `"Pray This Verse"` (Bible → Prayer Wall), **Ambient Worship** background audio toggle, & Sanctuary Mode

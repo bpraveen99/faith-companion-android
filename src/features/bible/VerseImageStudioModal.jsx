@@ -8,6 +8,9 @@ import {
   Share2,
   AlignCenter,
   AlignLeft,
+  AlignVerticalJustifyEnd,
+  AlignVerticalJustifyCenter,
+  BookOpen,
   Check,
   Sparkles,
 } from 'lucide-react';
@@ -41,7 +44,8 @@ const VerseImageStudioModal = ({
   const [aspectRatio, setAspectRatio] = useState('square'); // 'square' | 'story'
   const [fontMode, setFontMode] = useState('serif');
   const [textAlign, setTextAlign] = useState('center');
-  const [scrimLevel, setScrimLevel] = useState(24); // 0..70 %
+  const [textPosition, setTextPosition] = useState('center'); // 'center' | 'bottom'
+  const [scrimLevel, setScrimLevel] = useState(32); // 0..70 %
   const [statusMsg, setStatusMsg] = useState(null);
   const [isExporting, setIsExporting] = useState(false);
 
@@ -87,16 +91,27 @@ const VerseImageStudioModal = ({
       if (typeof reader.result === 'string') {
         setCustomPhoto({
           id: 'custom-photo',
+          isCustom: true,
           kind: 'image',
           label: 'My Photo',
           imageUrl: reader.result,
           fallbackGradient: 'linear-gradient(145deg, #16153c 0%, #1e293b 100%)',
         });
         setSelectedId('custom-photo');
+        // Keep faces/subjects clear at top by defaulting custom photos to lower-third quote layout
+        setTextPosition('bottom');
       }
     };
     reader.readAsDataURL(file);
     e.target.value = '';
+  };
+
+  const handleRemoveCustomPhoto = () => {
+    setCustomPhoto(null);
+    if (selectedId === 'custom-photo') {
+      setSelectedId(initialBackdropId || getDailyScenicBackdrop().id);
+      setTextPosition('center');
+    }
   };
 
   const captureAndExport = async (mode = 'share') => {
@@ -244,53 +259,131 @@ const VerseImageStudioModal = ({
               <div
                 className="absolute inset-0 pointer-events-none"
                 style={{
-                  background: `linear-gradient(180deg, rgba(10,12,24,${(scrimAlpha * 0.65).toFixed(
-                    2
-                  )}) 0%, rgba(10,12,24,${(scrimAlpha * 0.55).toFixed(
-                    2
-                  )}) 48%, rgba(10,12,24,${Math.min(0.8, scrimAlpha * 1.15).toFixed(2)}) 100%)`,
+                  background:
+                    textPosition === 'bottom'
+                      ? `linear-gradient(180deg, rgba(8,10,20,${Math.min(0.65, scrimAlpha * 0.95).toFixed(
+                          2
+                        )}) 0%, rgba(8,10,20,${(scrimAlpha * 0.25).toFixed(
+                          2
+                        )}) 34%, rgba(8,10,20,${Math.min(0.92, scrimAlpha * 1.45 + 0.2).toFixed(2)}) 72%, rgba(8,10,20,${Math.min(0.95, scrimAlpha * 1.55 + 0.25).toFixed(2)}) 100%)`
+                      : `linear-gradient(180deg, rgba(10,12,24,${(scrimAlpha * 0.7).toFixed(
+                          2
+                        )}) 0%, rgba(10,12,24,${(scrimAlpha * 0.6).toFixed(
+                          2
+                        )}) 48%, rgba(10,12,24,${Math.min(0.86, scrimAlpha * 1.25).toFixed(2)}) 100%)`,
                 }}
               />
             )}
 
-            {/* Top Label */}
+            {/* Editorial Top Header */}
             <div
-              className="relative z-10 flex items-center justify-between text-xs font-extrabold uppercase tracking-[0.14em]"
-              style={{ textShadow: isLightCard ? 'none' : '0 1px 6px rgba(0,0,0,0.55)' }}
+              className="relative z-10 flex items-center justify-between gap-2.5"
+              style={{ textShadow: isLightCard ? 'none' : '0 1px 6px rgba(0,0,0,0.65)' }}
             >
-              <span style={{ color: accentColor }}>{subtitle}</span>
-              <span style={{ color: mutedColor }}>{verseRef}</span>
+              <div className="flex items-center gap-2 shrink-0">
+                <span
+                  className="w-[3px] h-6 rounded-full shrink-0"
+                  style={{ backgroundColor: accentColor }}
+                />
+                {String(subtitle).trim().toLowerCase() === 'verse of the day' ? (
+                  <div
+                    className="text-[10px] font-extrabold uppercase tracking-[0.14em] leading-[1.25]"
+                    style={{ color: accentColor }}
+                  >
+                    <div>Verse of</div>
+                    <div>the Day</div>
+                  </div>
+                ) : (
+                  <span
+                    className="text-[10px] font-extrabold uppercase tracking-[0.14em] leading-tight"
+                    style={{ color: accentColor }}
+                  >
+                    {subtitle}
+                  </span>
+                )}
+              </div>
+
+              <div className="flex items-center gap-1.5 min-w-0 justify-end">
+                <BookOpen size={13} style={{ color: accentColor }} className="shrink-0" />
+                <span
+                  className="text-[11px] font-bold truncate"
+                  style={{ color: textColor }}
+                >
+                  {verseRef}
+                </span>
+              </div>
             </div>
 
-            {/* Verse Copy */}
+            {/* Verse Copy + Ornamental Divider + Branded Footer */}
             <div
-              className={`relative z-10 my-auto py-3 ${
-                textAlign === 'center' ? 'text-center' : 'text-left'
+              className={`relative z-10 flex flex-col ${
+                textPosition === 'bottom' ? 'mt-auto pt-6' : 'my-auto py-3'
               }`}
             >
-              <p
-                className={`${activeFont.className} leading-relaxed ${
-                  verseText.length > 140 ? 'text-base' : 'text-lg'
-                }`}
-                style={{
-                  color: textColor,
-                  textShadow: isLightCard ? 'none' : '0 2px 12px rgba(0,0,0,0.68)',
-                }}
-              >
-                “{verseText}”
-              </p>
+              <div className={textAlign === 'center' ? 'text-center' : 'text-left'}>
+                <p
+                  className={`${activeFont.className} ${
+                    /[\u0C00-\u0C7F]/.test(verseText) ? 'leading-[1.7]' : 'leading-relaxed'
+                  } ${verseText.length > 140 ? 'text-[15px]' : 'text-[17px]'}`}
+                  style={{
+                    color: textColor,
+                    textShadow: isLightCard ? 'none' : '0 2px 14px rgba(0,0,0,0.78)',
+                  }}
+                >
+                  <span style={{ color: accentColor }} className="font-serif font-extrabold mr-0.5">
+                    “
+                  </span>
+                  {verseText}
+                  <span style={{ color: accentColor }} className="font-serif font-extrabold ml-0.5">
+                    ”
+                  </span>
+                </p>
+              </div>
             </div>
 
-            {/* Bottom Branding */}
-            <div
-              className="relative z-10 pt-2.5 border-t flex items-center justify-between text-xs font-semibold"
-              style={{
-                borderColor: isLightCard ? 'rgba(30,27,46,0.14)' : 'rgba(255,255,255,0.18)',
-                color: mutedColor,
-              }}
-            >
-              <span>Faith Companion</span>
-              <span>{verseRef}</span>
+            {/* Ornamental Gold Divider + Centered App Brand Footer */}
+            <div className="relative z-10 space-y-2.5">
+              <div className="flex items-center gap-2.5 px-4">
+                <div
+                  className="h-[1px] flex-1"
+                  style={{
+                    backgroundColor: isLightCard ? 'rgba(180,83,9,0.28)' : 'rgba(253,230,138,0.35)',
+                  }}
+                />
+                <span className="text-[11px] leading-none" style={{ color: accentColor }}>
+                  ❖
+                </span>
+                <div
+                  className="h-[1px] flex-1"
+                  style={{
+                    backgroundColor: isLightCard ? 'rgba(180,83,9,0.28)' : 'rgba(253,230,138,0.35)',
+                  }}
+                />
+              </div>
+
+              <div className="flex items-center justify-center gap-2">
+                <img
+                  src="/assets/app-icon.png"
+                  alt=""
+                  crossOrigin="anonymous"
+                  className="w-6 h-6 rounded-lg object-cover shadow-sm"
+                />
+                <span
+                  className="w-[1px] h-3.5"
+                  style={{
+                    backgroundColor: isLightCard ? 'rgba(30,27,46,0.22)' : 'rgba(255,255,255,0.28)',
+                  }}
+                />
+                <span
+                  className="text-xs font-extrabold tracking-wide"
+                  style={{
+                    color: textColor,
+                    textShadow: isLightCard ? 'none' : '0 1px 6px rgba(0,0,0,0.65)',
+                  }}
+                >
+                  Faith Companion
+                </span>
+              </div>
             </div>
           </div>
         </div>
@@ -320,33 +413,48 @@ const VerseImageStudioModal = ({
             {backdropList.map((item) => {
               const active = item.id === activeBackdrop.id;
               return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => setSelectedId(item.id)}
-                  className={`relative w-16 h-16 rounded-2xl overflow-hidden shrink-0 border-2 transition active:scale-95 ${
-                    active
-                      ? 'border-accent-violet ring-2 ring-[var(--accent-primary)]/40'
-                      : 'border-[var(--surface-border)]'
-                  }`}
-                  style={{ background: item.fallbackGradient || item.gradient }}
-                >
-                  {item.kind === 'image' && (
-                    <img
-                      src={item.imageUrl}
-                      alt={item.label}
-                      className="w-full h-full object-cover"
-                    />
-                  )}
-                  <span className="absolute inset-x-0 bottom-0 bg-black/55 px-1 py-0.5 text-[10px] font-bold text-white truncate">
-                    {item.label}
-                  </span>
-                  {active && (
-                    <span className="absolute top-1 right-1 w-4 h-4 rounded-full fc-accent-bg flex items-center justify-center shadow">
-                      <Check size={10} strokeWidth={3} />
+                <div key={item.id} className="relative w-16 h-16 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => setSelectedId(item.id)}
+                    className={`relative w-full h-full rounded-2xl overflow-hidden border-2 transition active:scale-95 ${
+                      active
+                        ? 'border-accent-violet ring-2 ring-[var(--accent-primary)]/40'
+                        : 'border-[var(--surface-border)]'
+                    }`}
+                    style={{ background: item.fallbackGradient || item.gradient }}
+                  >
+                    {item.kind === 'image' && (
+                      <img
+                        src={item.imageUrl}
+                        alt={item.label}
+                        className="w-full h-full object-cover"
+                      />
+                    )}
+                    <span className="absolute inset-x-0 bottom-0 bg-black/55 px-1 py-0.5 text-[10px] font-bold text-white truncate">
+                      {item.label}
                     </span>
+                    {active && (
+                      <span className="absolute top-1 right-1 w-4 h-4 rounded-full fc-accent-bg flex items-center justify-center shadow">
+                        <Check size={10} strokeWidth={3} />
+                      </span>
+                    )}
+                  </button>
+                  {item.isCustom && (
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleRemoveCustomPhoto();
+                      }}
+                      aria-label="Remove uploaded photo"
+                      title="Remove uploaded photo"
+                      className="absolute top-1 left-1 w-5 h-5 rounded-full bg-black/75 border border-white/30 text-white flex items-center justify-center shadow active:scale-90"
+                    >
+                      <X size={11} strokeWidth={2.5} />
+                    </button>
                   )}
-                </button>
+                </div>
               );
             })}
           </div>
@@ -371,6 +479,18 @@ const VerseImageStudioModal = ({
             </div>
 
             <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => setTextPosition((p) => (p === 'center' ? 'bottom' : 'center'))}
+                className="p-2 rounded-full bg-[var(--surface-elevated)] text-text-main active:scale-95"
+                title={textPosition === 'center' ? 'Move Verse to Lower Third' : 'Center Verse'}
+              >
+                {textPosition === 'center' ? (
+                  <AlignVerticalJustifyCenter size={15} />
+                ) : (
+                  <AlignVerticalJustifyEnd size={15} />
+                )}
+              </button>
               <button
                 type="button"
                 onClick={() => setTextAlign((a) => (a === 'center' ? 'left' : 'center'))}

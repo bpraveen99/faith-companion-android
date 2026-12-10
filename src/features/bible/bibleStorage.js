@@ -1,51 +1,34 @@
-import { Filesystem, Directory, Encoding } from '@capacitor/filesystem';
-import { Capacitor } from '@capacitor/core';
 import PptxGenJS from 'pptxgenjs';
-import STARTER_PACK from './bibleStarterPack.json';
+import {
+  reconcileBibleRegistry,
+  getInstalledRegistrySync,
+  readVersionedBookFile,
+  removeInstalledVersion,
+} from './bibleRegistry';
+import {
+  DEFAULT_TRANSLATIONS,
+  fetchBibleCatalog,
+  getCachedCatalogSnapshot,
+  isUpdateAvailable,
+  isTranslationCompatible,
+} from './bibleCatalogService';
+import { downloadAndInstallTranslation } from './contentDownloadManager';
 
-const R2_BASE = (import.meta.env.VITE_R2_PUBLIC_URL || '').replace(/\/+$/, '');
+export {
+  DEFAULT_TRANSLATIONS,
+  reconcileBibleRegistry,
+  fetchBibleCatalog,
+  getCachedCatalogSnapshot,
+  isUpdateAvailable,
+  isTranslationCompatible,
+};
 
-const INSTALLED_KEY = 'fc_bible_installed_v1';
 const HIGHLIGHTS_KEY = 'fc_bible_highlights_v1';
 const NOTES_KEY = 'fc_bible_notes_v1';
+const BOOKMARKS_KEY = 'fc_bible_bookmarks_v1';
 const COLLECTIONS_KEY = 'fc_bible_collections_v1';
 const PREFS_KEY = 'fc_bible_prefs_v1';
-
-export const DEFAULT_TRANSLATIONS = [
-  {
-    id: 'kjv',
-    shortName: 'KJV',
-    name: 'King James Version (1769)',
-    language: 'en',
-    bookCount: 66,
-    totalVerses: 31102,
-    sizeBytes: 4360128,
-    copyright: 'Public Domain',
-    licensed: true,
-  },
-  {
-    id: 'nkjv',
-    shortName: 'NKJV',
-    name: 'New King James Version (1982)',
-    language: 'en',
-    bookCount: 66,
-    totalVerses: 31102,
-    sizeBytes: 4321250,
-    copyright: 'Thomas Nelson (Licensed)',
-    licensed: true,
-  },
-  {
-    id: 'te-bsi',
-    shortName: 'తెలుగు (BSI)',
-    name: 'Telugu Bible (BSI)',
-    language: 'te',
-    bookCount: 66,
-    totalVerses: 31101,
-    sizeBytes: 10422255,
-    copyright: 'Bible Society of India (Licensed)',
-    licensed: true,
-  },
-];
+const RECENT_REFS_KEY = 'fc_bible_recent_refs_v1';
 
 // Canonical 66-book Protestant Canon
 export const BIBLE_BOOKS = [
@@ -70,7 +53,7 @@ export const BIBLE_BOOKS = [
   { osis: 'PSA', n: 19, t: 'OT', name: 'Psalms', te: 'కీర్తనల గ్రంథము', ch: 150, a: ['psa', 'psalm', 'psalms', 'ps'] },
   { osis: 'PRO', n: 20, t: 'OT', name: 'Proverbs', te: 'సామెతలు', ch: 31, a: ['pro', 'prov', 'pr'] },
   { osis: 'ECC', n: 21, t: 'OT', name: 'Ecclesiastes', te: 'ప్రసంగి', ch: 12, a: ['ecc', 'eccl'] },
-  { osis: 'SNG', n: 22, t: 'OT', name: 'Song of Solomon', te: 'పరమగీతము', ch: 8, a: ['sng', 'song', 'sos'] },
+  { osis: 'SNG', n: 22, t: 'OT', name: 'Song of Solomon', te: 'పరమగీతము', ch: 8, a: ['sng', 'song', 'sos', 'songofsongs'] },
   { osis: 'ISA', n: 23, t: 'OT', name: 'Isaiah', te: 'యెషయా', ch: 66, a: ['isa', 'is'] },
   { osis: 'JER', n: 24, t: 'OT', name: 'Jeremiah', te: 'యిర్మీయా', ch: 52, a: ['jer', 'jr'] },
   { osis: 'LAM', n: 25, t: 'OT', name: 'Lamentations', te: 'విలాపవాక్యములు', ch: 5, a: ['lam', 'la'] },
@@ -119,15 +102,21 @@ export const BIBLE_BOOKS = [
 
 export const BOOKS_BY_OSIS = Object.fromEntries(BIBLE_BOOKS.map((b) => [b.osis, b]));
 
-/** Universal shorthand Bible reference parser (e.g. "jn 3 16", "ps 23", "1cor13:4", "యోహాను 3:16") */
+/** Universal shorthand Bible reference parser (e.g. "jn 3 16", "Philippians 4:6-7", "PHP.4.6", "యోహాను 3:16") */
 export const parseBibleReference = (rawInput = '') => {
-  const clean = String(rawInput).trim().toLowerCase().replace(/\s*-\s*/g, ' ');
-  const m = clean.match(/^([1-3]?\s?[a-z\u0C00-\u0C7F]+)\.?\s*(\d{1,3})(?:[:\s](\d{1,3}))?/i);
+  const clean = String(rawInput)
+    .trim()
+    .toLowerCase()
+    .replace(/[\u2013\u2014]/g, '-')
+    .replace(/\s*-\s*/g, '-');
+  const m = clean.match(/^([1-3]?\s?[a-z\u0C00-\u0C7F]+(?:\s+[a-z\u0C00-\u0C7F]+)*)\.?\s*(\d{1,3})(?:[.:\s](\d{1,3})(?:-(\d{1,3}))?)?/i);
   if (!m) return null;
 
   const bookToken = m[1].replace(/\s+/g, '');
   const chapter = Number(m[2]);
   const verse = m[3] ? Number(m[3]) : null;
+  const parsedEnd = m[4] ? Number(m[4]) : null;
+  const endVerse = verse && parsedEnd && parsedEnd >= verse ? parsedEnd : verse;
 
   const book = BIBLE_BOOKS.find((b) => {
     const enNorm = b.name.toLowerCase().replace(/\s+/g, '');
@@ -142,155 +131,135 @@ export const parseBibleReference = (rawInput = '') => {
 
   if (!book) return null;
   const safeCh = Math.max(1, Math.min(book.ch, chapter || 1));
-  return { osis: book.osis, chapter: safeCh, verse };
+  return { osis: book.osis, chapter: safeCh, verse, endVerse };
 };
 
-const memoryCache = new Map(); // `${translationId}:${osis}` -> book json
+const memoryCache = new Map(); // `${translationId}:${osis}` -> book payload
 
-export const fetchBibleManifest = async () => {
-  const base = R2_BASE ? `${R2_BASE}/bibles` : '/bibles';
-  try {
-    const res = await fetch(`${base}/manifest.json`);
-    if (res.ok) {
-      const data = await res.json();
-      if (Array.isArray(data.translations) && data.translations.length > 0) {
-        return data.translations;
-      }
-    }
-  } catch {
-    // Use default licensed manifest metadata
-  }
-  return DEFAULT_TRANSLATIONS;
+if (typeof window !== 'undefined') {
+  window.addEventListener('app:bible_registry_updated', () => {
+    memoryCache.clear();
+  });
+}
+
+// Reconcile persistent Bible registry in the background on startup without blocking render
+reconcileBibleRegistry().catch(() => {});
+
+export const fetchBibleManifest = async (opts) => {
+  const res = await fetchBibleCatalog(opts);
+  return res.translations;
 };
 
+export const getInstalledTranslations = () => getInstalledRegistrySync();
+
+/**
+ * Loads a single canonical book strictly offline-first from the active versioned entry
+ * (bundled NKJV v1 or any installed/downloaded translation). Returns null if not installed.
+ */
 export const loadBibleBook = async (translationId, osis) => {
   const key = `${translationId}:${osis}`;
   if (memoryCache.has(key)) return memoryCache.get(key);
 
-  const relPath = `offline_bibles/${translationId}/books/${osis}.json`;
+  const registry = await reconcileBibleRegistry();
+  const entry = registry[translationId];
 
-  // 1. Check Capacitor local device storage
-  if (Capacitor.isNativePlatform()) {
-    try {
-      const fileRes = await Filesystem.readFile({
-        path: relPath,
-        directory: Directory.Data,
-        encoding: Encoding.UTF8,
-      });
-      const parsed = JSON.parse(fileRes.data);
-      memoryCache.set(key, parsed);
-      return parsed;
-    } catch {
-      // Not cached yet
+  if (entry) {
+    const fromStorage = await readVersionedBookFile(translationId, entry, osis);
+    if (fromStorage?.chapters) {
+      memoryCache.set(key, fromStorage);
+      return fromStorage;
     }
-  }
-
-  // 2. Fetch from R2 or local public/bibles/
-  const urlBase = R2_BASE ? `${R2_BASE}/bibles` : '/bibles';
-  const url = `${urlBase}/${translationId}/books/${osis}.json`;
-  try {
-    const res = await fetch(url);
-    if (res.ok) {
-      const parsed = await res.json();
-      memoryCache.set(key, parsed);
-      if (Capacitor.isNativePlatform()) {
-        Filesystem.writeFile({
-          path: relPath,
-          data: JSON.stringify(parsed),
-          directory: Directory.Data,
-          encoding: Encoding.UTF8,
-          recursive: true,
-        }).catch(() => {});
-      }
-      return parsed;
-    }
-  } catch {
-    // Offline fallback below
-  }
-
-  // 3. Fallback to bundled starter Scripture chapters (PSA 23, JHN 3, PHP 4 across KJV/NKJV/te-bsi)
-  const starterChapters = STARTER_PACK?.[translationId]?.[osis];
-  if (starterChapters) {
-    const bookMeta = BOOKS_BY_OSIS[osis];
-    return {
-      translationId,
-      osis,
-      bookNumber: bookMeta?.n || 1,
-      name: translationId === 'te-bsi' ? bookMeta?.te : bookMeta?.name,
-      englishName: bookMeta?.name || osis,
-      chapters: starterChapters,
-      isStarterPartial: true,
-    };
   }
 
   return null;
 };
 
-export const getInstalledTranslations = () => {
-  try {
-    return JSON.parse(localStorage.getItem(INSTALLED_KEY)) || {};
-  } catch {
-    return {};
-  }
-};
+/**
+ * Downloads (or updates) a translation via the staged SHA-256 + gzip validator.
+ * Rejects cleanly on errors so incomplete packages never overwrite working Bibles.
+ */
+export const downloadTranslationOffline = async (translationMetaOrId, onProgress, extra = {}) => {
+  let meta =
+    typeof translationMetaOrId === 'object' && translationMetaOrId !== null
+      ? translationMetaOrId
+      : null;
 
-export const downloadTranslationOffline = async (translationId, onProgress) => {
-  const total = BIBLE_BOOKS.length;
-  let completed = 0;
-
-  for (const book of BIBLE_BOOKS) {
-    const data = await loadBibleBook(translationId, book.osis);
-    if (!data || data.isStarterPartial) {
-      // Persist whatever book was resolved from network/R2
-    }
-    completed += 1;
-    onProgress?.(Math.round((completed / total) * 100), completed, total);
+  if (!meta) {
+    const catalog = getCachedCatalogSnapshot();
+    meta =
+      catalog.translations.find((t) => t.id === translationMetaOrId) ||
+      DEFAULT_TRANSLATIONS.find((t) => t.id === translationMetaOrId);
   }
 
-  const installed = getInstalledTranslations();
-  installed[translationId] = {
-    downloadedAt: Date.now(),
-    booksCount: total,
-  };
-  localStorage.setItem(INSTALLED_KEY, JSON.stringify(installed));
-  return installed;
+  memoryCache.clear();
+  return downloadAndInstallTranslation({
+    translationMeta: meta,
+    onProgress,
+    onStageChange: extra.onStageChange,
+    signal: extra.signal,
+  });
 };
 
 export const removeTranslationOffline = async (translationId) => {
-  const installed = getInstalledTranslations();
-  delete installed[translationId];
-  localStorage.setItem(INSTALLED_KEY, JSON.stringify(installed));
-
-  if (Capacitor.isNativePlatform()) {
-    try {
-      await Filesystem.rmdir({
-        path: `offline_bibles/${translationId}`,
-        directory: Directory.Data,
-        recursive: true,
-      });
-    } catch {
-      // Ignore missing directory
-    }
-  }
-  return installed;
+  memoryCache.clear();
+  return removeInstalledVersion(translationId);
 };
 
+/**
+ * Synchronous snapshot of books already loaded in memory.
+ */
 export const getLoadedBooksSnapshot = (translationId) => {
   const out = {};
-  const starter = STARTER_PACK[translationId] || {};
-  for (const [osis, chMap] of Object.entries(starter)) {
-    const meta = BOOKS_BY_OSIS[osis];
-    out[osis] = {
-      name: translationId === 'te-bsi' ? meta?.te : meta?.name,
-      englishName: meta?.name,
-      chapters: chMap,
-    };
-  }
   for (const [key, book] of memoryCache.entries()) {
     if (key.startsWith(`${translationId}:`) && book?.chapters) {
       out[book.osis] = book;
     }
   }
+  return out;
+};
+
+/**
+ * Loads all 66 books for any installed or bundled translation so the Web Worker searches the full Bible offline.
+ */
+export const loadTranslationSearchCorpus = async (translationId) => {
+  const registry = await reconcileBibleRegistry();
+  const entry = registry[translationId];
+  if (!entry) {
+    return getLoadedBooksSnapshot(translationId);
+  }
+
+  const out = {};
+  const missing = [];
+
+  for (const book of BIBLE_BOOKS) {
+    const cached = memoryCache.get(`${translationId}:${book.osis}`);
+    if (cached?.chapters) {
+      out[book.osis] = cached;
+    } else {
+      missing.push(book.osis);
+    }
+  }
+
+  if (missing.length > 0) {
+    const batchSize = 16;
+    for (let i = 0; i < missing.length; i += batchSize) {
+      const slice = missing.slice(i, i + batchSize);
+      const loaded = await Promise.all(
+        slice.map(async (osis) => {
+          const data = await readVersionedBookFile(translationId, entry, osis);
+          if (data?.chapters) {
+            memoryCache.set(`${translationId}:${osis}`, data);
+            return [osis, data];
+          }
+          return null;
+        })
+      );
+      for (const pair of loaded) {
+        if (pair) out[pair[0]] = pair[1];
+      }
+    }
+  }
+
   return out;
 };
 
@@ -308,6 +277,49 @@ export const setVerseHighlight = (canonicalId, colorOrNull) => {
   if (colorOrNull) map[canonicalId] = colorOrNull;
   else delete map[canonicalId];
   localStorage.setItem(HIGHLIGHTS_KEY, JSON.stringify(map));
+  return { ...map };
+};
+
+export const setVerseHighlights = (canonicalIds = [], colorOrNull) => {
+  const map = getVerseHighlights();
+  for (const id of canonicalIds) {
+    if (!id) continue;
+    if (colorOrNull) map[id] = colorOrNull;
+    else delete map[id];
+  }
+  localStorage.setItem(HIGHLIGHTS_KEY, JSON.stringify(map));
+  return { ...map };
+};
+
+export const getVerseBookmarks = () => {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(BOOKMARKS_KEY));
+    return parsed && typeof parsed === 'object' ? parsed : {};
+  } catch {
+    return {};
+  }
+};
+
+export const toggleVerseBookmarks = (items = []) => {
+  const map = getVerseBookmarks();
+  const validItems = items.filter((it) => it?.canonicalId);
+  if (validItems.length === 0) return { ...map };
+  const allSaved = validItems.every((it) => Boolean(map[it.canonicalId]));
+
+  for (const it of validItems) {
+    if (allSaved) {
+      delete map[it.canonicalId];
+    } else {
+      map[it.canonicalId] = {
+        id: it.canonicalId,
+        ref: it.ref,
+        text: it.text,
+        versionShort: it.versionShort || 'NKJV',
+        savedAt: Date.now(),
+      };
+    }
+  }
+  localStorage.setItem(BOOKMARKS_KEY, JSON.stringify(map));
   return { ...map };
 };
 
@@ -375,23 +387,32 @@ export const saveBibleCollections = (collections) => {
 };
 
 export const getBiblePrefs = () => {
+  const installed = getInstalledRegistrySync();
   try {
     const parsed = JSON.parse(localStorage.getItem(PREFS_KEY));
+    let translationId = parsed?.translationId || 'nkjv';
+    // Ensure primary translation is always an installed offline Bible (falling back to NKJV)
+    if (!installed[translationId]) {
+      translationId = 'nkjv';
+    }
+    const compareEnabled = Boolean(parsed?.compareEnabled) && Boolean(installed[parsed?.secondaryTranslationId]);
     return {
-      translationId: parsed?.translationId || 'kjv',
-      secondaryTranslationId: parsed?.secondaryTranslationId || 'te-bsi',
-      compareEnabled: Boolean(parsed?.compareEnabled),
+      translationId,
+      secondaryTranslationId: parsed?.secondaryTranslationId || 'nkjv',
+      compareEnabled,
       fontSize: Number(parsed?.fontSize) || 19,
       useSerif: parsed?.useSerif !== undefined ? Boolean(parsed.useSerif) : true,
+      userSelectedTranslation: Boolean(parsed?.userSelectedTranslation),
       lastPosition: parsed?.lastPosition || { osis: 'PSA', chapter: 23 },
     };
   } catch {
     return {
-      translationId: 'kjv',
+      translationId: 'nkjv',
       secondaryTranslationId: 'te-bsi',
       compareEnabled: false,
       fontSize: 19,
       useSerif: true,
+      userSelectedTranslation: false,
       lastPosition: { osis: 'PSA', chapter: 23 },
     };
   }
@@ -399,6 +420,88 @@ export const getBiblePrefs = () => {
 
 export const saveBiblePrefs = (prefs) => {
   localStorage.setItem(PREFS_KEY, JSON.stringify(prefs));
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('app:bible_prefs_updated', { detail: prefs }));
+  }
+};
+
+/**
+ * Resolves a Scripture reference (e.g. "Philippians 4:6-7" or "PSA.23.1")
+ * into localized display reference and clean verse text for an installed translation.
+ */
+export const resolveVerseRefForTranslation = async (translationId, refString) => {
+  const parsed = parseBibleReference(refString);
+  if (!parsed || !translationId) return null;
+
+  const { osis, chapter } = parsed;
+  const startVerse = parsed.verse || 1;
+  const endVerse = parsed.endVerse || startVerse;
+
+  const bookData = await loadBibleBook(translationId, osis);
+  const chObj = bookData?.chapters?.[String(chapter)];
+  if (!chObj || typeof chObj !== 'object') return null;
+
+  const parts = [];
+  for (let v = startVerse; v <= endVerse; v += 1) {
+    const raw = chObj[String(v)];
+    if (raw) {
+      parts.push(String(raw).replace(/\[([^\]]+)\]/g, '$1').trim());
+    }
+  }
+  if (parts.length === 0) return null;
+
+  const catalog = getCachedCatalogSnapshot();
+  const trMeta =
+    catalog.translations.find((t) => t.id === translationId) ||
+    DEFAULT_TRANSLATIONS.find((t) => t.id === translationId) ||
+    { id: translationId, shortName: translationId.toUpperCase(), language: translationId === 'te-bsi' ? 'te' : 'en' };
+
+  const bookMeta = BOOKS_BY_OSIS[osis];
+  const bookLabel = trMeta.language === 'te' ? (bookMeta?.te || bookMeta?.name || osis) : (bookMeta?.name || osis);
+  const verseSuffix = endVerse > startVerse ? `${startVerse}-${endVerse}` : `${startVerse}`;
+
+  return {
+    translationId,
+    shortName: trMeta.shortName || translationId.toUpperCase(),
+    language: trMeta.language || 'en',
+    displayRef: `${bookLabel} ${chapter}:${verseSuffix}`,
+    text: parts.join(' '),
+  };
+};
+
+export const getRecentBibleRefs = () => {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(RECENT_REFS_KEY));
+    return Array.isArray(parsed) ? parsed.slice(0, 3) : [];
+  } catch {
+    return [];
+  }
+};
+
+export const recordRecentBibleRef = ({ osis, chapter, verse = null }) => {
+  if (!osis || !chapter) return getRecentBibleRefs();
+  const vNum = verse ? Number(verse) : null;
+  const nextItem = {
+    osis,
+    chapter: Number(chapter),
+    verse: Number.isFinite(vNum) && vNum > 0 ? vNum : null,
+    visitedAt: Date.now(),
+  };
+  const existing = getRecentBibleRefs().filter(
+    (item) =>
+      !(
+        item.osis === nextItem.osis &&
+        Number(item.chapter) === nextItem.chapter &&
+        (item.verse || null) === nextItem.verse
+      )
+  );
+  const updated = [nextItem, ...existing].slice(0, 3);
+  try {
+    localStorage.setItem(RECENT_REFS_KEY, JSON.stringify(updated));
+  } catch {
+    // Quota guard
+  }
+  return updated;
 };
 
 /* ---------------- CHURCH PPTX SLIDE EXPORT ---------------- */

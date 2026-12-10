@@ -371,23 +371,31 @@ const MeTab = (props) => {
               ) : (
                 bibleIds.map((id) => {
                   const meta = DEFAULT_TRANSLATIONS.find((t) => t.id === id);
-                  const mb = ((meta?.sizeBytes || 4300000) / 1024 / 1024).toFixed(1);
+                  const entry = installedBibles[id];
+                  const mb = ((entry?.sizeBytes || meta?.sizeBytes || 4300000) / 1024 / 1024).toFixed(1);
+                  const isBundled = entry?.source === 'bundled';
                   return (
                     <div key={id} className="fc-card rounded-2xl p-3.5 flex items-center justify-between">
                       <div>
                         <p className="text-xs font-extrabold text-text-main">{meta?.name || id}</p>
-                        <p className="text-[11px] text-text-muted">{mb} MB offline package</p>
+                        <p className="text-[11px] text-text-muted">
+                          {isBundled
+                            ? `v${entry?.version || 1} • Bundled offline (${mb} MB)`
+                            : `v${entry?.version || 1} • ${mb} MB offline package`}
+                        </p>
                       </div>
-                      <button
-                        type="button"
-                        onClick={async () => {
-                          await removeTranslationOffline(id);
-                          refreshStorage();
-                        }}
-                        className="p-2 rounded-xl text-rose-500 hover:bg-rose-500/10"
-                      >
-                        <Trash2 size={15} />
-                      </button>
+                      {!isBundled && (
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            await removeTranslationOffline(id);
+                            refreshStorage();
+                          }}
+                          className="p-2 rounded-xl text-rose-500 hover:bg-rose-500/10"
+                        >
+                          <Trash2 size={15} />
+                        </button>
+                      )}
                     </div>
                   );
                 })

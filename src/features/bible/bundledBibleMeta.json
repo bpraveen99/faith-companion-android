@@ -1,0 +1,16 @@
+{
+  "translationId": "nkjv",
+  "shortName": "NKJV",
+  "name": "New King James Version",
+  "language": "English",
+  "languageCode": "en",
+  "bundledVersion": 1,
+  "schemaVersion": 1,
+  "bookCount": 66,
+  "totalVerses": 31102,
+  "sizeBytes": 4323692,
+  "downloadSizeBytes": 1320257,
+  "checksum": "1756c33ee8077589d96b4350d85f6079f36db1d3c9342ddc01e199ccf854eb07",
+  "uncompressedChecksum": "5a87f322e9d043da67f757762490f313d8ced58f867ff1448ba81927c0d4291a",
+  "bundledPathPrefix": "./bibles/nkjv/books"
+}

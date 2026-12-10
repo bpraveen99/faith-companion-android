@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Sun, Play, Search, History, Star, PlayCircle, BookOpen, Music, X, Home as HomeIcon, ChevronRight, Share2, Heart, User, Settings as SettingsIcon, Bell, Music2, Book, Bookmark, Compass, Globe, Type, ArrowLeft, Calendar, Download, Check, AlertCircle, Guitar, Flame, Users, Tent, Sparkles, Zap, Shield, Mountain, Crown, Plus, SlidersHorizontal, Headphones, Image as ImageIcon } from 'lucide-react';
+import { Sun, Play, Search, History, Star, PlayCircle, BookOpen, Music, X, Home as HomeIcon, ChevronRight, ChevronDown, Share2, Heart, User, Settings as SettingsIcon, Bell, Music2, Book, Bookmark, Compass, Globe, Type, ArrowLeft, Calendar, Download, Check, AlertCircle, Guitar, Flame, Users, Tent, Sparkles, Zap, Shield, Mountain, Crown, Plus, SlidersHorizontal, Headphones, Image as ImageIcon, RefreshCw } from 'lucide-react';
 import { Share } from '@capacitor/share';
 import { AppUpdate } from '@capawesome/capacitor-app-update';
 import { CATEGORIES } from '../data/categories';
@@ -10,11 +10,11 @@ import dailyBreadData from '../data/dailyBread.json';
 import StreakModal from '../components/StreakModal';
 import BadgeCelebrationModal from '../components/BadgeCelebrationModal';
 import DevotionalReader from '../features/devotionals/DevotionalReader';
-import { BOOKS_BY_OSIS, getBiblePrefs } from '../features/bible/bibleStorage';
+import { BOOKS_BY_OSIS, DEFAULT_TRANSLATIONS, getBiblePrefs, saveBiblePrefs, getInstalledTranslations, getCachedCatalogSnapshot, resolveVerseRefForTranslation } from '../features/bible/bibleStorage';
 import CustomizeHomeModal from '../features/home/CustomizeHomeModal';
 import VerseImageStudioModal from '../features/bible/VerseImageStudioModal';
 import { getDailyScenicBackdrop } from '../features/bible/verseBackdrops';
-import { loadHomeWidgets, saveHomeWidgets, getVerseOfTheDay } from '../features/home/homeWidgetsConfig';
+import { loadHomeWidgets, saveHomeWidgets, getCachedOurMannaVerse, fetchDailyVerseFromOurManna } from '../features/home/homeWidgetsConfig';
 import { getStreakData, markDevotionalRead, getCurrentBadge, clearJustEarnedBadge } from '../utils/streakStorage';
 import Toast from '../components/Toast';
 
@@ -674,6 +674,25 @@ const Home = ({ onSongClick, userName, onProfileClick, onSongSelect, lastReadSon
     const [savedVotdRefs, setSavedVotdRefs] = useState(() => {
         try { return JSON.parse(localStorage.getItem('fc_saved_votd_refs') || '[]'); } catch { return []; }
     });
+    const [votd, setVotd] = useState(() => getCachedOurMannaVerse());
+    const [isLoadingVotd, setIsLoadingVotd] = useState(
+        () => !getCachedOurMannaVerse() && (typeof navigator === 'undefined' || navigator.onLine !== false)
+    );
+    const [votdDisplay, setVotdDisplay] = useState(null);
+    const [showVotdBibleMenu, setShowVotdBibleMenu] = useState(false);
+    const [installedBiblesVersion, setInstalledBiblesVersion] = useState(0);
+    const votdMenuRef = useRef(null);
+
+    useEffect(() => {
+        if (!showVotdBibleMenu) return undefined;
+        const onDocClick = (e) => {
+            if (votdMenuRef.current && !votdMenuRef.current.contains(e.target)) {
+                setShowVotdBibleMenu(false);
+            }
+        };
+        document.addEventListener('pointerdown', onDocClick);
+        return () => document.removeEventListener('pointerdown', onDocClick);
+    }, [showVotdBibleMenu]);
     const todayKey = new Date().toISOString().slice(0, 10);
     const [dailyBreadReadToday, setDailyBreadReadToday] = useState(() => localStorage.getItem('fc_daily_bread_read_date') === todayKey);
 
@@ -959,9 +978,140 @@ const Home = ({ onSongClick, userName, onProfileClick, onSongSelect, lastReadSon
     const isChorus = displayedSong?.documentId === 'EnglishChoruses' || displayedSong?.category?.toLowerCase() === 'choruses';
     const currentDisplayTitle = displayedSong ? (preferRomanized ? (displayedSong.teluguTitle || (!isChorus && displayedSong.romanizedTitle) || displayedSong.title) : displayedSong.title) : '';
 
-    const votd = getVerseOfTheDay();
-    const isVotdSaved = savedVotdRefs.includes(votd.canonicalId);
+    const isVotdSaved = votd?.canonicalId ? savedVotdRefs.includes(votd.canonicalId) : false;
     const todayDateLabel = new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+
+    const isVotdReady = Boolean(votd);
+
+    const refreshDailyVerse = async () => {
+        if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+            setIsLoadingVotd(false);
+            return null;
+        }
+        setIsLoadingVotd(true);
+        try {
+            const fetched = await fetchDailyVerseFromOurManna();
+            if (fetched) {
+                setVotd(fetched);
+            }
+            return fetched;
+        } finally {
+            setIsLoadingVotd(false);
+        }
+    };
+
+    useEffect(() => {
+        if (isVotdReady) {
+            setIsLoadingVotd(false);
+            return undefined;
+        }
+
+        let active = true;
+        let settleTimer = null;
+
+        const tryLoad = () => {
+            if (!active || getCachedOurMannaVerse()) return;
+            if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+                setIsLoadingVotd(false);
+                return;
+            }
+            setIsLoadingVotd(true);
+            fetchDailyVerseFromOurManna()
+                .then((fetched) => {
+                    if (!active || !fetched) return;
+                    setVotd(fetched);
+                })
+                .finally(() => {
+                    if (active) setIsLoadingVotd(false);
+                });
+        };
+
+        // Initial check + short Android DNS-settle delay after connectivity changes
+        tryLoad();
+        const onConnectivitySignal = () => {
+            clearTimeout(settleTimer);
+            settleTimer = setTimeout(tryLoad, 650);
+        };
+        const onVisibility = () => {
+            if (document.visibilityState === 'visible') onConnectivitySignal();
+        };
+
+        window.addEventListener('online', onConnectivitySignal);
+        window.addEventListener('focus', onConnectivitySignal);
+        document.addEventListener('visibilitychange', onVisibility);
+        // Android WebView doesn't always emit 'online' from Quick Settings toggles;
+        // poll navigator.onLine every 4s only until today's verse loads.
+        const pollTimer = setInterval(tryLoad, 4000);
+
+        return () => {
+            active = false;
+            clearTimeout(settleTimer);
+            clearInterval(pollTimer);
+            window.removeEventListener('online', onConnectivitySignal);
+            window.removeEventListener('focus', onConnectivitySignal);
+            document.removeEventListener('visibilitychange', onVisibility);
+        };
+    }, [isVotdReady]);
+
+    useEffect(() => {
+        let active = true;
+        const syncVotdTranslation = async () => {
+            if (!votd?.ref && !votd?.canonicalId) {
+                if (active) setVotdDisplay(null);
+                return;
+            }
+            const prefs = getBiblePrefs();
+            const primaryId = prefs.translationId || 'nkjv';
+            const primaryRes = await resolveVerseRefForTranslation(primaryId, votd.ref || votd.canonicalId);
+            if (active) setVotdDisplay(primaryRes);
+        };
+
+        syncVotdTranslation();
+        const onUpdate = () => {
+            setInstalledBiblesVersion((v) => v + 1);
+            syncVotdTranslation();
+        };
+        window.addEventListener('app:bible_prefs_updated', onUpdate);
+        window.addEventListener('app:bible_registry_updated', onUpdate);
+        return () => {
+            active = false;
+            window.removeEventListener('app:bible_prefs_updated', onUpdate);
+            window.removeEventListener('app:bible_registry_updated', onUpdate);
+        };
+    }, [votd?.canonicalId, votd?.ref]);
+
+    const votdPrimaryText = votdDisplay?.text || votd?.text || '';
+    const votdPrimaryRef = votdDisplay?.displayRef || votd?.ref || '';
+    const votdPrimaryShort = votdDisplay?.shortName || '';
+
+    const currentBiblePrefs = getBiblePrefs();
+    const installedBiblesList = (() => {
+        void installedBiblesVersion;
+        const installedMap = getInstalledTranslations();
+        const catalogList = getCachedCatalogSnapshot()?.translations || [];
+        const merged = [...catalogList];
+        for (const def of DEFAULT_TRANSLATIONS) {
+            if (!merged.some((t) => t.id === def.id)) merged.push(def);
+        }
+        return merged.filter((t) => Boolean(installedMap[t.id]));
+    })();
+
+    const handleSwitchActiveBible = (nextId) => {
+        const prev = getBiblePrefs();
+        if (!nextId || nextId === prev.translationId) {
+            setShowVotdBibleMenu(false);
+            return;
+        }
+        const nextSecondary =
+            nextId === prev.secondaryTranslationId ? prev.translationId : prev.secondaryTranslationId;
+        saveBiblePrefs({
+            ...prev,
+            translationId: nextId,
+            secondaryTranslationId: nextSecondary,
+            userSelectedTranslation: true,
+        });
+        setShowVotdBibleMenu(false);
+    };
 
     const openDisplayedSong = async () => {
         if (!displayedSong || !onSongSelect) return;
@@ -982,6 +1132,7 @@ const Home = ({ onSongClick, userName, onProfileClick, onSongSelect, lastReadSon
     };
 
     const toggleSaveVotd = () => {
+        if (!votd?.canonicalId) return;
         setSavedVotdRefs((prev) => {
             const exists = prev.includes(votd.canonicalId);
             setToast({ message: exists ? 'Removed from Saved Verses' : 'Saved Verse of the Day', type: 'success' });
@@ -990,9 +1141,10 @@ const Home = ({ onSongClick, userName, onProfileClick, onSongSelect, lastReadSon
     };
 
     const handleShareVotd = async () => {
-        const text = `"${votd.text}" — ${votd.ref}\n\nShared via Faith Companion`;
+        if (!votd) return;
+        const text = `"${votdPrimaryText}" — ${votdPrimaryRef}${votdPrimaryShort ? ` (${votdPrimaryShort})` : ''}\n\nShared via Faith Companion`;
         try {
-            await Share.share({ title: votd.ref, text });
+            await Share.share({ title: votdPrimaryRef, text });
         } catch {
             try {
                 await navigator.clipboard.writeText(text);
@@ -1007,7 +1159,13 @@ const Home = ({ onSongClick, userName, onProfileClick, onSongSelect, lastReadSon
                 return (
                     <div
                         key="votd"
-                        onClick={() => setIsVerseStudioOpen(true)}
+                        onClick={() => {
+                            if (showVotdBibleMenu) {
+                                setShowVotdBibleMenu(false);
+                                return;
+                            }
+                            if (!isLoadingVotd && votd) setIsVerseStudioOpen(true);
+                        }}
                         className="relative rounded-3xl overflow-hidden shadow-lg cursor-pointer text-white border border-white/15 active:scale-[0.99] transition"
                         style={{ background: dailyVotdBackdrop.fallbackGradient }}
                     >
@@ -1026,70 +1184,180 @@ const Home = ({ onSongClick, userName, onProfileClick, onSongSelect, lastReadSon
 
                         <div className="relative z-10 p-4 min-h-[216px] flex flex-col justify-between gap-3">
                             <div className="flex items-center justify-between gap-2 text-xs">
-                                <span className="px-2.5 py-0.5 rounded-full bg-black/30 backdrop-blur-md border border-white/25 font-bold uppercase tracking-wide text-amber-200">
+                                <span className="px-2.5 py-0.5 rounded-full bg-black/30 backdrop-blur-md border border-white/25 font-bold uppercase tracking-wide text-amber-200 whitespace-nowrap shrink-0">
                                     Verse of the Day
                                 </span>
-                                <span className="font-bold text-white drop-shadow">{votd.ref}</span>
+                                {votdPrimaryShort && (
+                                    <div ref={votdMenuRef} className="relative">
+                                        {installedBiblesList.length > 1 ? (
+                                            <button
+                                                type="button"
+                                                onClick={(e) => {
+                                                    e.stopPropagation();
+                                                    setShowVotdBibleMenu((v) => !v);
+                                                }}
+                                                aria-label="Switch Bible translation"
+                                                aria-expanded={showVotdBibleMenu}
+                                                className="px-2.5 py-1 rounded-full bg-black/35 backdrop-blur-md border border-white/25 text-[11px] font-bold text-white inline-flex items-center gap-1 active:scale-95 transition max-w-[190px]"
+                                            >
+                                                <span className="truncate">{votdPrimaryShort}</span>
+                                                <ChevronDown size={12} className={`shrink-0 transition-transform ${showVotdBibleMenu ? 'rotate-180' : ''}`} />
+                                            </button>
+                                        ) : (
+                                            <span className="px-2.5 py-0.5 rounded-full bg-black/30 backdrop-blur-md border border-white/20 text-[11px] font-bold text-white/95 truncate block">
+                                                {votdPrimaryShort}
+                                            </span>
+                                        )}
+
+                                        {showVotdBibleMenu && installedBiblesList.length > 1 && (
+                                            <div
+                                                onClick={(e) => e.stopPropagation()}
+                                                className="absolute right-0 top-full mt-1.5 z-30 min-w-[185px] max-h-[165px] overflow-y-auto rounded-2xl bg-slate-950/95 backdrop-blur-md border border-white/20 shadow-2xl p-1.5 space-y-0.5"
+                                            >
+                                                {installedBiblesList.map((tr) => {
+                                                    const isCurrent = tr.id === currentBiblePrefs.translationId;
+                                                    return (
+                                                        <button
+                                                            key={tr.id}
+                                                            type="button"
+                                                            onClick={(e) => {
+                                                                e.stopPropagation();
+                                                                handleSwitchActiveBible(tr.id);
+                                                            }}
+                                                            className={`w-full px-2.5 py-2 rounded-xl text-left flex items-center justify-between gap-2 transition ${
+                                                                isCurrent
+                                                                    ? 'bg-amber-400/20 text-amber-200'
+                                                                    : 'text-white/90 hover:bg-white/10'
+                                                            }`}
+                                                        >
+                                                            <div className="min-w-0">
+                                                                <p className="text-xs font-extrabold truncate">{tr.shortName}</p>
+                                                                <p className="text-[10px] text-white/60 truncate">{tr.name}</p>
+                                                            </div>
+                                                            {isCurrent && <Check size={13} className="text-amber-300 shrink-0" />}
+                                                        </button>
+                                                    );
+                                                })}
+                                            </div>
+                                        )}
+                                    </div>
+                                )}
                             </div>
 
-                            <p
-                                className="text-base font-serif font-bold leading-relaxed text-white py-1"
-                                style={{ textShadow: '0 2px 10px rgba(0,0,0,0.68)' }}
-                            >
-                                “{votd.text}”
-                            </p>
+                            <div className="space-y-2.5 py-1">
+                                {isLoadingVotd ? (
+                                    <div className="space-y-2.5 py-1" aria-busy="true" aria-label="Loading Verse of the Day">
+                                        <div className="h-4 w-[92%] rounded-full bg-white/25 animate-pulse" />
+                                        <div className="h-4 w-[78%] rounded-full bg-white/20 animate-pulse" />
+                                        <div className="h-4 w-[52%] rounded-full bg-white/15 animate-pulse" />
+                                        <p className="text-xs font-semibold text-amber-200/90 pt-1">
+                                            Loading today&apos;s verse...
+                                        </p>
+                                    </div>
+                                ) : !votd ? (
+                                    <div className="py-2 space-y-2.5">
+                                        <p
+                                            className="text-sm font-semibold leading-relaxed text-white/95"
+                                            style={{ textShadow: '0 2px 8px rgba(0,0,0,0.72)' }}
+                                        >
+                                            Connect to the internet to load today&apos;s Verse of the Day.
+                                        </p>
+                                        <div className="flex items-center gap-2">
+                                            <button
+                                                type="button"
+                                                onClick={(e) => {
+                                                    e.stopPropagation();
+                                                    refreshDailyVerse();
+                                                }}
+                                                className="px-3.5 py-1.5 rounded-full bg-amber-400 text-slate-950 text-xs font-extrabold inline-flex items-center gap-1.5 active:scale-95"
+                                            >
+                                                <RefreshCw size={12} /> Retry
+                                            </button>
+                                            <button
+                                                type="button"
+                                                onClick={(e) => {
+                                                    e.stopPropagation();
+                                                    onNavigateTab?.('bible');
+                                                }}
+                                                className="px-3.5 py-1.5 rounded-full bg-white/15 border border-white/25 text-white text-xs font-bold active:scale-95"
+                                            >
+                                                Read Bible →
+                                            </button>
+                                        </div>
+                                    </div>
+                                ) : (
+                                    <div className="space-y-1.5">
+                                        <p
+                                            className={`text-base font-serif font-bold text-white ${
+                                                votdDisplay?.language === 'te' ? 'leading-[1.75]' : 'leading-relaxed'
+                                            }`}
+                                            style={{ textShadow: '0 2px 10px rgba(0,0,0,0.68)' }}
+                                        >
+                                            “{votdPrimaryText}”
+                                        </p>
+                                        <p
+                                            className="text-xs font-extrabold tracking-wide text-amber-200"
+                                            style={{ textShadow: '0 1px 6px rgba(0,0,0,0.75)' }}
+                                        >
+                                            — {votdPrimaryRef}
+                                        </p>
+                                    </div>
+                                )}
+                            </div>
 
-                            <div className="flex items-center justify-between gap-2 pt-1 text-xs">
-                                <button
-                                    type="button"
-                                    onClick={(e) => {
-                                        e.stopPropagation();
-                                        onNavigateTab?.('bible');
-                                    }}
-                                    className="font-bold text-amber-300 focus:outline-none"
-                                >
-                                    Read Chapter →
-                                </button>
-                                <div className="flex items-center gap-2">
+                            {votd && (
+                                <div className={`flex items-center justify-between gap-2 pt-1 text-xs transition-opacity ${isLoadingVotd ? 'opacity-45 pointer-events-none' : ''}`}>
                                     <button
                                         type="button"
                                         onClick={(e) => {
                                             e.stopPropagation();
-                                            setIsVerseStudioOpen(true);
+                                            onNavigateTab?.('bible', { ref: votd.ref || votd.canonicalId });
                                         }}
-                                        aria-label="Create & Share Verse Image"
-                                        title="Create & Share Verse Image"
-                                        className="w-9 h-9 rounded-full bg-white/15 backdrop-blur-md border border-white/25 text-white flex items-center justify-center focus:outline-none active:scale-95"
+                                        className="font-bold text-amber-300 focus:outline-none"
                                     >
-                                        <ImageIcon size={15} />
+                                        Read Chapter →
                                     </button>
-                                    <button
-                                        type="button"
-                                        onClick={(e) => {
-                                            e.stopPropagation();
-                                            toggleSaveVotd();
-                                        }}
-                                        aria-label={isVotdSaved ? 'Remove from Saved Verses' : 'Save Verse of the Day'}
-                                        title={isVotdSaved ? 'Saved' : 'Save'}
-                                        className="w-9 h-9 rounded-full bg-white/15 backdrop-blur-md border border-white/25 flex items-center justify-center focus:outline-none active:scale-95"
-                                        style={{ color: isVotdSaved ? '#fde68a' : '#ffffff' }}
-                                    >
-                                        <Bookmark size={15} fill={isVotdSaved ? 'currentColor' : 'none'} />
-                                    </button>
-                                    <button
-                                        type="button"
-                                        onClick={(e) => {
-                                            e.stopPropagation();
-                                            handleShareVotd();
-                                        }}
-                                        aria-label="Share verse"
-                                        title="Share"
-                                        className="w-9 h-9 rounded-full bg-white/15 backdrop-blur-md border border-white/25 text-white flex items-center justify-center focus:outline-none active:scale-95"
-                                    >
-                                        <Share2 size={15} />
-                                    </button>
+                                    <div className="flex items-center gap-2">
+                                        <button
+                                            type="button"
+                                            onClick={(e) => {
+                                                e.stopPropagation();
+                                                setIsVerseStudioOpen(true);
+                                            }}
+                                            aria-label="Create & Share Verse Image"
+                                            title="Create & Share Verse Image"
+                                            className="w-9 h-9 rounded-full bg-white/15 backdrop-blur-md border border-white/25 text-white flex items-center justify-center focus:outline-none active:scale-95"
+                                        >
+                                            <ImageIcon size={15} />
+                                        </button>
+                                        <button
+                                            type="button"
+                                            onClick={(e) => {
+                                                e.stopPropagation();
+                                                toggleSaveVotd();
+                                            }}
+                                            aria-label={isVotdSaved ? 'Remove from Saved Verses' : 'Save Verse of the Day'}
+                                            title={isVotdSaved ? 'Saved' : 'Save'}
+                                            className="w-9 h-9 rounded-full bg-white/15 backdrop-blur-md border border-white/25 flex items-center justify-center focus:outline-none active:scale-95"
+                                            style={{ color: isVotdSaved ? '#fde68a' : '#ffffff' }}
+                                        >
+                                            <Bookmark size={15} fill={isVotdSaved ? 'currentColor' : 'none'} />
+                                        </button>
+                                        <button
+                                            type="button"
+                                            onClick={(e) => {
+                                                e.stopPropagation();
+                                                handleShareVotd();
+                                            }}
+                                            aria-label="Share verse"
+                                            title="Share"
+                                            className="w-9 h-9 rounded-full bg-white/15 backdrop-blur-md border border-white/25 text-white flex items-center justify-center focus:outline-none active:scale-95"
+                                        >
+                                            <Share2 size={15} />
+                                        </button>
+                                    </div>
                                 </div>
-                            </div>
+                            )}
                         </div>
                     </div>
                 );
@@ -1421,10 +1689,10 @@ const Home = ({ onSongClick, userName, onProfileClick, onSongSelect, lastReadSon
                 }}
             />
             <VerseImageStudioModal
-                isOpen={isVerseStudioOpen}
+                isOpen={isVerseStudioOpen && Boolean(votd)}
                 onClose={() => setIsVerseStudioOpen(false)}
-                verseText={votd.text}
-                verseRef={votd.ref}
+                verseText={votdPrimaryText}
+                verseRef={votdPrimaryShort ? `${votdPrimaryRef} (${votdPrimaryShort})` : votdPrimaryRef}
                 subtitle="Verse of the Day"
                 initialBackdropId={dailyVotdBackdrop.id}
             />

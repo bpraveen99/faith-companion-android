@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { ArrowLeft, Compass, BookOpen, ChevronRight, Search, X } from 'lucide-react';
 
-const TOPICS_CATALOG = [
+export const TOPICS_CATALOG = [
   {
     id: 'peace',
     title: 'Peace & Anxiety',
@@ -117,6 +117,34 @@ const TOPICS_CATALOG = [
     ],
   },
 ];
+
+export const findRelatedTopicId = (osis, chapter, verses = []) => {
+  if (!osis || !chapter) return null;
+  const verseSet = new Set(verses.map((v) => Number(v)));
+  // First pass: exact verse or chapter match against curated verses
+  for (const topic of TOPICS_CATALOG) {
+    for (const entry of topic.verses || []) {
+      const m = String(entry.jumpRef || '').match(/^([1-3]?[A-Z]+)\s+(\d+)(?::(\d+))?/i);
+      if (!m) continue;
+      const [, eOsis, eCh, eV] = m;
+      if (eOsis.toUpperCase() === osis.toUpperCase() && Number(eCh) === Number(chapter)) {
+        if (!eV || verseSet.size === 0 || verseSet.has(Number(eV))) {
+          return topic.id;
+        }
+      }
+    }
+  }
+  // Second pass: same book match
+  for (const topic of TOPICS_CATALOG) {
+    for (const entry of topic.verses || []) {
+      const m = String(entry.jumpRef || '').match(/^([1-3]?[A-Z]+)/i);
+      if (m && m[1].toUpperCase() === osis.toUpperCase()) {
+        return topic.id;
+      }
+    }
+  }
+  return null;
+};
 
 const TopicsHub = ({ isOpen, initialTopicId = null, onClose, onReadVerseInBible }) => {
   const [selectedTopicId, setSelectedTopicId] = useState(initialTopicId);

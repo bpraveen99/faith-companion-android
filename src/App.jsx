@@ -96,8 +96,7 @@ function AppShell() {
   const [fontSize, setFontSize] = useState(() => JSON.parse(localStorage.getItem('fontSize')) || 22);
   const [theme, setTheme] = useState(() => {
     const savedTheme = localStorage.getItem('appTheme');
-    if (savedTheme) return savedTheme;
-    return new Date().getMonth() === 11 ? 'bethlehem-night' : 'divine-deep';
+    return savedTheme || 'divine-deep';
   });
   const [themeMode, setThemeMode] = useState(() => localStorage.getItem('appThemeMode') || 'light');
   const [triggerSermonOpen, setTriggerSermonOpen] = useState(false);

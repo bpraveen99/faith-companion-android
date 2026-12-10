@@ -1,3 +1,5 @@
+import { parseBibleReference } from '../bible/bibleStorage';
+
 export const DEFAULT_HOME_WIDGETS = [
     { id: 'votd', label: 'Verse of the Day', desc: 'Daily Scripture card with Read, Save & Share', enabled: true },
     { id: 'devotionals', label: "Today's Devotionals", desc: 'Streams in the Desert (EN/TE) & Daily Bread', enabled: true },
@@ -42,21 +44,83 @@ export const saveHomeWidgets = (widgets) => {
     }
 };
 
-const DAILY_VERSES = [
-    { ref: 'Psalm 23:1', canonicalId: 'PSA.23.1', text: 'The Lord is my shepherd; I shall not want.' },
-    { ref: 'Isaiah 41:10', canonicalId: 'ISA.41.10', text: 'Fear thou not; for I am with thee: be not dismayed; for I am thy God.' },
-    { ref: 'Psalm 46:10', canonicalId: 'PSA.46.10', text: 'Be still, and know that I am God: I will be exalted among the heathen, I will be exalted in the earth.' },
-    { ref: 'Proverbs 3:5-6', canonicalId: 'PRO.3.5', text: 'Trust in the Lord with all thine heart; and lean not unto thine own understanding.' },
-    { ref: 'Philippians 4:6-7', canonicalId: 'PHP.4.6', text: 'Be careful for nothing; but in every thing by prayer and supplication with thanksgiving let your requests be made known unto God.' },
-    { ref: 'Lamentations 3:22-23', canonicalId: 'LAM.3.22', text: 'It is of the Lord’s mercies that we are not consumed, because his compassions fail not. They are new every morning.' },
-    { ref: 'John 14:27', canonicalId: 'JHN.14.27', text: 'Peace I leave with you, my peace I give unto you: not as the world giveth, give I unto you.' },
-    { ref: 'Psalm 119:105', canonicalId: 'PSA.119.105', text: 'Thy word is a lamp unto my feet, and a light unto my path.' },
-    { ref: 'Romans 8:28', canonicalId: 'ROM.8.28', text: 'And we know that all things work together for good to them that love God, to them who are the called according to his purpose.' },
-    { ref: 'Joshua 1:9', canonicalId: 'JOS.1.9', text: 'Have not I commanded thee? Be strong and of a good courage; be not afraid, neither be thou dismayed.' },
-];
+const OURMANNA_VOTD_CACHE_KEY = 'fc_ourmanna_votd_v1';
+const OURMANNA_VOTD_URL = 'https://beta.ourmanna.com/api/v1/get?format=json&order=daily';
 
-export const getVerseOfTheDay = (date = new Date()) => {
-    const startOfYear = new Date(date.getFullYear(), 0, 0);
-    const dayOfYear = Math.floor((date - startOfYear) / 86400000);
-    return DAILY_VERSES[dayOfYear % DAILY_VERSES.length];
+const getLocalDateKey = (date = new Date()) => {
+    const y = date.getFullYear();
+    const m = String(date.getMonth() + 1).padStart(2, '0');
+    const d = String(date.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
+};
+
+export const getCachedOurMannaVerse = (date = new Date()) => {
+    try {
+        const raw = localStorage.getItem(OURMANNA_VOTD_CACHE_KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (parsed?.dateKey === getLocalDateKey(date) && parsed?.ref && parsed?.canonicalId) {
+            return parsed;
+        }
+    } catch {
+        // ignore corrupt cache
+    }
+    return null;
+};
+
+let inflightVotdFetch = null;
+
+/**
+ * Fetches today's daily Scripture reference from OurManna once per local calendar day,
+ * caching the result so offline Bibles render it consistently without repeated network calls.
+ */
+export const fetchDailyVerseFromOurManna = async (date = new Date()) => {
+    const todayKey = getLocalDateKey(date);
+    const cached = getCachedOurMannaVerse(date);
+    if (cached) return cached;
+
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+        return null;
+    }
+
+    if (inflightVotdFetch) return inflightVotdFetch;
+
+    inflightVotdFetch = (async () => {
+        const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+        const timeout = controller ? setTimeout(() => controller.abort(), 12000) : null;
+        try {
+            const res = await fetch(OURMANNA_VOTD_URL, {
+                signal: controller?.signal,
+                cache: 'no-store',
+            });
+            if (!res.ok) return null;
+            const json = await res.json();
+            const reference = String(json?.verse?.details?.reference || '').trim();
+            const fallbackText = String(json?.verse?.details?.text || '').trim();
+            const parsed = parseBibleReference(reference);
+            if (!parsed) return null;
+
+            const canonicalId = `${parsed.osis}.${parsed.chapter}.${parsed.verse || 1}`;
+            const entry = {
+                dateKey: todayKey,
+                ref: reference,
+                canonicalId,
+                text: fallbackText,
+                source: 'ourmanna',
+            };
+            try {
+                localStorage.setItem(OURMANNA_VOTD_CACHE_KEY, JSON.stringify(entry));
+            } catch {
+                // Quota guard
+            }
+            return entry;
+        } catch {
+            return null;
+        } finally {
+            if (timeout) clearTimeout(timeout);
+            inflightVotdFetch = null;
+        }
+    })();
+
+    return inflightVotdFetch;
 };
