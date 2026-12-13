@@ -1,15 +1,16 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronLeft, Clock, Search, X } from 'lucide-react';
+import { ArrowRight, ChevronLeft, Clock, Search, X } from 'lucide-react';
 import {
   BIBLE_BOOKS,
   BOOKS_BY_OSIS,
   getRecentBibleRefs,
   loadBibleBook,
+  parseBibleReference,
 } from './bibleStorage';
 
 /**
  * Two-pane Bible Book, Chapter & Verse Picker:
- * - Top: Book quick filter + last 3 recent passages strip
+ * - Top: Book/shorthand quick jump + last 10 recent passages strip
  * - Left pane: Scrollable OT / NT distinguished books with instant OT & NT jump tabs
  * - Right pane: Chapter grid -> Verse grid (with 1-tap "Open Ch. X" option)
  */
@@ -39,12 +40,17 @@ const BookChapterVerseModal = ({
   const scrollLockUntilRef = useRef(0);
   const activeBookBtnRef = useRef(null);
   const activeChapterBtnRef = useRef(null);
+  const activeVerseBtnRef = useRef(null);
+  const hadSmartJumpRef = useRef(false);
 
   onCloseRef.current = onClose;
   rightModeRef.current = rightMode;
 
   const centerInScrollPane = (paneEl, itemEl) => {
     if (!paneEl || !itemEl) return;
+    if (paneEl === leftPaneRef.current) {
+      scrollLockUntilRef.current = Date.now() + 400;
+    }
     const paneRect = paneEl.getBoundingClientRect();
     const itemRect = itemEl.getBoundingClientRect();
     const offsetTop = itemRect.top - paneRect.top + paneEl.scrollTop;
@@ -75,18 +81,70 @@ const BookChapterVerseModal = ({
     };
   }, [isOpen, currentOsis, currentChapter]);
 
-  // Center active chapter when switching back to current book's chapters, or scroll to top for other books
+  const smartJump = useMemo(() => parseBibleReference(bookFilter), [bookFilter]);
+
+  // Auto-select, switch pane, and scroll/highlight when typing shorthand refs like "isa 43 1"
   useEffect(() => {
-    if (!isOpen || rightMode !== 'ch') return undefined;
+    if (!isOpen) {
+      hadSmartJumpRef.current = false;
+      return undefined;
+    }
+    if (smartJump) {
+      hadSmartJumpRef.current = true;
+      setDraftOsis(smartJump.osis);
+      setDraftChapter(smartJump.chapter);
+      setViewTestament(BOOKS_BY_OSIS[smartJump.osis]?.t || 'OT');
+      setRightMode(smartJump.verse ? 'v' : 'ch');
+      return undefined;
+    }
+    if (hadSmartJumpRef.current && !bookFilter.trim()) {
+      hadSmartJumpRef.current = false;
+      const initOsis = currentOsis || 'PSA';
+      setDraftOsis(initOsis);
+      setDraftChapter(currentChapter || 1);
+      setViewTestament(BOOKS_BY_OSIS[initOsis]?.t || 'OT');
+      setRightMode('ch');
+    }
+    return undefined;
+  }, [
+    isOpen,
+    smartJump?.osis,
+    smartJump?.chapter,
+    smartJump?.verse,
+    smartJump?.endVerse,
+    bookFilter,
+    currentOsis,
+    currentChapter,
+  ]);
+
+  // Center active book & active chapter/verse cleanly on smart filter or book switch
+  useEffect(() => {
+    if (!isOpen) return undefined;
     const raf = requestAnimationFrame(() => {
-      if (draftOsis === currentOsis) {
-        centerInScrollPane(rightPaneRef.current, activeChapterBtnRef.current);
-      } else if (rightPaneRef.current) {
-        rightPaneRef.current.scrollTop = 0;
+      if (activeBookBtnRef.current) {
+        centerInScrollPane(leftPaneRef.current, activeBookBtnRef.current);
+      }
+      if (rightMode === 'ch') {
+        if (smartJump?.osis === draftOsis || draftOsis === currentOsis) {
+          centerInScrollPane(rightPaneRef.current, activeChapterBtnRef.current);
+        } else if (rightPaneRef.current) {
+          rightPaneRef.current.scrollTop = 0;
+        }
       }
     });
     return () => cancelAnimationFrame(raf);
-  }, [isOpen, rightMode, draftOsis, currentOsis]);
+  }, [isOpen, rightMode, draftOsis, currentOsis, smartJump?.osis, smartJump?.chapter, bookFilter]);
+
+  // Center smart-matched verse inside the verse grid once chapter verses load
+  useEffect(() => {
+    if (!isOpen || rightMode !== 'v' || loadingBook || !smartJump?.verse) return undefined;
+    const raf = requestAnimationFrame(() => {
+      if (activeVerseBtnRef.current) {
+        centerInScrollPane(rightPaneRef.current, activeVerseBtnRef.current);
+      }
+    });
+    return () => cancelAnimationFrame(raf);
+  }, [isOpen, rightMode, loadingBook, draftOsis, draftChapter, smartJump?.verse]);
 
   // Load selected draft book chapters so verse numbers populate reliably
   useEffect(() => {
@@ -118,20 +176,33 @@ const BookChapterVerseModal = ({
   }, [isOpen]);
 
   const { otBooks, ntBooks } = useMemo(() => {
-    const q = bookFilter.trim().toLowerCase();
-    const matches = q
-      ? BIBLE_BOOKS.filter(
-          (b) =>
-            b.name.toLowerCase().includes(q) ||
-            b.te.toLowerCase().includes(q) ||
-            b.osis.toLowerCase().includes(q)
-        )
+    const rawQ = bookFilter.trim().toLowerCase();
+    const bookOnlyQ = smartJump
+      ? rawQ.replace(/\s*\d{1,3}(?:[.:\s-]+\d{1,3})*\s*$/, '').trim()
+      : rawQ;
+    const tokenQ = bookOnlyQ.replace(/\s+/g, '');
+
+    const matches = rawQ
+      ? BIBLE_BOOKS.filter((b) => {
+          if (smartJump?.osis === b.osis) return true;
+          if (!bookOnlyQ) return false;
+          const enNorm = b.name.toLowerCase().replace(/\s+/g, '');
+          const teNorm = b.te.toLowerCase().replace(/\s+/g, '');
+          return (
+            b.name.toLowerCase().includes(bookOnlyQ) ||
+            enNorm.includes(tokenQ) ||
+            b.te.toLowerCase().includes(bookOnlyQ) ||
+            teNorm.includes(tokenQ) ||
+            b.osis.toLowerCase().includes(tokenQ) ||
+            (Array.isArray(b.a) && b.a.some((alias) => alias.startsWith(tokenQ)))
+          );
+        })
       : BIBLE_BOOKS;
     return {
       otBooks: matches.filter((b) => b.t === 'OT'),
       ntBooks: matches.filter((b) => b.t === 'NT'),
     };
-  }, [bookFilter]);
+  }, [bookFilter, smartJump]);
 
   const verseNumbers = useMemo(() => {
     const chObj = draftBookData?.chapters?.[String(draftChapter)];
@@ -166,7 +237,8 @@ const BookChapterVerseModal = ({
     const pane = leftPaneRef.current;
     const ntEl = ntSectionRef.current;
     if (!pane || !ntEl) return;
-    const next = pane.scrollTop + 40 >= ntEl.offsetTop ? 'NT' : 'OT';
+    const midpoint = pane.scrollTop + pane.clientHeight * 0.45;
+    const next = midpoint >= ntEl.offsetTop ? 'NT' : 'OT';
     setViewTestament((prev) => (prev === next ? prev : next));
   };
 
@@ -193,6 +265,17 @@ const BookChapterVerseModal = ({
 
   const handlePickVerse = (verseNum) => {
     onSelectLocation?.(draftOsis, draftChapter, verseNum ? Number(verseNum) : null);
+    onClose?.();
+  };
+
+  const handleTriggerSmartJump = () => {
+    if (!smartJump) return;
+    onSelectLocation?.(
+      smartJump.osis,
+      smartJump.chapter,
+      smartJump.verse || null,
+      smartJump.endVerse || smartJump.verse || null
+    );
     onClose?.();
   };
 
@@ -249,7 +332,13 @@ const BookChapterVerseModal = ({
                 type="text"
                 value={bookFilter}
                 onChange={(e) => setBookFilter(e.target.value)}
-                placeholder="Find book (Psalms, John, కీర్తనలు)..."
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && smartJump) {
+                    e.preventDefault();
+                    handleTriggerSmartJump();
+                  }
+                }}
+                placeholder="Find book or jump (Jn 3 16, కీర్తనలు)..."
                 className="flex-1 bg-transparent text-xs text-text-main placeholder:text-text-muted focus:outline-none min-w-0"
               />
               {bookFilter && (
@@ -272,12 +361,49 @@ const BookChapterVerseModal = ({
             </button>
           </div>
 
-          {/* Last 3 Recent Verses / Passages (from Option 3) */}
+          {/* Direct Shorthand Reference Suggestion ("isa 43 1" -> Jump straight there) */}
+          {smartJump && (() => {
+            const jBook = BOOKS_BY_OSIS[smartJump.osis];
+            const jLabel = language === 'te' ? jBook?.te || jBook?.name : jBook?.name;
+            const verseSuffix = smartJump.verse
+              ? `:${smartJump.verse}${
+                  smartJump.endVerse && smartJump.endVerse > smartJump.verse
+                    ? `–${smartJump.endVerse}`
+                    : ''
+                }`
+              : '';
+            return (
+              <button
+                type="button"
+                onClick={handleTriggerSmartJump}
+                className="w-full px-3.5 py-2 rounded-2xl fc-accent-bg flex items-center justify-between gap-2 text-left shadow-sm active:scale-[0.98] transition"
+              >
+                <div className="min-w-0 flex items-center gap-2">
+                  <span className="text-[10px] font-extrabold uppercase tracking-wider opacity-85 shrink-0">
+                    Jump
+                  </span>
+                  <span className="text-xs font-extrabold truncate">
+                    {jLabel} {smartJump.chapter}
+                    {verseSuffix}
+                  </span>
+                </div>
+                <ArrowRight size={14} className="shrink-0" />
+              </button>
+            );
+          })()}
+
+          {/* Up to 10 Recent Verses / Passages (horizontally scrollable) */}
           {recentRefs.length > 0 && (
-            <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 no-scrollbar">
-              <span className="inline-flex items-center gap-1 text-[11px] font-bold text-text-muted shrink-0 pr-0.5">
-                <Clock size={11} />
-                Recent:
+            <div
+              className="flex items-center gap-1.5 overflow-x-auto pb-0.5 [&::-webkit-scrollbar]:hidden"
+              style={{ scrollbarWidth: 'none' }}
+            >
+              <span
+                className="inline-flex items-center justify-center text-text-muted shrink-0 pr-0.5"
+                aria-label="Recent passages"
+                title="Recent passages"
+              >
+                <Clock size={14} />
               </span>
               {recentRefs.map((refItem, idx) => {
                 const meta = BOOKS_BY_OSIS[refItem.osis];
@@ -291,7 +417,7 @@ const BookChapterVerseModal = ({
                       onSelectLocation?.(refItem.osis, refItem.chapter, refItem.verse || null);
                       onClose?.();
                     }}
-                    className={`px-2.5 py-1 rounded-full text-[11px] font-bold whitespace-nowrap shrink-0 transition active:scale-95 ${
+                    className={`px-3 py-1 rounded-full text-[13px] font-bold whitespace-nowrap shrink-0 transition active:scale-95 ${
                       idx === 0
                         ? 'bg-amber-500/15 border border-amber-500/30 text-amber-600'
                         : 'fc-card text-text-main'
@@ -315,26 +441,26 @@ const BookChapterVerseModal = ({
               <button
                 type="button"
                 onClick={() => jumpLeftPaneTo('OT')}
-                className={`py-1.5 rounded-lg text-[11.5px] font-extrabold inline-flex items-center justify-center gap-1 transition ${
+                className={`py-1.5 rounded-lg text-[14px] font-extrabold inline-flex items-center justify-center gap-1.5 transition ${
                   viewTestament === 'OT'
                     ? 'bg-amber-500 text-slate-950 shadow-sm'
                     : 'fc-card text-text-muted opacity-75'
                 }`}
               >
-                <span className={`w-1.5 h-1.5 rounded-full ${viewTestament === 'OT' ? 'bg-slate-950/70' : 'bg-amber-400'}`} />
-                Old Test.
+                <span className={`w-2 h-2 rounded-full ${viewTestament === 'OT' ? 'bg-slate-950/70' : 'bg-amber-400'}`} />
+                OT
               </button>
               <button
                 type="button"
                 onClick={() => jumpLeftPaneTo('NT')}
-                className={`py-1.5 rounded-lg text-[11.5px] font-extrabold inline-flex items-center justify-center gap-1 transition ${
+                className={`py-1.5 rounded-lg text-[14px] font-extrabold inline-flex items-center justify-center gap-1.5 transition ${
                   viewTestament === 'NT'
                     ? 'bg-sky-400 text-slate-950 shadow-sm'
                     : 'fc-card text-text-muted opacity-75'
                 }`}
               >
-                <span className={`w-1.5 h-1.5 rounded-full ${viewTestament === 'NT' ? 'bg-slate-950/70' : 'bg-sky-400'}`} />
-                New Test.
+                <span className={`w-2 h-2 rounded-full ${viewTestament === 'NT' ? 'bg-slate-950/70' : 'bg-sky-400'}`} />
+                NT
               </button>
             </div>
 
@@ -391,7 +517,11 @@ const BookChapterVerseModal = ({
                 <div ref={rightPaneRef} className="flex-1 overflow-y-auto p-3 grid grid-cols-4 gap-2 content-start">
                   {Array.from({ length: selectedBookMeta?.ch || 1 }).map((_, idx) => {
                     const chNum = idx + 1;
-                    const isActive = draftOsis === currentOsis && currentChapter === chNum;
+                    const isSmartChapter = Boolean(
+                      smartJump && smartJump.osis === draftOsis && smartJump.chapter === chNum
+                    );
+                    const isCurrentReading = draftOsis === currentOsis && currentChapter === chNum;
+                    const isActive = isSmartChapter || (!smartJump && isCurrentReading);
                     return (
                       <button
                         key={chNum}
@@ -401,7 +531,9 @@ const BookChapterVerseModal = ({
                         className={`min-h-[44px] rounded-xl text-sm font-extrabold transition active:scale-95 ${
                           isActive
                             ? 'fc-accent-bg shadow-sm'
-                            : 'fc-card text-text-main hover:ring-1 hover:ring-[var(--accent-violet)]'
+                            : isCurrentReading
+                              ? 'fc-card ring-1 ring-[var(--accent-violet)] text-text-main'
+                              : 'fc-card text-text-main hover:ring-1 hover:ring-[var(--accent-violet)]'
                         }`}
                       >
                         {chNum}
@@ -432,7 +564,7 @@ const BookChapterVerseModal = ({
                   </button>
                 </div>
 
-                <div className="flex-1 overflow-y-auto p-3">
+                <div ref={rightPaneRef} className="flex-1 overflow-y-auto p-3">
                   {loadingBook ? (
                     <p className="text-center text-xs text-text-muted py-10">Loading verses...</p>
                   ) : verseNumbers.length === 0 ? (
@@ -450,16 +582,32 @@ const BookChapterVerseModal = ({
                     </div>
                   ) : (
                     <div className="grid grid-cols-4 gap-2">
-                      {verseNumbers.map((vNum) => (
-                        <button
-                          key={vNum}
-                          type="button"
-                          onClick={() => handlePickVerse(vNum)}
-                          className="min-h-[44px] rounded-xl fc-card text-sm font-extrabold text-text-main hover:ring-1 hover:ring-[var(--accent-violet)] transition active:scale-95"
-                        >
-                          {vNum}
-                        </button>
-                      ))}
+                      {verseNumbers.map((vNum) => {
+                        const n = Number(vNum);
+                        const isSmartVerse = Boolean(
+                          smartJump &&
+                            smartJump.osis === draftOsis &&
+                            smartJump.chapter === draftChapter &&
+                            smartJump.verse &&
+                            n >= smartJump.verse &&
+                            n <= (smartJump.endVerse || smartJump.verse)
+                        );
+                        return (
+                          <button
+                            key={vNum}
+                            ref={n === smartJump?.verse ? activeVerseBtnRef : undefined}
+                            type="button"
+                            onClick={() => handlePickVerse(vNum)}
+                            className={`min-h-[44px] rounded-xl text-sm font-extrabold transition active:scale-95 ${
+                              isSmartVerse
+                                ? 'fc-accent-bg shadow-sm ring-2 ring-[var(--accent-glow)]'
+                                : 'fc-card text-text-main hover:ring-1 hover:ring-[var(--accent-violet)]'
+                            }`}
+                          >
+                            {vNum}
+                          </button>
+                        );
+                      })}
                     </div>
                   )}
                 </div>

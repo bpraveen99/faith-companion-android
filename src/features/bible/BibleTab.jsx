@@ -11,6 +11,9 @@ import {
   StickyNote,
   Brain,
   ArrowLeftRight,
+  ArrowRight,
+  Sun,
+  Moon,
 } from 'lucide-react';
 import {
   BIBLE_BOOKS,
@@ -96,9 +99,29 @@ const BibleTab = ({
   const [isSheetExpanded, setIsSheetExpanded] = useState(false);
   const [memoryTarget, setMemoryTarget] = useState(null);
   const [relatedTopicsState, setRelatedTopicsState] = useState({ open: false, topicId: null });
+  const [isImmersiveReading, setIsImmersiveReading] = useState(false);
+  const [scrolledPastHero, setScrolledPastHero] = useState(false);
+  const [showMidChapterHeading, setShowMidChapterHeading] = useState(false);
+  const [chapterProgress, setChapterProgress] = useState(0);
+  const [isEndOfChapterVisible, setIsEndOfChapterVisible] = useState(false);
+  const [isDarkTheme, setIsDarkTheme] = useState(
+    () =>
+      typeof document !== 'undefined' &&
+      document.documentElement.getAttribute('data-mode') !== 'light'
+  );
 
   const workerRef = useRef(null);
   const readerScrollRef = useRef(null);
+  const heroRef = useRef(null);
+  const chapterHeadingRef = useRef(null);
+  const statusStripRef = useRef(null);
+  const revealedHeaderRef = useRef(null);
+  const endOfChapterRef = useRef(null);
+  const modalBlockingRef = useRef(false);
+  const isImmersiveRef = useRef(false);
+  const scrolledPastHeroRef = useRef(false);
+  const programmaticScrollRef = useRef(false);
+  const stepChapterRef = useRef(null);
 
   // Sync with embedded passage when rendered inside Reading Plans Step 2
   useEffect(() => {
@@ -141,6 +164,7 @@ const BibleTab = ({
   };
 
   const navigateToPassage = (nextOsis, nextCh, startVerse = null, endVerse = startVerse) => {
+    setShowMidChapterHeading(false);
     setOsis(nextOsis);
     setChapter(nextCh);
     triggerVerseSpotlight(startVerse || null, endVerse || startVerse || null);
@@ -210,10 +234,47 @@ const BibleTab = ({
   }, [prefs.translationId, prefs.secondaryTranslationId, prefs.compareEnabled, osis, registryTick]);
 
   useEffect(() => {
-    if (!jumpRange && readerScrollRef.current) {
-      readerScrollRef.current.scrollTo({ top: 0, behavior: 'instant' });
+    isImmersiveRef.current = isImmersiveReading;
+  }, [isImmersiveReading]);
+
+  useEffect(() => {
+    scrolledPastHeroRef.current = scrolledPastHero;
+  }, [scrolledPastHero]);
+
+  useEffect(() => {
+    if (!jumpRange) {
+      if (readerScrollRef.current) {
+        readerScrollRef.current.scrollTo({ top: 0, behavior: 'instant' });
+      }
+      if (!isEmbedded && typeof window !== 'undefined') {
+        const keepScrolledFlow = isImmersiveRef.current || scrolledPastHeroRef.current;
+        const headingEl = chapterHeadingRef.current;
+        const chapterDocY = headingEl
+          ? headingEl.getBoundingClientRect().top + (window.scrollY || 0)
+          : 0;
+        const statusHeight =
+          !isImmersiveRef.current && statusStripRef.current
+            ? statusStripRef.current.offsetHeight
+            : 0;
+        const toolsHeight =
+          !isImmersiveRef.current && revealedHeaderRef.current
+            ? revealedHeaderRef.current.offsetHeight
+            : 0;
+        const headerHeight = statusHeight + toolsHeight;
+        const clearance = isImmersiveRef.current ? 18 : headerHeight + 12;
+        const targetY =
+          keepScrolledFlow && chapterDocY > clearance
+            ? Math.max(36, Math.round(chapterDocY - clearance))
+            : 0;
+        programmaticScrollRef.current = true;
+        setChapterProgress(0);
+        window.scrollTo({ top: targetY, behavior: 'instant' });
+        requestAnimationFrame(() => {
+          programmaticScrollRef.current = false;
+        });
+      }
     }
-  }, [osis, chapter, jumpRange]);
+  }, [osis, chapter, jumpRange, isEmbedded]);
 
   // Auto-scroll jumped passage into comfortable upper-middle reading view & gently fade spotlight
   useEffect(() => {
@@ -232,6 +293,160 @@ const BibleTab = ({
       clearTimeout(timer);
     };
   }, [jumpRange, isLoadingChapter, osis, chapter]);
+
+  useEffect(() => {
+    if (typeof document === 'undefined' || typeof MutationObserver === 'undefined') return undefined;
+    const syncMode = () => {
+      setIsDarkTheme(document.documentElement.getAttribute('data-mode') !== 'light');
+    };
+    syncMode();
+    const observer = new MutationObserver(syncMode);
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['data-mode'],
+    });
+    return () => observer.disconnect();
+  }, []);
+
+  // Smart YouVersion-style scroll hysteresis for hiding Android status/nav bars & BottomNav cleanly
+  const modalBlockingImmersive =
+    showBookModal ||
+    showSearchModal ||
+    showCollections ||
+    Boolean(pickerTarget) ||
+    Boolean(memoryTarget) ||
+    relatedTopicsState.open;
+
+  useEffect(() => {
+    modalBlockingRef.current = modalBlockingImmersive;
+  }, [modalBlockingImmersive]);
+
+  useEffect(() => {
+    if (isEmbedded) return undefined;
+
+    let lastY = window.scrollY || 0;
+    let accumDown = 0;
+    let accumUp = 0;
+    let currentImmersive = false;
+
+    const HIDE_DOWN_PX = 72;
+    const REVEAL_UP_PX = 90;
+
+    const onScroll = () => {
+      const y = Math.max(0, window.scrollY || document.documentElement.scrollTop || 0);
+      const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+      setChapterProgress(Math.min(100, Math.max(0, (y / maxScroll) * 100)));
+
+      if (programmaticScrollRef.current) {
+        programmaticScrollRef.current = false;
+        lastY = y;
+        accumDown = 0;
+        accumUp = 0;
+        currentImmersive = isImmersiveRef.current;
+        const nextPastHero = y > 20 && (scrolledPastHeroRef.current || y > 42);
+        scrolledPastHeroRef.current = nextPastHero;
+        setScrolledPastHero(nextPastHero);
+        return;
+      }
+
+      const dy = y - lastY;
+      lastY = y;
+
+      const pastHero = scrolledPastHeroRef.current ? y > 20 : y > 42;
+      scrolledPastHeroRef.current = pastHero;
+      setScrolledPastHero(pastHero);
+      if (y <= 2) {
+        setShowMidChapterHeading(false);
+      }
+
+      if (modalBlockingRef.current) {
+        accumDown = 0;
+        accumUp = 0;
+        return;
+      }
+
+      if (!pastHero) {
+        accumDown = 0;
+        accumUp = 0;
+        if (currentImmersive) {
+          currentImmersive = false;
+          setIsImmersiveReading(false);
+        }
+        return;
+      }
+
+      if (dy > 0) {
+        accumUp = Math.max(0, accumUp - dy * 0.5);
+        accumDown += dy;
+        if (!currentImmersive && accumDown >= HIDE_DOWN_PX) {
+          currentImmersive = true;
+          accumDown = 0;
+          accumUp = 0;
+          setIsImmersiveReading(true);
+        }
+      } else if (dy < 0) {
+        accumDown = Math.max(0, accumDown - Math.abs(dy) * 0.5);
+        accumUp += Math.abs(dy);
+        if (currentImmersive && accumUp >= REVEAL_UP_PX) {
+          currentImmersive = false;
+          accumUp = 0;
+          accumDown = 0;
+          setIsImmersiveReading(false);
+        }
+      }
+    };
+
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, [isEmbedded]);
+
+  useEffect(() => {
+    if (isEmbedded) return undefined;
+    const active = isImmersiveReading && !modalBlockingImmersive;
+    window.dispatchEvent(new CustomEvent('app:reader_immersive', { detail: { immersive: active } }));
+    return undefined;
+  }, [isEmbedded, isImmersiveReading, modalBlockingImmersive]);
+
+  useEffect(() => {
+    if (isEmbedded) return undefined;
+    return () => {
+      window.dispatchEvent(new CustomEvent('app:reader_immersive', { detail: { immersive: false } }));
+      window.dispatchEvent(new CustomEvent('app:bible_dock_state', { detail: null }));
+    };
+  }, [isEmbedded]);
+
+  // Listen for actions from Swipeable BottomNav Slide 1 (Bible Controls)
+  useEffect(() => {
+    if (isEmbedded) return undefined;
+    const onPrev = () => stepChapterRef.current?.(-1);
+    const onNext = () => stepChapterRef.current?.(1);
+    const onOpenBook = () => setShowBookModal(true);
+
+    window.addEventListener('app:bible_prev_chapter', onPrev);
+    window.addEventListener('app:bible_next_chapter', onNext);
+    window.addEventListener('app:bible_open_book_picker', onOpenBook);
+    return () => {
+      window.removeEventListener('app:bible_prev_chapter', onPrev);
+      window.removeEventListener('app:bible_next_chapter', onNext);
+      window.removeEventListener('app:bible_open_book_picker', onOpenBook);
+    };
+  }, [isEmbedded]);
+
+  // Hide floating bottom islands cleanly once the End-of-Chapter section is on screen
+  useEffect(() => {
+    if (isEmbedded || !endOfChapterRef.current || typeof IntersectionObserver === 'undefined') {
+      setIsEndOfChapterVisible(false);
+      return undefined;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        setIsEndOfChapterVisible(Boolean(entries[0]?.isIntersecting));
+      },
+      { threshold: 0.05 }
+    );
+    observer.observe(endOfChapterRef.current);
+    return () => observer.disconnect();
+  }, [isEmbedded, osis, chapter, isLoadingChapter]);
 
   // Initialize search Web Worker & load full 66-book corpus for active installed translation
   useEffect(() => {
@@ -315,6 +530,8 @@ const BibleTab = ({
   const shorthandMatch = useMemo(() => parseBibleReference(searchInput), [searchInput]);
 
   const stepChapter = (delta) => {
+    const keepFlow = !isEmbedded && (isImmersiveRef.current || scrolledPastHeroRef.current);
+    setShowMidChapterHeading(keepFlow);
     const nextCh = chapter + delta;
     if (nextCh >= 1 && nextCh <= bookMeta.ch) {
       setChapter(nextCh);
@@ -332,6 +549,124 @@ const BibleTab = ({
     }
     triggerVerseSpotlight(null);
   };
+
+  const nextChapterTarget = useMemo(() => {
+    if (chapter < bookMeta.ch) {
+      return {
+        osis,
+        chapter: chapter + 1,
+        bookLabel: displayBookName,
+        subtitle: 'Next chapter',
+      };
+    }
+    const idx = BIBLE_BOOKS.findIndex((b) => b.osis === osis);
+    if (idx >= 0 && idx < BIBLE_BOOKS.length - 1) {
+      const nextBook = BIBLE_BOOKS[idx + 1];
+      return {
+        osis: nextBook.osis,
+        chapter: 1,
+        bookLabel: primaryTrans.language === 'te' ? nextBook.te : nextBook.name,
+        subtitle: 'Next book',
+      };
+    }
+    return null;
+  }, [osis, chapter, bookMeta.ch, displayBookName, primaryTrans.language]);
+
+  const isFirstChapterOfBible = osis === 'GEN' && chapter === 1;
+  stepChapterRef.current = stepChapter;
+
+  // Close floating Aa popover automatically if entering immersive reading
+  useEffect(() => {
+    if (isImmersiveReading) setShowAa(false);
+  }, [isImmersiveReading]);
+
+  const renderAaControls = (showHeaderClose = false) => (
+    <div className="space-y-2.5">
+      {showHeaderClose && (
+        <div className="flex items-center justify-between text-[11px] font-extrabold uppercase tracking-wider text-text-muted pb-1 border-b border-[var(--surface-border)]">
+          <span>Reading Display</span>
+          <button
+            type="button"
+            onClick={() => setShowAa(false)}
+            aria-label="Close display settings"
+            className="w-6 h-6 rounded-full hover:bg-[var(--surface-elevated)] flex items-center justify-center text-text-muted"
+          >
+            <X size={14} />
+          </button>
+        </div>
+      )}
+      <div className="flex items-center justify-between text-xs">
+        <span className="font-bold text-text-main">Font Family</span>
+        <div className="flex gap-1.5">
+          <button
+            type="button"
+            onClick={() => setPrefs((p) => ({ ...p, useSerif: true }))}
+            className={`px-3 py-1 rounded-full text-xs font-bold ${prefs.useSerif ? 'fc-accent-bg' : 'fc-card text-text-muted'
+              }`}
+          >
+            Serif
+          </button>
+          <button
+            type="button"
+            onClick={() => setPrefs((p) => ({ ...p, useSerif: false }))}
+            className={`px-3 py-1 rounded-full text-xs font-bold ${!prefs.useSerif ? 'fc-accent-bg' : 'fc-card text-text-muted'
+              }`}
+          >
+            Sans
+          </button>
+        </div>
+      </div>
+      <div className="flex items-center justify-between text-xs">
+        <span className="font-bold text-text-main">Verse Size ({prefs.fontSize}px)</span>
+        <div className="flex gap-1.5">
+          <button
+            type="button"
+            onClick={() => setPrefs((p) => ({ ...p, fontSize: Math.max(14, p.fontSize - 1) }))}
+            className="px-3 py-1 rounded-full fc-card font-extrabold text-text-main"
+          >
+            A-
+          </button>
+          <button
+            type="button"
+            onClick={() => setPrefs((p) => ({ ...p, fontSize: Math.min(26, p.fontSize + 1) }))}
+            className="px-3 py-1 rounded-full fc-card font-extrabold text-text-main"
+          >
+            A+
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+
+  // Keep Swipeable BottomNav Slide 1 synced with live chapter label, progress, and steppers
+  useEffect(() => {
+    if (isEmbedded) return undefined;
+    window.dispatchEvent(
+      new CustomEvent('app:bible_dock_state', {
+        detail: {
+          active: scrolledPastHero && !modalBlockingImmersive,
+          bookChapterLabel: `${displayBookName} ${chapter}`,
+          chapterProgress,
+          canPrev: !isFirstChapterOfBible,
+          canNext: !(osis === 'REV' && chapter === 22),
+          hideSteppers: isEndOfChapterVisible,
+          hideForSheet: isSheetOpen,
+        },
+      })
+    );
+    return undefined;
+  }, [
+    isEmbedded,
+    scrolledPastHero,
+    modalBlockingImmersive,
+    displayBookName,
+    chapter,
+    chapterProgress,
+    isFirstChapterOfBible,
+    osis,
+    isEndOfChapterVisible,
+    isSheetOpen,
+  ]);
 
   const toggleCompareFromToolbar = () => {
     if (prefs.compareEnabled) {
@@ -352,22 +687,114 @@ const BibleTab = ({
     setPickerTarget('secondary');
   };
 
+  const renderToolsRow = () => (
+    <div className="h-11 flex items-center justify-between gap-2">
+      <div className="flex items-center gap-1.5 min-w-0">
+        <button
+          type="button"
+          onClick={() => setPickerTarget('primary')}
+          aria-label="Switch Bible translation"
+          className="h-8 px-2.5 rounded-full bg-[var(--surface-elevated)] border border-[var(--surface-border)] text-text-main text-xs font-extrabold inline-flex items-center gap-1 active:scale-95 transition max-w-[110px]"
+        >
+          <span className="truncate">{primaryTrans.shortName}</span>
+          {anyUpdateAvailable && (
+            <span className="w-1.5 h-1.5 rounded-full bg-amber-400 shrink-0" />
+          )}
+          <ChevronDown size={12} className="opacity-65 shrink-0" />
+        </button>
+
+        <button
+          type="button"
+          onClick={toggleCompareFromToolbar}
+          aria-label="Compare two Bible versions"
+          className={`h-8 px-2.5 rounded-full border text-xs font-bold inline-flex items-center gap-1 active:scale-95 transition shrink-0 ${
+            prefs.compareEnabled
+              ? 'bg-amber-400 text-slate-950 border-amber-300'
+              : 'bg-[var(--surface-elevated)] border-[var(--surface-border)] text-text-main'
+          }`}
+        >
+          <Columns2 size={13} className="shrink-0" />
+          <span>Compare</span>
+        </button>
+
+        {prefs.compareEnabled && (
+          <button
+            type="button"
+            onClick={() => setPickerTarget('secondary')}
+            aria-label="Change compare translation"
+            className="h-8 px-2 rounded-full bg-[var(--surface-elevated)] border border-[var(--surface-border)] text-accent-violet text-[11px] font-extrabold inline-flex items-center gap-0.5 active:scale-95 transition max-w-[78px]"
+          >
+            <span className="truncate">{secondaryTrans.shortName}</span>
+            <ChevronDown size={11} className="opacity-70 shrink-0" />
+          </button>
+        )}
+      </div>
+
+      <div className="flex items-center gap-1 shrink-0">
+        <button
+          type="button"
+          onClick={() => setShowSearchModal(true)}
+          aria-label="Search or jump to verse"
+          className="w-8 h-8 rounded-full flex items-center justify-center text-text-main hover:bg-[var(--surface-elevated)] active:scale-90 transition"
+        >
+          <Search size={16} />
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setShowCollections(true)}
+          aria-label="Saved verses and collections"
+          className="w-8 h-8 rounded-full flex items-center justify-center text-text-main hover:bg-[var(--surface-elevated)] active:scale-90 transition"
+        >
+          <Bookmark size={16} />
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setShowAa((v) => !v)}
+          aria-label="Font family and verse size"
+          className={`h-8 px-2.5 rounded-full text-xs font-extrabold border flex items-center justify-center transition active:scale-90 ${
+            showAa
+              ? 'fc-accent-bg border-transparent'
+              : 'bg-[var(--surface-elevated)] border-[var(--surface-border)] text-text-main'
+          }`}
+        >
+          Aa
+        </button>
+      </div>
+    </div>
+  );
+
   const embeddedPixelSize = Number(embeddedFontSize)
     ? Number(embeddedFontSize)
     : embeddedFontScale === 'sm'
-    ? 15
-    : embeddedFontScale === 'lg'
-    ? 19
-    : 17;
+      ? 15
+      : embeddedFontScale === 'lg'
+        ? 19
+        : 17;
 
   return (
     <div
       className={
         isEmbedded
           ? 'w-full max-w-full flex flex-col'
-          : 'min-h-screen w-full max-w-full overflow-x-hidden flex flex-col animate-fade-in'
+          : 'min-h-screen w-full max-w-full overflow-x-clip flex flex-col animate-fade-in'
       }
     >
+      {/* Fixed Safe-Area Status Strip (cleanly masks scrolling Row 1 behind system clock/icons) */}
+      {!isEmbedded && (
+        <div
+          ref={statusStripRef}
+          className={`fixed top-0 left-0 right-0 z-[106] backdrop-blur-xl pointer-events-none transition-opacity duration-300 ${
+            isImmersiveReading && !modalBlockingImmersive ? 'opacity-0' : 'opacity-100'
+          }`}
+          style={{
+            height: 'env(safe-area-inset-top, 0px)',
+            backgroundColor: 'var(--nav-surface)',
+          }}
+        />
+      )}
+
       {/* Compact Inline Toolbar when embedded inside Reading Plans */}
       {isEmbedded ? (
         <div
@@ -448,120 +875,113 @@ const BibleTab = ({
           )}
         </div>
       ) : (
-        /* Sanctuary Header Bar */
-        <div
-          className="fc-hero px-4 pb-10 text-white shrink-0"
-          style={{ paddingTop: 'calc(1rem + env(safe-area-inset-top, 0px))' }}
-        >
-          <div className="space-y-2.5">
-            {/* Row 1: Book + Chapter Selector & Translation Picker */}
-            <div className="flex items-center justify-between gap-2 min-w-0">
-              <button
-                type="button"
-                onClick={() => setShowBookModal(true)}
-                className="flex-1 min-w-0 px-3.5 py-2 rounded-full bg-white/15 border border-white/20 text-white text-xs font-extrabold flex items-center justify-between gap-1.5 active:scale-95"
-              >
-                <span className="truncate">
-                  {displayBookName} {chapter}
-                </span>
-                <ChevronDown size={14} className="shrink-0" />
-              </button>
+        /* Unified Two-Part Header: Scroll-away Row 1 + Single Sticky Tools Row (zero duplicate bar) */
+        <>
+          <div
+            ref={heroRef}
+            className="px-3 pb-0.5 shrink-0"
+            style={{
+              paddingTop: 'calc(0.5rem + env(safe-area-inset-top, 0px))',
+              backgroundColor: 'var(--nav-surface)',
+            }}
+          >
+            <div className="max-w-md mx-auto">
+              {/* Row 1: Book + Chapter Selector · Quick Light/Dark Toggle */}
+              <div className="flex items-center justify-between gap-3 pt-0.5 pb-0.5">
+                <button
+                  type="button"
+                  onClick={() => setShowBookModal(true)}
+                  aria-label="Choose book and chapter"
+                  className="group inline-flex items-center gap-1.5 min-w-0 text-left active:opacity-75 transition"
+                >
+                  <span className="truncate text-[21px] font-serif font-extrabold tracking-tight text-text-main leading-tight">
+                    {displayBookName} {chapter}
+                  </span>
+                  <ChevronDown
+                    size={16}
+                    className="text-text-muted group-hover:text-text-main shrink-0 translate-y-[1px] transition"
+                  />
+                </button>
 
-              <button
-                type="button"
-                onClick={() => setPickerTarget('primary')}
-                className="relative shrink-0 max-w-[44%] px-3 py-2 rounded-full bg-white/15 border border-white/20 text-white text-xs font-extrabold inline-flex items-center gap-1 active:scale-95"
-              >
-                <span className="truncate">{primaryTrans.shortName}</span>
-                {anyUpdateAvailable && (
-                  <span className="w-2 h-2 rounded-full bg-amber-300 shrink-0" aria-label="Bible update available" />
-                )}
-                <ChevronDown size={13} className="shrink-0 opacity-80" />
-              </button>
-            </div>
-
-            {/* Row 2: Compare, Search, Saved Collections, Display Size (Aa) */}
-            <div className="flex items-center gap-1.5">
-              <button
-                type="button"
-                onClick={toggleCompareFromToolbar}
-                className={`flex-1 min-w-0 h-9 px-2 rounded-full border flex items-center justify-center gap-1 text-[0.72rem] font-bold active:scale-95 transition whitespace-nowrap ${
-                  prefs.compareEnabled
-                    ? 'bg-amber-400 text-slate-950 border-amber-300'
-                    : 'bg-white/15 border-white/20 text-white'
-                }`}
-                title="Compare 2 Versions"
-              >
-                <Columns2 size={13} className="shrink-0" />
-                <span className="truncate">Compare</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setShowSearchModal(true)}
-                className="flex-1 min-w-0 h-9 px-2 rounded-full bg-white/15 border border-white/20 text-white flex items-center justify-center gap-1 text-[0.72rem] font-bold active:scale-95 whitespace-nowrap"
-                title="Jump / Search"
-              >
-                <Search size={13} className="shrink-0" />
-                <span className="truncate">Search</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setShowCollections(true)}
-                className="flex-1 min-w-0 h-9 px-2 rounded-full bg-white/15 border border-white/20 text-white flex items-center justify-center gap-1 text-[0.72rem] font-bold active:scale-95 whitespace-nowrap"
-                title="My Collections"
-              >
-                <Bookmark size={13} className="shrink-0" />
-                <span className="truncate">Saved</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setShowAa((v) => !v)}
-                className={`h-9 px-3.5 shrink-0 rounded-full text-xs font-extrabold border flex items-center justify-center transition active:scale-95 ${
-                  showAa ? 'bg-white text-slate-900 border-white' : 'bg-white/15 border-white/20 text-white'
-                }`}
-                title="Text Size & Font"
-              >
-                Aa
-              </button>
+                <button
+                  type="button"
+                  onClick={() => window.dispatchEvent(new CustomEvent('app:toggle_theme_mode'))}
+                  aria-label={isDarkTheme ? 'Switch to light mode' : 'Switch to dark mode'}
+                  title={isDarkTheme ? 'Switch to light mode' : 'Switch to dark mode'}
+                  className="w-9 h-9 rounded-full bg-[var(--surface-elevated)] border border-[var(--surface-border)] flex items-center justify-center active:scale-90 transition shrink-0"
+                >
+                  {isDarkTheme ? (
+                    <Sun size={17} className="text-amber-300" />
+                  ) : (
+                    <Moon size={17} className="text-accent-violet" />
+                  )}
+                </button>
+              </div>
             </div>
           </div>
 
-          {/* Compare Sub-Bar */}
-          {prefs.compareEnabled && (
-            <div className="mt-3 px-3 py-1.5 rounded-full bg-black/25 border border-white/15 flex items-center justify-between text-xs gap-2">
-              <div className="flex items-center gap-1.5 min-w-0">
-                <span className="text-white/75 font-semibold shrink-0">Comparing with</span>
-                <button
-                  type="button"
-                  onClick={() => setPickerTarget('secondary')}
-                  className="px-2.5 py-0.5 rounded-full bg-white/15 border border-white/20 text-amber-200 font-extrabold inline-flex items-center gap-1 truncate active:scale-95"
-                  title="Change compare Bible"
-                >
-                  <span className="truncate">{secondaryTrans.shortName}</span>
-                  <ChevronDown size={12} className="shrink-0 opacity-85" />
-                </button>
-              </div>
-              <button
-                type="button"
-                onClick={() =>
-                  setPrefs((p) => ({
-                    ...p,
-                    translationId: p.secondaryTranslationId,
-                    secondaryTranslationId: p.translationId,
-                  }))
-                }
-                className="px-2.5 py-1 rounded-full bg-white/15 text-white font-bold inline-flex items-center gap-1 shrink-0 active:scale-95"
-                title="Switch primary and compare Bible"
-              >
-                <ArrowLeftRight size={12} />
-                <span>Switch</span>
-              </button>
+          <div
+            ref={revealedHeaderRef}
+            className={`sticky z-[105] backdrop-blur-md border-b border-[var(--surface-border)] transition-all duration-300 ease-out shrink-0 ${
+              isImmersiveReading && !modalBlockingImmersive
+                ? 'opacity-0 pointer-events-none'
+                : 'opacity-100 pointer-events-auto'
+            }`}
+            style={{
+              top: 'env(safe-area-inset-top, 0px)',
+              backgroundColor: 'var(--nav-surface)',
+              transform:
+                isImmersiveReading && !modalBlockingImmersive
+                  ? 'translateY(calc(-100% - env(safe-area-inset-top, 0px) - 8px))'
+                  : 'translateY(0)',
+            }}
+          >
+            <div className="max-w-md mx-auto px-3 pb-1.5 relative">
+              {/* Row 2: Single Sticky Tools Row (Translation, Compare, Search, Saved, Aa) */}
+              {renderToolsRow()}
+
+              {/* Compare Sub-Bar */}
+              {prefs.compareEnabled && (
+                <div className="mt-1.5 px-3 py-1.5 rounded-full bg-[var(--surface-elevated)] border border-[var(--surface-border)] flex items-center justify-between text-xs gap-2">
+                  <div className="flex items-center gap-1.5 min-w-0">
+                    <span className="text-text-muted font-semibold shrink-0">Comparing with</span>
+                    <button
+                      type="button"
+                      onClick={() => setPickerTarget('secondary')}
+                      className="px-2.5 py-0.5 rounded-full fc-card border border-[var(--surface-border)] text-accent-violet font-extrabold inline-flex items-center gap-1 truncate active:scale-95"
+                      title="Change compare Bible"
+                    >
+                      <span className="truncate">{secondaryTrans.shortName}</span>
+                      <ChevronDown size={12} className="shrink-0 opacity-85" />
+                    </button>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setPrefs((p) => ({
+                        ...p,
+                        translationId: p.secondaryTranslationId,
+                        secondaryTranslationId: p.translationId,
+                      }))
+                    }
+                    className="px-2.5 py-1 rounded-full fc-card border border-[var(--surface-border)] text-text-main font-bold inline-flex items-center gap-1 shrink-0 active:scale-95"
+                    title="Switch primary and compare Bible"
+                  >
+                    <ArrowLeftRight size={12} />
+                    <span>Switch</span>
+                  </button>
+                </div>
+              )}
+
+              {/* Anchored Aa Popover right under single Tools Row */}
+              {showAa && (
+                <div className="absolute left-3 right-3 top-full mt-2 z-[120] p-3.5 rounded-2xl fc-solid border border-[var(--surface-border)] shadow-2xl animate-fade-in">
+                  {renderAaControls(true)}
+                </div>
+              )}
             </div>
-          )}
-        </div>
+          </div>
+        </>
       )}
 
       {/* Main Sheet */}
@@ -569,78 +989,39 @@ const BibleTab = ({
         className={
           isEmbedded
             ? 'relative z-10 flex-1 flex flex-col'
-            : 'fc-canvas rounded-t-[26px] -mt-7 relative z-10 pt-4 px-5 pb-28 flex-1 flex flex-col'
+            : 'fc-canvas relative z-10 pt-4 px-5 pb-28 flex-1 flex flex-col'
         }
       >
-        {/* Inline Aa Sheet */}
-        {showAa && (
-          <div className="mb-4 p-3.5 rounded-2xl fc-solid shadow-lg space-y-2.5 animate-fade-in">
-            <div className="flex items-center justify-between text-xs">
-              <span className="font-bold text-text-main">Font Family</span>
-              <div className="flex gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => setPrefs((p) => ({ ...p, useSerif: true }))}
-                  className={`px-3 py-1 rounded-full text-xs font-bold ${
-                    prefs.useSerif ? 'fc-accent-bg' : 'fc-card text-text-muted'
-                  }`}
-                >
-                  Serif
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setPrefs((p) => ({ ...p, useSerif: false }))}
-                  className={`px-3 py-1 rounded-full text-xs font-bold ${
-                    !prefs.useSerif ? 'fc-accent-bg' : 'fc-card text-text-muted'
-                  }`}
-                >
-                  Sans
-                </button>
-              </div>
-            </div>
-            <div className="flex items-center justify-between text-xs">
-              <span className="font-bold text-text-main">Verse Size ({prefs.fontSize}px)</span>
-              <div className="flex gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => setPrefs((p) => ({ ...p, fontSize: Math.max(14, p.fontSize - 1) }))}
-                  className="px-3 py-1 rounded-full fc-card font-extrabold text-text-main"
-                >
-                  A-
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setPrefs((p) => ({ ...p, fontSize: Math.min(26, p.fontSize + 1) }))}
-                  className="px-3 py-1 rounded-full fc-card font-extrabold text-text-main"
-                >
-                  A+
-                </button>
-              </div>
-            </div>
+        {/* Inline Aa Sheet (embedded mode only; standalone uses anchored header popover) */}
+        {isEmbedded && showAa && (
+          <div className="mb-4 p-3.5 rounded-2xl fc-solid shadow-lg animate-fade-in">
+            {renderAaControls(false)}
           </div>
         )}
 
-        {/* Chapter Title */}
-        <div className="mb-3">
-          {!isEmbedded && (
-            <p className="text-xs font-bold uppercase tracking-wider text-accent-violet">
-              {primaryTrans.name}
-            </p>
-          )}
-          <h1
-            className="text-2xl font-serif font-extrabold"
-            style={isEmbedded ? { color: 'var(--plan-text)' } : undefined}
-          >
-            {isEmbedded && embeddedPassage?.label
-              ? embeddedPassage.label
-              : `${displayBookName} ${chapter}`}
-          </h1>
-          {isEmbedded && (
-            <p className="text-[11px] mt-0.5" style={{ color: 'var(--plan-muted)' }}>
-              Tap verses to highlight, bookmark, add a note, or share
-            </p>
-          )}
-        </div>
+        {/* Chapter Title (shown in embedded mode or when advancing chapters mid-read so y=0 never duplicates Row 1) */}
+        {(isEmbedded || showMidChapterHeading) && (
+          <div ref={chapterHeadingRef} className="mb-3">
+            {!isEmbedded && (
+              <p className="text-xs font-bold uppercase tracking-wider text-accent-violet">
+                {primaryTrans.name}
+              </p>
+            )}
+            <h1
+              className="text-2xl font-serif font-extrabold"
+              style={isEmbedded ? { color: 'var(--plan-text)' } : undefined}
+            >
+              {isEmbedded && embeddedPassage?.label
+                ? embeddedPassage.label
+                : `${displayBookName} ${chapter}`}
+            </h1>
+            {isEmbedded && (
+              <p className="text-[11px] mt-0.5" style={{ color: 'var(--plan-muted)' }}>
+                Tap verses to highlight, bookmark, add a note, or share
+              </p>
+            )}
+          </div>
+        )}
 
         {/* Reading Canvas */}
         <div ref={readerScrollRef} className="space-y-3 flex-1">
@@ -658,12 +1039,11 @@ const BibleTab = ({
             </div>
           ) : (
             <div
-              className={`space-y-2.5 text-left transition-[padding] duration-200 ${
-                prefs.useSerif || isEmbedded ? 'font-serif' : 'font-sans'
-              } ${isSheetOpen && !isSheetExpanded ? 'pb-36' : ''}`}
+              className={`space-y-2 text-left transition-[padding] duration-200 ${prefs.useSerif || isEmbedded ? 'font-serif' : 'font-sans'
+                } ${isSheetOpen && !isSheetExpanded ? 'pb-36' : ''}`}
               style={{
                 fontSize: `${isEmbedded ? embeddedPixelSize : prefs.fontSize}px`,
-                lineHeight: primaryTrans.language === 'te' ? 1.85 : 1.72,
+                lineHeight: primaryTrans.language === 'te' ? 1.62 : 1.55,
               }}
             >
               {verseEntries.map((item) => {
@@ -709,11 +1089,11 @@ const BibleTab = ({
                 const hlStyle = hl ? READER_HIGHLIGHT_STYLES[hl] : null;
                 const isDarkMode = isEmbedded
                   ? embeddedPaper === 'dark' ||
-                    (embeddedPaper === 'auto' &&
-                      typeof document !== 'undefined' &&
-                      document.documentElement.getAttribute('data-mode') !== 'light')
+                  (embeddedPaper === 'auto' &&
+                    typeof document !== 'undefined' &&
+                    document.documentElement.getAttribute('data-mode') !== 'light')
                   : typeof document !== 'undefined' &&
-                    document.documentElement.getAttribute('data-mode') !== 'light';
+                  document.documentElement.getAttribute('data-mode') !== 'light';
 
                 return (
                   <button
@@ -724,25 +1104,23 @@ const BibleTab = ({
                       scrollMarginTop: '6.5rem',
                       ...(hlStyle
                         ? {
-                            backgroundColor: isDarkMode ? hlStyle.darkBg : hlStyle.lightBg,
-                            borderLeftColor: hlStyle.border,
-                          }
+                          backgroundColor: isDarkMode ? hlStyle.darkBg : hlStyle.lightBg,
+                          borderLeftColor: hlStyle.border,
+                        }
                         : {}),
                     }}
                     onClick={handleTapVerse}
-                    className={`block w-full text-left py-1.5 px-2.5 border-l-2 transition-[background-color,border-color] duration-500 rounded-xl ${
-                      hlStyle
-                        ? 'rounded-r-xl'
-                        : isSpotlight
-                          ? 'bg-amber-400/15 border-amber-400/80 rounded-r-xl'
-                          : 'border-transparent'
-                    }`}
+                    className={`block w-full text-left py-1.5 px-2.5 border-l-2 transition-[background-color,border-color] duration-500 rounded-xl ${hlStyle
+                      ? 'rounded-r-xl'
+                      : isSpotlight
+                        ? 'bg-amber-400/15 border-amber-400/80 rounded-r-xl'
+                        : 'border-transparent'
+                      }`}
                   >
                     <p style={isEmbedded ? { color: 'var(--plan-text)' } : undefined} className="text-text-main">
                       <sup
-                        className={`text-[0.65em] font-sans font-extrabold mr-1.5 select-none ${
-                          isEmbedded ? '' : 'text-accent-violet'
-                        }`}
+                        className={`text-[0.65em] font-sans font-extrabold mr-1.5 select-none ${isEmbedded ? '' : 'text-accent-violet'
+                          }`}
                         style={isEmbedded ? { color: 'var(--plan-accent)' } : undefined}
                       >
                         {item.verse}
@@ -799,30 +1177,52 @@ const BibleTab = ({
           )}
         </div>
 
-        {/* Bottom Prev / Next Chapter Switcher (standalone Bible tab only) */}
+        {/* End-of-Chapter Card & Previous Chapter Link (standalone Bible tab only) */}
         {!isEmbedded && (
-          <div className="pt-6 flex items-center justify-between gap-3">
-            <button
-              type="button"
-              onClick={() => stepChapter(-1)}
-              disabled={osis === 'GEN' && chapter === 1}
-              className="px-4 py-2.5 rounded-full fc-card text-xs font-bold text-text-main inline-flex items-center gap-1 disabled:opacity-35"
-            >
-              <ChevronLeft size={15} /> Prev Chapter
-            </button>
+          <div ref={endOfChapterRef} className="mt-10 pt-8 pb-6 border-t border-[var(--surface-border)] space-y-5">
+            <div className="text-center space-y-1">
+              <BookOpen size={18} className="mx-auto text-accent-violet/85 mb-1.5" />
+              <p className="text-[11px] font-extrabold uppercase tracking-[0.12em] text-text-muted">
+                End of Chapter
+              </p>
+              <p className="text-base font-extrabold text-text-main">
+                {displayBookName} {chapter}
+              </p>
+            </div>
 
-            <span className="text-xs font-bold text-text-muted">
-              Ch. {chapter} / {bookMeta.ch}
-            </span>
+            {nextChapterTarget && (
+              <button
+                type="button"
+                onClick={() => stepChapter(1)}
+                className="w-full fc-card rounded-2xl px-5 py-4 border border-[var(--surface-border)] flex items-center justify-between gap-4 text-left active:scale-[0.99] transition"
+              >
+                <div className="min-w-0 space-y-0.5">
+                  <p className="text-[10.5px] font-extrabold uppercase tracking-[0.1em] text-text-muted">
+                    Continue Reading
+                  </p>
+                  <p className="text-base font-extrabold text-text-main truncate">
+                    {nextChapterTarget.bookLabel} {nextChapterTarget.chapter}
+                  </p>
+                  <p className="text-xs font-medium text-text-muted">
+                    {nextChapterTarget.subtitle}
+                  </p>
+                </div>
+                <ArrowRight size={18} className="text-text-muted shrink-0" />
+              </button>
+            )}
 
-            <button
-              type="button"
-              onClick={() => stepChapter(1)}
-              disabled={osis === 'REV' && chapter === 22}
-              className="px-4 py-2.5 rounded-full fc-card text-xs font-bold text-text-main inline-flex items-center gap-1 disabled:opacity-35"
-            >
-              Next Chapter <ChevronRight size={15} />
-            </button>
+            {!isFirstChapterOfBible && (
+              <div className="flex justify-center pt-1">
+                <button
+                  type="button"
+                  onClick={() => stepChapter(-1)}
+                  className="px-3 py-1.5 rounded-full text-xs font-bold text-accent-violet inline-flex items-center gap-1.5 hover:opacity-80 active:scale-95 transition"
+                >
+                  <ChevronLeft size={14} />
+                  <span>Previous chapter</span>
+                </button>
+              </div>
+            )}
           </div>
         )}
       </div>
@@ -835,8 +1235,13 @@ const BibleTab = ({
         currentChapter={chapter}
         translationId={prefs.translationId}
         language={primaryTrans.language}
-        onSelectLocation={(nextOsis, nextCh, nextVerse) => {
-          navigateToPassage(nextOsis, nextCh, nextVerse || null, nextVerse || null);
+        onSelectLocation={(nextOsis, nextCh, nextVerse, nextEndVerse) => {
+          navigateToPassage(
+            nextOsis,
+            nextCh,
+            nextVerse || null,
+            nextEndVerse || nextVerse || null
+          );
           setShowBookModal(false);
         }}
       />
@@ -1099,10 +1504,10 @@ const BibleTab = ({
         onAddToCollection={(colId, payload) => {
           const itemsToAdd = payload.versesList?.length
             ? payload.versesList.map((v) => ({
-                id: v.canonicalId,
-                ref: `${v.bookName} ${v.chapter}:${v.verse}`,
-                text: v.text,
-              }))
+              id: v.canonicalId,
+              ref: `${v.bookName} ${v.chapter}:${v.verse}`,
+              text: v.text,
+            }))
             : [{ id: payload.canonicalId, ref: payload.ref, text: payload.text }];
 
           setCollections((prev) => {
@@ -1124,10 +1529,10 @@ const BibleTab = ({
         onCreateCollection={(name, payload) => {
           const createdItems = payload.versesList?.length
             ? payload.versesList.map((v) => ({
-                id: v.canonicalId,
-                ref: `${v.bookName} ${v.chapter}:${v.verse}`,
-                text: v.text,
-              }))
+              id: v.canonicalId,
+              ref: `${v.bookName} ${v.chapter}:${v.verse}`,
+              text: v.text,
+            }))
             : [{ id: payload.canonicalId, ref: payload.ref, text: payload.text }];
           const created = {
             id: `col-${Date.now()}`,

@@ -472,7 +472,7 @@ export const resolveVerseRefForTranslation = async (translationId, refString) =>
 export const getRecentBibleRefs = () => {
   try {
     const parsed = JSON.parse(localStorage.getItem(RECENT_REFS_KEY));
-    return Array.isArray(parsed) ? parsed.slice(0, 3) : [];
+    return Array.isArray(parsed) ? parsed.slice(0, 10) : [];
   } catch {
     return [];
   }
@@ -495,7 +495,7 @@ export const recordRecentBibleRef = ({ osis, chapter, verse = null }) => {
         (item.verse || null) === nextItem.verse
       )
   );
-  const updated = [nextItem, ...existing].slice(0, 3);
+  const updated = [nextItem, ...existing].slice(0, 10);
   try {
     localStorage.setItem(RECENT_REFS_KEY, JSON.stringify(updated));
   } catch {

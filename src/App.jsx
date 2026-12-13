@@ -26,6 +26,7 @@ import SnowfallOverlay, { CHRISTMAS_THEME_IDS } from './components/SnowfallOverl
 import { addToSearchHistory, clearSearchHistory } from './utils/history';
 import { initializeNotifications, scheduleDailyReminder, cancelAllReminders } from './services/notifications';
 import { checkForBookUpdates } from './services/sync';
+import { setSystemBarsImmersive } from './utils/systemBars';
 import { KeepAwake } from '@capacitor-community/keep-awake';
 
 // Constants
@@ -47,7 +48,39 @@ function AppShell() {
   const [pendingBibleRef, setPendingBibleRef] = useState(null);
   const [kidSafeLocked, setKidSafeLocked] = useState(false);
   const [isPrayerWallOpen, setIsPrayerWallOpen] = useState(false);
+  const [isReaderImmersive, setIsReaderImmersive] = useState(false);
+  const [bibleDockState, setBibleDockState] = useState(null);
   const previousMainTabRef = React.useRef(startOnSongbooks ? 'songs' : 'home');
+
+  useEffect(() => {
+    const onReaderImmersive = (e) => {
+      setIsReaderImmersive(Boolean(e?.detail?.immersive));
+    };
+    const onBibleDockState = (e) => {
+      setBibleDockState(e?.detail || null);
+    };
+    window.addEventListener('app:reader_immersive', onReaderImmersive);
+    window.addEventListener('app:bible_dock_state', onBibleDockState);
+    return () => {
+      window.removeEventListener('app:reader_immersive', onReaderImmersive);
+      window.removeEventListener('app:bible_dock_state', onBibleDockState);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (activeTab !== 'bible') {
+      if (isReaderImmersive) setIsReaderImmersive(false);
+      if (bibleDockState) setBibleDockState(null);
+    }
+  }, [activeTab, isReaderImmersive, bibleDockState]);
+
+  useEffect(() => {
+    const activeImmersive = activeTab === 'bible' && isReaderImmersive;
+    setSystemBarsImmersive(activeImmersive);
+    return () => {
+      if (activeImmersive) setSystemBarsImmersive(false);
+    };
+  }, [activeTab, isReaderImmersive]);
 
   useEffect(() => {
     localStorage.setItem('fc_start_on_songbooks_v1', String(startOnSongbooks));
@@ -889,18 +922,28 @@ function AppShell() {
         {renderContent()}
       </main>
 
-      {/* Navigation Bar Protector for Transparent Buttons (only visible when safe-area-inset-bottom > 0) */}
+      {/* Soft bottom canvas fade + safe-area protector for gesture & 3-button navigation bars */}
       <div
-        className="fixed bottom-0 left-0 right-0 z-[100] backdrop-blur-md pointer-events-none"
+        className={`fixed bottom-0 left-0 right-0 z-[100] pointer-events-none transition-[opacity,height] duration-300 ${
+          kidSafeLocked || (activeTab === 'bible' && Boolean(bibleDockState?.hideForSheet))
+            ? 'opacity-0'
+            : 'opacity-100'
+        }`}
         style={{
-          height: 'env(safe-area-inset-bottom, 0px)',
-          backgroundColor: 'var(--nav-surface)',
+          height: 'calc(env(safe-area-inset-bottom, 0px) + 18px)',
+          background:
+            'linear-gradient(180deg, transparent 0%, var(--surface-canvas) 58%, var(--surface-canvas) 100%)',
         }}
       />
       <BottomNav
         activeTab={activeTab}
         setActiveTab={(tab) => handleNavigateTab(tab)}
         hidden={kidSafeLocked}
+        immersiveHidden={
+          (activeTab === 'bible' && Boolean(bibleDockState?.hideForSheet)) ||
+          (isReaderImmersive && activeTab !== 'bible')
+        }
+        bibleDockState={activeTab === 'bible' ? bibleDockState : null}
         showMiniPlayer
         onOpenFullPlayer={() => setIsFullPlayerOpen(true)}
       />
