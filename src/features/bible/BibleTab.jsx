@@ -40,51 +40,7 @@ import BookChapterVerseModal from './BookChapterVerseModal';
 import VerseExportSheet from './VerseExportSheet';
 import MemoryTrainerModal from './MemoryTrainerModal';
 import TopicsHub, { findRelatedTopicId } from '../topics/TopicsHub';
-
-const READER_HIGHLIGHT_STYLES = {
-  gold: {
-    border: '#F5CF65',
-    lightBg: 'rgba(245, 207, 101, 0.28)',
-    darkBg: 'rgba(245, 207, 101, 0.20)',
-  },
-  mint: {
-    border: '#83CFA4',
-    lightBg: 'rgba(131, 207, 164, 0.28)',
-    darkBg: 'rgba(131, 207, 164, 0.20)',
-  },
-  sky: {
-    border: '#86C5ED',
-    lightBg: 'rgba(134, 197, 237, 0.28)',
-    darkBg: 'rgba(134, 197, 237, 0.20)',
-  },
-  rose: {
-    border: '#F2A0B5',
-    lightBg: 'rgba(242, 160, 181, 0.28)',
-    darkBg: 'rgba(242, 160, 181, 0.20)',
-  },
-  purple: {
-    border: '#B7A1E8',
-    lightBg: 'rgba(183, 161, 232, 0.28)',
-    darkBg: 'rgba(183, 161, 232, 0.20)',
-  },
-};
-
-/** Renders translator-supplied "[word]" notes cleanly in print-Bible italics without brackets */
-const renderScriptureText = (rawText) => {
-  const str = String(rawText || '');
-  if (!str.includes('[')) return str;
-  const parts = str.split(/(\[[^\]\n]{1,60}\])/g);
-  return parts.map((part, idx) => {
-    if (part.startsWith('[') && part.endsWith(']')) {
-      return (
-        <em key={idx} className="italic opacity-80">
-          {part.slice(1, -1)}
-        </em>
-      );
-    }
-    return part;
-  });
-};
+import { READER_HIGHLIGHT_STYLES, renderScriptureText } from './bibleReaderUtils';
 
 /**
  * Full Standalone Bible Reader Tab:
@@ -93,14 +49,26 @@ const renderScriptureText = (rawText) => {
  * - Web Worker full-text keyword search + shorthand ref jump ("jn 3 16")
  * - Highlights, Notes, My Collections, .pptx Church Slide export & Memory Verse Trainer
  */
-const BibleTab = ({ externalRefJump = null, onConsumeRefJump }) => {
+const BibleTab = ({
+  externalRefJump = null,
+  onConsumeRefJump,
+  embeddedPassage = null,
+  embeddedPaper = 'auto',
+  embeddedFontScale = 'md',
+  embeddedFontSize = null,
+}) => {
+  const isEmbedded = Boolean(embeddedPassage?.osis && embeddedPassage?.chapter);
   const [prefs, setPrefs] = useState(() => getBiblePrefs());
   const [translations, setTranslations] = useState(DEFAULT_TRANSLATIONS);
   const [installedMap, setInstalledMap] = useState(() => getInstalledTranslations());
   const [registryTick, setRegistryTick] = useState(0);
 
-  const [osis, setOsis] = useState(prefs.lastPosition?.osis || 'PSA');
-  const [chapter, setChapter] = useState(prefs.lastPosition?.chapter || 23);
+  const [osis, setOsis] = useState(() =>
+    embeddedPassage?.osis || prefs.lastPosition?.osis || 'PSA'
+  );
+  const [chapter, setChapter] = useState(() =>
+    embeddedPassage?.chapter ? Number(embeddedPassage.chapter) : prefs.lastPosition?.chapter || 23
+  );
   const [jumpRange, setJumpRange] = useState(null); // { start, end }
   const [spotlightVisible, setSpotlightVisible] = useState(false);
 
@@ -132,13 +100,32 @@ const BibleTab = ({ externalRefJump = null, onConsumeRefJump }) => {
   const workerRef = useRef(null);
   const readerScrollRef = useRef(null);
 
-  // Persist prefs + last position
+  // Sync with embedded passage when rendered inside Reading Plans Step 2
   useEffect(() => {
+    if (!embeddedPassage?.osis || !embeddedPassage?.chapter) return;
+    setOsis(embeddedPassage.osis);
+    setChapter(Number(embeddedPassage.chapter));
+    setSelectedVerses([]);
+    setIsSheetOpen(false);
+    setIsSheetExpanded(false);
+  }, [
+    embeddedPassage?.osis,
+    embeddedPassage?.chapter,
+    embeddedPassage?.startVerse,
+    embeddedPassage?.endVerse,
+  ]);
+
+  // Persist prefs (+ lastPosition only when in standalone Bible tab)
+  useEffect(() => {
+    if (isEmbedded) {
+      saveBiblePrefs({ ...prefs });
+      return;
+    }
     saveBiblePrefs({
       ...prefs,
       lastPosition: { osis, chapter },
     });
-  }, [prefs, osis, chapter]);
+  }, [prefs, osis, chapter, isEmbedded]);
 
   const triggerVerseSpotlight = (start, end = start) => {
     setSelectedVerses([]);
@@ -164,12 +151,18 @@ const BibleTab = ({ externalRefJump = null, onConsumeRefJump }) => {
     });
   };
 
-  // Handle incoming cross-feature verse navigation ("Read in Bible ->")
+  // Handle incoming cross-feature verse navigation ("Read in Bible ->" / Plans deep-link)
   useEffect(() => {
     if (!externalRefJump) return;
-    const parsed = parseBibleReference(externalRefJump);
-    if (parsed) {
-      navigateToPassage(parsed.osis, parsed.chapter, parsed.verse, parsed.endVerse || parsed.verse);
+    if (typeof externalRefJump === 'object' && externalRefJump.osis && externalRefJump.chapter) {
+      const startV = externalRefJump.verse ? Number(externalRefJump.verse) : null;
+      const endV = externalRefJump.endVerse ? Number(externalRefJump.endVerse) : startV;
+      navigateToPassage(externalRefJump.osis, Number(externalRefJump.chapter), startV, endV);
+    } else {
+      const parsed = parseBibleReference(externalRefJump);
+      if (parsed) {
+        navigateToPassage(parsed.osis, parsed.chapter, parsed.verse, parsed.endVerse || parsed.verse);
+      }
     }
     onConsumeRefJump?.();
   }, [externalRefJump, onConsumeRefJump]);
@@ -307,14 +300,17 @@ const BibleTab = ({ externalRefJump = null, onConsumeRefJump }) => {
 
   const verseEntries = useMemo(() => {
     if (!chapterMap) return [];
+    const startV = isEmbedded && embeddedPassage?.startVerse ? Number(embeddedPassage.startVerse) : 1;
+    const endV = isEmbedded && embeddedPassage?.endVerse ? Number(embeddedPassage.endVerse) : 999;
     return Object.entries(chapterMap)
       .map(([vKey, text]) => ({
         verse: Number(vKey),
         text: String(text),
         secondaryText: secondaryChapterMap?.[vKey] ? String(secondaryChapterMap[vKey]) : null,
       }))
+      .filter((item) => item.verse >= startV && item.verse <= endV)
       .sort((a, b) => a.verse - b.verse);
-  }, [chapterMap, secondaryChapterMap]);
+  }, [chapterMap, secondaryChapterMap, isEmbedded, embeddedPassage?.startVerse, embeddedPassage?.endVerse]);
 
   const shorthandMatch = useMemo(() => parseBibleReference(searchInput), [searchInput]);
 
@@ -337,142 +333,245 @@ const BibleTab = ({ externalRefJump = null, onConsumeRefJump }) => {
     triggerVerseSpotlight(null);
   };
 
-  return (
-    <div className="min-h-screen w-full max-w-full overflow-x-hidden flex flex-col animate-fade-in">
-      {/* Sanctuary Header Bar */}
-      <div
-        className="fc-hero px-4 pb-10 text-white shrink-0"
-        style={{ paddingTop: 'calc(1rem + env(safe-area-inset-top, 0px))' }}
-      >
-        <div className="space-y-2.5">
-          {/* Row 1: Book + Chapter Selector & Translation Picker */}
-          <div className="flex items-center justify-between gap-2 min-w-0">
-            <button
-              type="button"
-              onClick={() => setShowBookModal(true)}
-              className="flex-1 min-w-0 px-3.5 py-2 rounded-full bg-white/15 border border-white/20 text-white text-xs font-extrabold flex items-center justify-between gap-1.5 active:scale-95"
-            >
-              <span className="truncate">
-                {displayBookName} {chapter}
-              </span>
-              <ChevronDown size={14} className="shrink-0" />
-            </button>
+  const toggleCompareFromToolbar = () => {
+    if (prefs.compareEnabled) {
+      setPrefs((p) => ({ ...p, compareEnabled: false }));
+      return;
+    }
+    const installedIds = Object.keys(installedMap);
+    if (installedMap[prefs.secondaryTranslationId] && prefs.secondaryTranslationId !== prefs.translationId) {
+      setPrefs((p) => ({ ...p, compareEnabled: true }));
+      return;
+    }
+    const altId = installedIds.find((id) => id !== prefs.translationId);
+    if (altId) {
+      setPrefs((p) => ({ ...p, secondaryTranslationId: altId, compareEnabled: true }));
+      return;
+    }
+    // Only one Bible installed so far — open Select Bible so user can download another to compare
+    setPickerTarget('secondary');
+  };
 
+  const embeddedPixelSize = Number(embeddedFontSize)
+    ? Number(embeddedFontSize)
+    : embeddedFontScale === 'sm'
+    ? 15
+    : embeddedFontScale === 'lg'
+    ? 19
+    : 17;
+
+  return (
+    <div
+      className={
+        isEmbedded
+          ? 'w-full max-w-full flex flex-col'
+          : 'min-h-screen w-full max-w-full overflow-x-hidden flex flex-col animate-fade-in'
+      }
+    >
+      {/* Compact Inline Toolbar when embedded inside Reading Plans */}
+      {isEmbedded ? (
+        <div
+          className="rounded-2xl p-3 border space-y-2.5 mb-4"
+          style={{ backgroundColor: 'var(--plan-card)', borderColor: 'var(--plan-border)' }}
+        >
+          <div className="flex items-center justify-between gap-2 flex-wrap">
             <button
               type="button"
               onClick={() => setPickerTarget('primary')}
-              className="relative shrink-0 max-w-[44%] px-3 py-2 rounded-full bg-white/15 border border-white/20 text-white text-xs font-extrabold inline-flex items-center gap-1 active:scale-95"
-            >
-              <span className="truncate">{primaryTrans.shortName}</span>
-              {anyUpdateAvailable && (
-                <span className="w-2 h-2 rounded-full bg-amber-300 shrink-0" aria-label="Bible update available" />
-              )}
-              <ChevronDown size={13} className="shrink-0 opacity-80" />
-            </button>
-          </div>
-
-          {/* Row 2: Compare, Search, Saved Collections, Display Size (Aa) */}
-          <div className="flex items-center gap-1.5">
-            <button
-              type="button"
-              onClick={() => {
-                if (prefs.compareEnabled) {
-                  setPrefs((p) => ({ ...p, compareEnabled: false }));
-                  return;
-                }
-                const installedIds = Object.keys(installedMap);
-                if (installedMap[prefs.secondaryTranslationId] && prefs.secondaryTranslationId !== prefs.translationId) {
-                  setPrefs((p) => ({ ...p, compareEnabled: true }));
-                  return;
-                }
-                const altId = installedIds.find((id) => id !== prefs.translationId);
-                if (altId) {
-                  setPrefs((p) => ({ ...p, secondaryTranslationId: altId, compareEnabled: true }));
-                  return;
-                }
-                // Only one Bible installed so far — open Select Bible so user can download another to compare
-                setPickerTarget('secondary');
+              className="px-3 py-1.5 rounded-xl border text-xs font-bold inline-flex items-center gap-1.5 transition active:scale-95"
+              style={{
+                backgroundColor: 'var(--plan-tint)',
+                borderColor: 'var(--plan-border)',
+                color: 'var(--plan-text)',
               }}
-              className={`flex-1 min-w-0 h-9 px-2 rounded-full border flex items-center justify-center gap-1 text-[0.72rem] font-bold active:scale-95 transition whitespace-nowrap ${
-                prefs.compareEnabled
-                  ? 'bg-amber-400 text-slate-950 border-amber-300'
-                  : 'bg-white/15 border-white/20 text-white'
-              }`}
-              title="Compare 2 Versions"
             >
-              <Columns2 size={13} className="shrink-0" />
-              <span className="truncate">Compare</span>
+              <BookOpen size={14} style={{ color: 'var(--plan-accent)' }} />
+              <span>{primaryTrans.shortName}</span>
+              <ChevronDown size={13} className="opacity-70" />
             </button>
 
             <button
               type="button"
-              onClick={() => setShowSearchModal(true)}
-              className="flex-1 min-w-0 h-9 px-2 rounded-full bg-white/15 border border-white/20 text-white flex items-center justify-center gap-1 text-[0.72rem] font-bold active:scale-95 whitespace-nowrap"
-              title="Jump / Search"
+              onClick={toggleCompareFromToolbar}
+              className="px-3 py-1.5 rounded-full text-xs font-bold inline-flex items-center gap-1.5 border transition active:scale-95"
+              style={{
+                backgroundColor: prefs.compareEnabled ? 'var(--plan-accent)' : 'var(--plan-tint)',
+                color: prefs.compareEnabled ? 'var(--plan-accent-text)' : 'var(--plan-text)',
+                borderColor: prefs.compareEnabled ? 'var(--plan-accent)' : 'var(--plan-border)',
+              }}
             >
-              <Search size={13} className="shrink-0" />
-              <span className="truncate">Search</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setShowCollections(true)}
-              className="flex-1 min-w-0 h-9 px-2 rounded-full bg-white/15 border border-white/20 text-white flex items-center justify-center gap-1 text-[0.72rem] font-bold active:scale-95 whitespace-nowrap"
-              title="My Collections"
-            >
-              <Bookmark size={13} className="shrink-0" />
-              <span className="truncate">Saved</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setShowAa((v) => !v)}
-              className={`h-9 px-3.5 shrink-0 rounded-full text-xs font-extrabold border flex items-center justify-center transition active:scale-95 ${
-                showAa ? 'bg-white text-slate-900 border-white' : 'bg-white/15 border-white/20 text-white'
-              }`}
-              title="Text Size & Font"
-            >
-              Aa
+              <Columns2 size={13} />
+              <span>{prefs.compareEnabled ? 'Comparing' : 'Compare'}</span>
             </button>
           </div>
-        </div>
 
-        {/* Compare Sub-Bar */}
-        {prefs.compareEnabled && (
-          <div className="mt-3 px-3 py-1.5 rounded-full bg-black/25 border border-white/15 flex items-center justify-between text-xs gap-2">
-            <div className="flex items-center gap-1.5 min-w-0">
-              <span className="text-white/75 font-semibold shrink-0">Comparing with</span>
+          {prefs.compareEnabled && (
+            <div
+              className="pt-2 border-t flex items-center justify-between gap-2 text-xs"
+              style={{ borderColor: 'var(--plan-border)' }}
+            >
+              <div className="flex items-center gap-1.5 min-w-0">
+                <span style={{ color: 'var(--plan-muted)' }}>Compare with:</span>
+                <button
+                  type="button"
+                  onClick={() => setPickerTarget('secondary')}
+                  className="px-2.5 py-1 rounded-xl border text-xs font-bold inline-flex items-center gap-1 truncate active:scale-95"
+                  style={{
+                    backgroundColor: 'var(--plan-tint)',
+                    borderColor: 'var(--plan-border)',
+                    color: 'var(--plan-accent)',
+                  }}
+                >
+                  <span className="truncate">{secondaryTrans.shortName}</span>
+                  <ChevronDown size={12} />
+                </button>
+              </div>
               <button
                 type="button"
-                onClick={() => setPickerTarget('secondary')}
-                className="px-2.5 py-0.5 rounded-full bg-white/15 border border-white/20 text-amber-200 font-extrabold inline-flex items-center gap-1 truncate active:scale-95"
-                title="Change compare Bible"
+                onClick={() =>
+                  setPrefs((p) => ({
+                    ...p,
+                    translationId: p.secondaryTranslationId,
+                    secondaryTranslationId: p.translationId,
+                  }))
+                }
+                className="px-2.5 py-1 rounded-full text-[11px] font-bold border inline-flex items-center gap-1 shrink-0 active:scale-95"
+                style={{
+                  borderColor: 'var(--plan-border)',
+                  backgroundColor: 'var(--plan-tint)',
+                  color: 'var(--plan-text)',
+                }}
               >
-                <span className="truncate">{secondaryTrans.shortName}</span>
-                <ChevronDown size={12} className="shrink-0 opacity-85" />
+                <ArrowLeftRight size={11} /> Swap
               </button>
             </div>
-            <button
-              type="button"
-              onClick={() =>
-                setPrefs((p) => ({
-                  ...p,
-                  translationId: p.secondaryTranslationId,
-                  secondaryTranslationId: p.translationId,
-                }))
-              }
-              className="px-2.5 py-1 rounded-full bg-white/15 text-white font-bold inline-flex items-center gap-1 shrink-0 active:scale-95"
-              title="Switch primary and compare Bible"
-            >
-              <ArrowLeftRight size={12} />
-              <span>Switch</span>
-            </button>
+          )}
+        </div>
+      ) : (
+        /* Sanctuary Header Bar */
+        <div
+          className="fc-hero px-4 pb-10 text-white shrink-0"
+          style={{ paddingTop: 'calc(1rem + env(safe-area-inset-top, 0px))' }}
+        >
+          <div className="space-y-2.5">
+            {/* Row 1: Book + Chapter Selector & Translation Picker */}
+            <div className="flex items-center justify-between gap-2 min-w-0">
+              <button
+                type="button"
+                onClick={() => setShowBookModal(true)}
+                className="flex-1 min-w-0 px-3.5 py-2 rounded-full bg-white/15 border border-white/20 text-white text-xs font-extrabold flex items-center justify-between gap-1.5 active:scale-95"
+              >
+                <span className="truncate">
+                  {displayBookName} {chapter}
+                </span>
+                <ChevronDown size={14} className="shrink-0" />
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setPickerTarget('primary')}
+                className="relative shrink-0 max-w-[44%] px-3 py-2 rounded-full bg-white/15 border border-white/20 text-white text-xs font-extrabold inline-flex items-center gap-1 active:scale-95"
+              >
+                <span className="truncate">{primaryTrans.shortName}</span>
+                {anyUpdateAvailable && (
+                  <span className="w-2 h-2 rounded-full bg-amber-300 shrink-0" aria-label="Bible update available" />
+                )}
+                <ChevronDown size={13} className="shrink-0 opacity-80" />
+              </button>
+            </div>
+
+            {/* Row 2: Compare, Search, Saved Collections, Display Size (Aa) */}
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={toggleCompareFromToolbar}
+                className={`flex-1 min-w-0 h-9 px-2 rounded-full border flex items-center justify-center gap-1 text-[0.72rem] font-bold active:scale-95 transition whitespace-nowrap ${
+                  prefs.compareEnabled
+                    ? 'bg-amber-400 text-slate-950 border-amber-300'
+                    : 'bg-white/15 border-white/20 text-white'
+                }`}
+                title="Compare 2 Versions"
+              >
+                <Columns2 size={13} className="shrink-0" />
+                <span className="truncate">Compare</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setShowSearchModal(true)}
+                className="flex-1 min-w-0 h-9 px-2 rounded-full bg-white/15 border border-white/20 text-white flex items-center justify-center gap-1 text-[0.72rem] font-bold active:scale-95 whitespace-nowrap"
+                title="Jump / Search"
+              >
+                <Search size={13} className="shrink-0" />
+                <span className="truncate">Search</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setShowCollections(true)}
+                className="flex-1 min-w-0 h-9 px-2 rounded-full bg-white/15 border border-white/20 text-white flex items-center justify-center gap-1 text-[0.72rem] font-bold active:scale-95 whitespace-nowrap"
+                title="My Collections"
+              >
+                <Bookmark size={13} className="shrink-0" />
+                <span className="truncate">Saved</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setShowAa((v) => !v)}
+                className={`h-9 px-3.5 shrink-0 rounded-full text-xs font-extrabold border flex items-center justify-center transition active:scale-95 ${
+                  showAa ? 'bg-white text-slate-900 border-white' : 'bg-white/15 border-white/20 text-white'
+                }`}
+                title="Text Size & Font"
+              >
+                Aa
+              </button>
+            </div>
           </div>
-        )}
-      </div>
+
+          {/* Compare Sub-Bar */}
+          {prefs.compareEnabled && (
+            <div className="mt-3 px-3 py-1.5 rounded-full bg-black/25 border border-white/15 flex items-center justify-between text-xs gap-2">
+              <div className="flex items-center gap-1.5 min-w-0">
+                <span className="text-white/75 font-semibold shrink-0">Comparing with</span>
+                <button
+                  type="button"
+                  onClick={() => setPickerTarget('secondary')}
+                  className="px-2.5 py-0.5 rounded-full bg-white/15 border border-white/20 text-amber-200 font-extrabold inline-flex items-center gap-1 truncate active:scale-95"
+                  title="Change compare Bible"
+                >
+                  <span className="truncate">{secondaryTrans.shortName}</span>
+                  <ChevronDown size={12} className="shrink-0 opacity-85" />
+                </button>
+              </div>
+              <button
+                type="button"
+                onClick={() =>
+                  setPrefs((p) => ({
+                    ...p,
+                    translationId: p.secondaryTranslationId,
+                    secondaryTranslationId: p.translationId,
+                  }))
+                }
+                className="px-2.5 py-1 rounded-full bg-white/15 text-white font-bold inline-flex items-center gap-1 shrink-0 active:scale-95"
+                title="Switch primary and compare Bible"
+              >
+                <ArrowLeftRight size={12} />
+                <span>Switch</span>
+              </button>
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Main Sheet */}
-      <div className="fc-canvas rounded-t-[26px] -mt-7 relative z-10 pt-4 px-5 pb-28 flex-1 flex flex-col">
+      <div
+        className={
+          isEmbedded
+            ? 'relative z-10 flex-1 flex flex-col'
+            : 'fc-canvas rounded-t-[26px] -mt-7 relative z-10 pt-4 px-5 pb-28 flex-1 flex flex-col'
+        }
+      >
         {/* Inline Aa Sheet */}
         {showAa && (
           <div className="mb-4 p-3.5 rounded-2xl fc-solid shadow-lg space-y-2.5 animate-fade-in">
@@ -522,13 +621,25 @@ const BibleTab = ({ externalRefJump = null, onConsumeRefJump }) => {
         )}
 
         {/* Chapter Title */}
-        <div className="mb-4">
-          <p className="text-xs font-bold uppercase tracking-wider text-accent-violet">
-            {primaryTrans.name}
-          </p>
-          <h1 className="text-2xl font-serif font-extrabold text-text-main">
-            {displayBookName} {chapter}
+        <div className="mb-3">
+          {!isEmbedded && (
+            <p className="text-xs font-bold uppercase tracking-wider text-accent-violet">
+              {primaryTrans.name}
+            </p>
+          )}
+          <h1
+            className="text-2xl font-serif font-extrabold"
+            style={isEmbedded ? { color: 'var(--plan-text)' } : undefined}
+          >
+            {isEmbedded && embeddedPassage?.label
+              ? embeddedPassage.label
+              : `${displayBookName} ${chapter}`}
           </h1>
+          {isEmbedded && (
+            <p className="text-[11px] mt-0.5" style={{ color: 'var(--plan-muted)' }}>
+              Tap verses to highlight, bookmark, add a note, or share
+            </p>
+          )}
         </div>
 
         {/* Reading Canvas */}
@@ -548,10 +659,10 @@ const BibleTab = ({ externalRefJump = null, onConsumeRefJump }) => {
           ) : (
             <div
               className={`space-y-2.5 text-left transition-[padding] duration-200 ${
-                prefs.useSerif ? 'font-serif' : 'font-sans'
+                prefs.useSerif || isEmbedded ? 'font-serif' : 'font-sans'
               } ${isSheetOpen && !isSheetExpanded ? 'pb-36' : ''}`}
               style={{
-                fontSize: `${prefs.fontSize}px`,
+                fontSize: `${isEmbedded ? embeddedPixelSize : prefs.fontSize}px`,
                 lineHeight: primaryTrans.language === 'te' ? 1.85 : 1.72,
               }}
             >
@@ -596,9 +707,13 @@ const BibleTab = ({ externalRefJump = null, onConsumeRefJump }) => {
                 };
 
                 const hlStyle = hl ? READER_HIGHLIGHT_STYLES[hl] : null;
-                const isDarkMode =
-                  typeof document !== 'undefined' &&
-                  document.documentElement.getAttribute('data-mode') !== 'light';
+                const isDarkMode = isEmbedded
+                  ? embeddedPaper === 'dark' ||
+                    (embeddedPaper === 'auto' &&
+                      typeof document !== 'undefined' &&
+                      document.documentElement.getAttribute('data-mode') !== 'light')
+                  : typeof document !== 'undefined' &&
+                    document.documentElement.getAttribute('data-mode') !== 'light';
 
                 return (
                   <button
@@ -623,8 +738,13 @@ const BibleTab = ({ externalRefJump = null, onConsumeRefJump }) => {
                           : 'border-transparent'
                     }`}
                   >
-                    <p className="text-text-main">
-                      <sup className="text-[0.65em] font-sans font-extrabold text-accent-violet mr-1.5 select-none">
+                    <p style={isEmbedded ? { color: 'var(--plan-text)' } : undefined} className="text-text-main">
+                      <sup
+                        className={`text-[0.65em] font-sans font-extrabold mr-1.5 select-none ${
+                          isEmbedded ? '' : 'text-accent-violet'
+                        }`}
+                        style={isEmbedded ? { color: 'var(--plan-accent)' } : undefined}
+                      >
                         {item.verse}
                       </sup>
                       <span
@@ -652,11 +772,20 @@ const BibleTab = ({ externalRefJump = null, onConsumeRefJump }) => {
                     </p>
 
                     {prefs.compareEnabled && (
-                      <div className="mt-1.5 pl-3 border-l-2 border-[var(--accent-violet)]/35">
-                        <span className="text-[10px] font-sans font-extrabold uppercase tracking-wider text-text-muted block">
+                      <div
+                        className="mt-1.5 pl-3 border-l-2 border-[var(--accent-violet)]/35"
+                        style={isEmbedded ? { borderLeftColor: 'var(--plan-border)' } : undefined}
+                      >
+                        <span
+                          className="text-[10px] font-sans font-extrabold uppercase tracking-wider text-text-muted block"
+                          style={isEmbedded ? { color: 'var(--plan-muted)' } : undefined}
+                        >
                           {secondaryTrans.shortName}
                         </span>
-                        <p className="text-[0.88em] text-text-muted leading-relaxed">
+                        <p
+                          className="text-[0.88em] text-text-muted leading-relaxed"
+                          style={isEmbedded ? { color: 'var(--plan-muted)' } : undefined}
+                        >
                           {item.secondaryText
                             ? renderScriptureText(item.secondaryText)
                             : '—'}
@@ -670,30 +799,32 @@ const BibleTab = ({ externalRefJump = null, onConsumeRefJump }) => {
           )}
         </div>
 
-        {/* Bottom Prev / Next Chapter Switcher */}
-        <div className="pt-6 flex items-center justify-between gap-3">
-          <button
-            type="button"
-            onClick={() => stepChapter(-1)}
-            disabled={osis === 'GEN' && chapter === 1}
-            className="px-4 py-2.5 rounded-full fc-card text-xs font-bold text-text-main inline-flex items-center gap-1 disabled:opacity-35"
-          >
-            <ChevronLeft size={15} /> Prev Chapter
-          </button>
+        {/* Bottom Prev / Next Chapter Switcher (standalone Bible tab only) */}
+        {!isEmbedded && (
+          <div className="pt-6 flex items-center justify-between gap-3">
+            <button
+              type="button"
+              onClick={() => stepChapter(-1)}
+              disabled={osis === 'GEN' && chapter === 1}
+              className="px-4 py-2.5 rounded-full fc-card text-xs font-bold text-text-main inline-flex items-center gap-1 disabled:opacity-35"
+            >
+              <ChevronLeft size={15} /> Prev Chapter
+            </button>
 
-          <span className="text-xs font-bold text-text-muted">
-            Ch. {chapter} / {bookMeta.ch}
-          </span>
+            <span className="text-xs font-bold text-text-muted">
+              Ch. {chapter} / {bookMeta.ch}
+            </span>
 
-          <button
-            type="button"
-            onClick={() => stepChapter(1)}
-            disabled={osis === 'REV' && chapter === 22}
-            className="px-4 py-2.5 rounded-full fc-card text-xs font-bold text-text-main inline-flex items-center gap-1 disabled:opacity-35"
-          >
-            Next Chapter <ChevronRight size={15} />
-          </button>
-        </div>
+            <button
+              type="button"
+              onClick={() => stepChapter(1)}
+              disabled={osis === 'REV' && chapter === 22}
+              className="px-4 py-2.5 rounded-full fc-card text-xs font-bold text-text-main inline-flex items-center gap-1 disabled:opacity-35"
+            >
+              Next Chapter <ChevronRight size={15} />
+            </button>
+          </div>
+        )}
       </div>
 
       {/* Book, Chapter & Verse Picker Modal */}

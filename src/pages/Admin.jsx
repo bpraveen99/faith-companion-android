@@ -68,6 +68,16 @@ const Admin = ({ onBack }) => {
     const [bibleR2UrlInput, setBibleR2UrlInput] = useState('');
     const [bibleCatalogLoading, setBibleCatalogLoading] = useState(false);
 
+    // Plans Catalog OTA Publisher
+    const [plansCatalogJson, setPlansCatalogJson] = useState('');
+    const [plansR2UrlInput, setPlansR2UrlInput] = useState('');
+    const [plansCatalogLoading, setPlansCatalogLoading] = useState(false);
+
+    // Topics Catalog OTA Publisher
+    const [topicsCatalogJson, setTopicsCatalogJson] = useState('');
+    const [topicsR2UrlInput, setTopicsR2UrlInput] = useState('');
+    const [topicsCatalogLoading, setTopicsCatalogLoading] = useState(false);
+
     const loadCurrentBibleCatalog = async () => {
         setBibleCatalogLoading(true);
         try {
@@ -123,6 +133,129 @@ const Admin = ({ onBack }) => {
             setMessage(`Publish failed: ${err.message}`);
         } finally {
             setBibleCatalogLoading(false);
+        }
+    };
+
+    const loadCurrentPlansCatalog = async () => {
+        setPlansCatalogLoading(true);
+        try {
+            const snap = await getDoc(doc(db, 'plansConfig', 'catalog'));
+            if (snap.exists()) {
+                setPlansCatalogJson(JSON.stringify(snap.data(), null, 2));
+                setMessage('Loaded existing plansConfig/catalog from Firestore.');
+            } else {
+                setMessage('plansConfig/catalog does not exist yet — load plans-catalog-seed.json or paste below.');
+            }
+        } catch (err) {
+            setMessage(`Error loading Plans catalog: ${err.message}`);
+        } finally {
+            setPlansCatalogLoading(false);
+        }
+    };
+
+    const handleApplyR2BaseToPlansCatalog = () => {
+        const cleanBase = plansR2UrlInput.trim().replace(/\/+$/, '');
+        if (!cleanBase || !plansCatalogJson.trim()) return;
+        try {
+            const parsed = JSON.parse(plansCatalogJson);
+            if (Array.isArray(parsed?.plans)) {
+                parsed.plans.forEach((plan) => {
+                    if (plan?.coverKey) {
+                        plan.coverUrl = `${cleanBase}/${plan.coverKey.replace(/^\/+/, '')}`;
+                    }
+                    if (plan?.locales && typeof plan.locales === 'object') {
+                        Object.values(plan.locales).forEach((loc) => {
+                            if (loc?.downloadKey) {
+                                loc.downloadUrl = `${cleanBase}/${loc.downloadKey.replace(/^\/+/, '')}`;
+                            }
+                        });
+                    }
+                });
+                setPlansCatalogJson(JSON.stringify(parsed, null, 2));
+                setMessage(`Applied ${cleanBase} to all Reading Plans & covers.`);
+            }
+        } catch (err) {
+            setMessage(`Invalid JSON: ${err.message}`);
+        }
+    };
+
+    const handlePublishPlansCatalog = async (e) => {
+        e.preventDefault();
+        if (!plansCatalogJson.trim()) return;
+        setPlansCatalogLoading(true);
+        try {
+            const parsed = JSON.parse(plansCatalogJson);
+            if (!Array.isArray(parsed.plans)) {
+                throw new Error('JSON must contain a "plans" array.');
+            }
+            await setDoc(doc(db, 'plansConfig', 'catalog'), {
+                ...parsed,
+                catalogVersion: Number(parsed.catalogVersion || 1),
+                updatedAt: serverTimestamp(),
+            });
+            setMessage('Published plansConfig/catalog to Firestore!');
+        } catch (err) {
+            setMessage(`Publish failed: ${err.message}`);
+        } finally {
+            setPlansCatalogLoading(false);
+        }
+    };
+
+    const loadCurrentTopicsCatalog = async () => {
+        setTopicsCatalogLoading(true);
+        try {
+            const snap = await getDoc(doc(db, 'topicsConfig', 'catalog'));
+            if (snap.exists()) {
+                setTopicsCatalogJson(JSON.stringify(snap.data(), null, 2));
+                setMessage('Loaded existing topicsConfig/catalog from Firestore.');
+            } else {
+                setMessage('topicsConfig/catalog does not exist yet — import topics-catalog-seed.json below.');
+            }
+        } catch (err) {
+            setMessage(`Error loading Topics catalog: ${err.message}`);
+        } finally {
+            setTopicsCatalogLoading(false);
+        }
+    };
+
+    const handleApplyR2BaseToTopicsCatalog = () => {
+        const cleanBase = topicsR2UrlInput.trim().replace(/\/+$/, '');
+        if (!cleanBase || !topicsCatalogJson.trim()) return;
+        try {
+            const parsed = JSON.parse(topicsCatalogJson);
+            if (Array.isArray(parsed?.topics)) {
+                parsed.topics.forEach((topic) => {
+                    if (topic?.coverKey) {
+                        topic.coverUrl = `${cleanBase}/${topic.coverKey.replace(/^\/+/, '')}`;
+                    }
+                });
+                setTopicsCatalogJson(JSON.stringify(parsed, null, 2));
+                setMessage(`Applied ${cleanBase} to all Bible Topics covers.`);
+            }
+        } catch (err) {
+            setMessage(`Invalid JSON: ${err.message}`);
+        }
+    };
+
+    const handlePublishTopicsCatalog = async (e) => {
+        e.preventDefault();
+        if (!topicsCatalogJson.trim()) return;
+        setTopicsCatalogLoading(true);
+        try {
+            const parsed = JSON.parse(topicsCatalogJson);
+            if (!Array.isArray(parsed.topics)) {
+                throw new Error('JSON must contain a "topics" array.');
+            }
+            await setDoc(doc(db, 'topicsConfig', 'catalog'), {
+                ...parsed,
+                catalogVersion: Number(parsed.catalogVersion || 1),
+                updatedAt: serverTimestamp(),
+            });
+            setMessage('Published topicsConfig/catalog to Firestore!');
+        } catch (err) {
+            setMessage(`Publish failed: ${err.message}`);
+        } finally {
+            setTopicsCatalogLoading(false);
         }
     };
 
@@ -425,7 +558,7 @@ const Admin = ({ onBack }) => {
 
 
             {/* Toggle Tabs */}
-            <div className="grid grid-cols-3 sm:grid-cols-6 gap-1 bg-white/5 p-1 rounded-xl mb-8">
+            <div className="grid grid-cols-4 sm:grid-cols-8 gap-1 bg-white/5 p-1 rounded-xl mb-8">
                 <button onClick={() => setActiveTab('song')} className={`py-2 rounded-lg font-medium text-[11px] flex flex-col items-center justify-center gap-1 transition-all ${activeTab === 'song' ? 'bg-accent-violet text-text-on-accent shadow-lg' : 'text-muted hover:bg-white/5 hover:text-white'}`}>
                     <Music size={14} /> Song
                 </button>
@@ -443,6 +576,12 @@ const Admin = ({ onBack }) => {
                 </button>
                 <button onClick={() => setActiveTab('bibles')} className={`py-2 rounded-lg font-medium text-[11px] flex flex-col items-center justify-center gap-1 transition-all ${activeTab === 'bibles' ? 'bg-indigo-600 text-white shadow-lg' : 'text-muted hover:bg-white/5 hover:text-white'}`}>
                     <BookOpen size={14} /> Bible OTA
+                </button>
+                <button onClick={() => setActiveTab('plans')} className={`py-2 rounded-lg font-medium text-[11px] flex flex-col items-center justify-center gap-1 transition-all ${activeTab === 'plans' ? 'bg-lime-700 text-white shadow-lg' : 'text-muted hover:bg-white/5 hover:text-white'}`}>
+                    <BookOpen size={14} /> Plans OTA
+                </button>
+                <button onClick={() => setActiveTab('topics')} className={`py-2 rounded-lg font-medium text-[11px] flex flex-col items-center justify-center gap-1 transition-all ${activeTab === 'topics' ? 'bg-purple-600 text-white shadow-lg' : 'text-muted hover:bg-white/5 hover:text-white'}`}>
+                    <Bookmark size={14} /> Topics OTA
                 </button>
             </div>
 
@@ -1042,6 +1181,154 @@ const Admin = ({ onBack }) => {
                         className="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white font-bold text-sm"
                     >
                         {bibleCatalogLoading ? 'Publishing...' : 'Publish bibleConfig/catalog'}
+                    </button>
+                </form>
+            )}
+
+            {activeTab === 'plans' && (
+                <form onSubmit={handlePublishPlansCatalog} className="space-y-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                        <h2 className="text-lg font-bold text-white">Reading Plans Catalog (Firestore)</h2>
+                        <div className="flex items-center gap-2">
+                            <button
+                                type="button"
+                                onClick={loadCurrentPlansCatalog}
+                                disabled={plansCatalogLoading}
+                                className="px-3 py-1.5 rounded-lg bg-white/10 text-xs font-bold text-white"
+                            >
+                                Load Existing
+                            </button>
+                            <label className="px-3 py-1.5 rounded-lg bg-lime-700/35 border border-lime-500/40 text-xs font-bold text-lime-200 cursor-pointer">
+                                Import Seed JSON
+                                <input
+                                    type="file"
+                                    accept=".json,application/json"
+                                    className="hidden"
+                                    onChange={(e) => {
+                                        const file = e.target.files?.[0];
+                                        if (!file) return;
+                                        const reader = new FileReader();
+                                        reader.onload = () => {
+                                            setPlansCatalogJson(String(reader.result || ''));
+                                            setMessage(`Loaded ${file.name} — verify R2 URLs & click Publish.`);
+                                        };
+                                        reader.readAsText(file);
+                                    }}
+                                />
+                            </label>
+                        </div>
+                    </div>
+
+                    <div className="flex gap-2">
+                        <input
+                            type="url"
+                            value={plansR2UrlInput}
+                            onChange={(e) => setPlansR2UrlInput(e.target.value)}
+                            placeholder="https://pub-xxxx.r2.dev"
+                            className="flex-1 bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-xs text-white"
+                        />
+                        <button
+                            type="button"
+                            onClick={handleApplyR2BaseToPlansCatalog}
+                            className="px-3 py-2 rounded-xl bg-white/10 text-xs font-bold text-white shrink-0"
+                        >
+                            Apply R2 URL
+                        </button>
+                    </div>
+
+                    <div>
+                        <label className="block text-xs font-bold text-muted uppercase tracking-wider mb-2">
+                            plansConfig/catalog JSON
+                        </label>
+                        <textarea
+                            rows={12}
+                            value={plansCatalogJson}
+                            onChange={(e) => setPlansCatalogJson(e.target.value)}
+                            placeholder="Import ../PlansBuild/r2/plans-catalog-seed.json or click Load Existing"
+                            className="w-full bg-white/5 border border-white/10 rounded-xl p-3 text-white font-mono text-xs focus:outline-none focus:border-lime-400"
+                        />
+                    </div>
+
+                    <button
+                        type="submit"
+                        disabled={plansCatalogLoading || !plansCatalogJson.trim()}
+                        className="w-full py-3 rounded-xl bg-lime-700 hover:bg-lime-600 disabled:opacity-50 text-white font-bold text-sm"
+                    >
+                        {plansCatalogLoading ? 'Publishing...' : 'Publish plansConfig/catalog'}
+                    </button>
+                </form>
+            )}
+
+            {activeTab === 'topics' && (
+                <form onSubmit={handlePublishTopicsCatalog} className="space-y-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                        <h2 className="text-lg font-bold text-white">Bible Topics Catalog (Firestore)</h2>
+                        <div className="flex items-center gap-2">
+                            <button
+                                type="button"
+                                onClick={loadCurrentTopicsCatalog}
+                                disabled={topicsCatalogLoading}
+                                className="px-3 py-1.5 rounded-lg bg-white/10 text-xs font-bold text-white"
+                            >
+                                Load Existing
+                            </button>
+                            <label className="px-3 py-1.5 rounded-lg bg-purple-600/35 border border-purple-400/40 text-xs font-bold text-purple-200 cursor-pointer">
+                                Import Seed JSON
+                                <input
+                                    type="file"
+                                    accept=".json,application/json"
+                                    className="hidden"
+                                    onChange={(e) => {
+                                        const file = e.target.files?.[0];
+                                        if (!file) return;
+                                        const reader = new FileReader();
+                                        reader.onload = () => {
+                                            setTopicsCatalogJson(String(reader.result || ''));
+                                            setMessage(`Loaded ${file.name} — verify R2 URLs & click Publish.`);
+                                        };
+                                        reader.readAsText(file);
+                                    }}
+                                />
+                            </label>
+                        </div>
+                    </div>
+
+                    <div className="flex gap-2">
+                        <input
+                            type="url"
+                            value={topicsR2UrlInput}
+                            onChange={(e) => setTopicsR2UrlInput(e.target.value)}
+                            placeholder="https://pub-xxxx.r2.dev"
+                            className="flex-1 bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-xs text-white"
+                        />
+                        <button
+                            type="button"
+                            onClick={handleApplyR2BaseToTopicsCatalog}
+                            className="px-3 py-2 rounded-xl bg-white/10 text-xs font-bold text-white shrink-0"
+                        >
+                            Apply R2 URL
+                        </button>
+                    </div>
+
+                    <div>
+                        <label className="block text-xs font-bold text-muted uppercase tracking-wider mb-2">
+                            topicsConfig/catalog JSON
+                        </label>
+                        <textarea
+                            rows={12}
+                            value={topicsCatalogJson}
+                            onChange={(e) => setTopicsCatalogJson(e.target.value)}
+                            placeholder="Import ../TopicsBuild/r2/topics-catalog-seed.json or click Load Existing"
+                            className="w-full bg-white/5 border border-white/10 rounded-xl p-3 text-white font-mono text-xs focus:outline-none focus:border-purple-400"
+                        />
+                    </div>
+
+                    <button
+                        type="submit"
+                        disabled={topicsCatalogLoading || !topicsCatalogJson.trim()}
+                        className="w-full py-3 rounded-xl bg-purple-600 hover:bg-purple-500 disabled:opacity-50 text-white font-bold text-sm"
+                    >
+                        {topicsCatalogLoading ? 'Publishing...' : 'Publish topicsConfig/catalog'}
                     </button>
                 </form>
             )}

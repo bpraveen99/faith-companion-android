@@ -91,6 +91,7 @@ const VerseExportSheet = ({
   onOpenMemoryTrainer,
   onEnableCompare,
   onOpenRelatedTopics,
+  dockZIndexClass = 'z-[130]',
 }) => {
   const versesList = useMemo(() => {
     if (Array.isArray(selectedVerses) && selectedVerses.length > 0) {
@@ -356,7 +357,7 @@ const VerseExportSheet = ({
   /* ---------------- 1. NON-BLOCKING COMPACT BOTTOM TRAY (DEFAULT) ---------------- */
   if (!isExpanded) {
     return createPortal(
-      <div className="fixed bottom-0 left-0 right-0 z-[130] pointer-events-none">
+      <div className={`fixed bottom-0 left-0 right-0 ${dockZIndexClass} pointer-events-none`}>
         <div
           onTouchStart={(e) => {
             touchStartYRef.current = e.touches[0]?.clientY ?? null;

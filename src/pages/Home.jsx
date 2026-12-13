@@ -14,7 +14,9 @@ import { BOOKS_BY_OSIS, DEFAULT_TRANSLATIONS, getBiblePrefs, saveBiblePrefs, get
 import CustomizeHomeModal from '../features/home/CustomizeHomeModal';
 import VerseImageStudioModal from '../features/bible/VerseImageStudioModal';
 import { getDailyScenicBackdrop } from '../features/bible/verseBackdrops';
-import { loadHomeWidgets, saveHomeWidgets, getCachedOurMannaVerse, fetchDailyVerseFromOurManna } from '../features/home/homeWidgetsConfig';
+import { loadHomeWidgets, saveHomeWidgets, getCachedOurMannaVerse, fetchDailyVerseFromOurManna, shouldRevalidateOurMannaVerse } from '../features/home/homeWidgetsConfig';
+import { loadPlansState } from '../features/plans/plansStorage';
+import { getCachedPlansCatalogSnapshot, resolvePlanLocale } from '../features/plans/plansCatalogService';
 import { getStreakData, markDevotionalRead, getCurrentBadge, clearJustEarnedBadge } from '../utils/streakStorage';
 import Toast from '../components/Toast';
 
@@ -990,7 +992,7 @@ const Home = ({ onSongClick, userName, onProfileClick, onSongSelect, lastReadSon
         }
         setIsLoadingVotd(true);
         try {
-            const fetched = await fetchDailyVerseFromOurManna();
+            const fetched = await fetchDailyVerseFromOurManna(new Date(), { forceRefresh: true });
             if (fetched) {
                 setVotd(fetched);
             }
@@ -1001,13 +1003,42 @@ const Home = ({ onSongClick, userName, onProfileClick, onSongSelect, lastReadSon
     };
 
     useEffect(() => {
-        if (isVotdReady) {
-            setIsLoadingVotd(false);
-            return undefined;
-        }
-
         let active = true;
         let settleTimer = null;
+
+        // Quiet background rollover check when cached verse may still be yesterday's (zero spinner, zero battery polling)
+        const tryRevalidateIfNeeded = () => {
+            if (!active) return;
+            const latestCached = getCachedOurMannaVerse();
+            if (!latestCached || !shouldRevalidateOurMannaVerse(latestCached)) return;
+            if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
+
+            fetchDailyVerseFromOurManna().then((fetched) => {
+                if (!active || !fetched) return;
+                setVotd((prev) =>
+                    prev?.ref === fetched.ref && prev?.canonicalId === fetched.canonicalId
+                        ? prev
+                        : fetched
+                );
+            });
+        };
+
+        if (isVotdReady) {
+            setIsLoadingVotd(false);
+            tryRevalidateIfNeeded();
+            const onResume = () => {
+                if (document.visibilityState === 'visible') tryRevalidateIfNeeded();
+            };
+            window.addEventListener('online', tryRevalidateIfNeeded);
+            window.addEventListener('focus', tryRevalidateIfNeeded);
+            document.addEventListener('visibilitychange', onResume);
+            return () => {
+                active = false;
+                window.removeEventListener('online', tryRevalidateIfNeeded);
+                window.removeEventListener('focus', tryRevalidateIfNeeded);
+                document.removeEventListener('visibilitychange', onResume);
+            };
+        }
 
         const tryLoad = () => {
             if (!active || getCachedOurMannaVerse()) return;
@@ -1556,35 +1587,70 @@ const Home = ({ onSongClick, userName, onProfileClick, onSongSelect, lastReadSon
                 );
             }
 
-            case 'plan':
+            case 'plan': {
+                const plansData = loadPlansState();
+                const plansCatalog = getCachedPlansCatalogSnapshot();
+                const plansListAll = plansCatalog?.plansList || [];
+                const activeEntries = Object.entries(plansData.activePlans || {}).filter(([pid, e]) => {
+                    if (!e?.started) return false;
+                    const meta = plansListAll.find((p) => p.id === pid);
+                    return meta && (e.completedDays || []).length < Number(meta.daysTotal || 1);
+                });
+                const firstActive = activeEntries[0];
+                const activeRaw = firstActive
+                    ? plansListAll.find((p) => p.id === firstActive[0])
+                    : null;
+                const featuredRaw = plansListAll.find((p) =>
+                    (plansCatalog?.featuredPlanIds || []).includes(p.id)
+                ) || plansListAll[0];
+
+                const resolvedPlan = activeRaw
+                    ? { ...activeRaw, ...resolvePlanLocale(activeRaw, firstActive[1]?.preferredLanguage) }
+                    : featuredRaw
+                        ? { ...featuredRaw, ...resolvePlanLocale(featuredRaw) }
+                        : null;
+
+                const isUserActive = Boolean(activeRaw && firstActive);
+                const daysDone = isUserActive ? (firstActive[1].completedDays || []).length : 0;
+                const pctDone = isUserActive && resolvedPlan
+                    ? Math.min(100, Math.round((daysDone / Math.max(1, resolvedPlan.daysTotal)) * 100))
+                    : 0;
+
                 return (
                     <button
                         key="plan"
                         type="button"
-                        onClick={() => onNavigateTab?.('discover', { section: 'plans' })}
+                        onClick={() => onNavigateTab?.('discover', { section: 'plans', planId: resolvedPlan?.id || null })}
                         className="w-full text-left fc-card rounded-2xl p-3.5 space-y-2 transition active:scale-[0.99] focus:outline-none"
                     >
                         <div className="flex items-center justify-between gap-2 text-xs">
                             <span className="inline-flex items-center gap-1.5 font-bold" style={{ color: 'var(--mint-ink)' }}>
                                 <Calendar size={13} />
-                                <span>Reading Plan · Ready</span>
+                                <span>
+                                    {isUserActive
+                                        ? `Reading Plan · Day ${firstActive[1].currentDay || 1} of ${resolvedPlan.daysTotal}`
+                                        : 'Reading Plan · Featured'}
+                                </span>
                             </span>
                             <span className="font-bold" style={{ color: 'var(--accent-primary)' }}>
-                                Explore →
+                                {isUserActive ? 'Continue →' : 'Explore →'}
                             </span>
                         </div>
                         <div className="flex items-center justify-between gap-3">
-                            <div className="min-w-0">
+                            <div className="min-w-0 flex-1">
                                 <div className="text-sm font-extrabold text-text-main truncate">
-                                    30 Days of Prayer · Guided Plan
+                                    {resolvedPlan ? resolvedPlan.title : '30 Days of Prayer · Guided Plan'}
                                 </div>
                                 <div className="text-xs text-text-muted truncate">
-                                    Daily Scripture readings &amp; reflections
+                                    {isUserActive
+                                        ? `${pctDone}% completed · Tap to read today`
+                                        : (resolvedPlan?.tagline || 'Daily Scripture readings & reflections')}
                                 </div>
                             </div>
                         </div>
                     </button>
                 );
+            }
 
             case 'prayer':
                 return (

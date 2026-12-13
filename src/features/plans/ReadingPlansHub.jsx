@@ -1,468 +1,502 @@
-import React, { useState, useEffect } from 'react';
-import { createPortal } from 'react-dom';
+/**
+ * Reading Plans Hub — Orchestrates online-first catalog sync (Firestore + R2),
+ * offline plan bundle caching, 4 landing tabs, Plan Overview (2A/2B),
+ * 3-step Reader, and Day/Plan Completion screens.
+ */
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  ArrowLeft,
-  CalendarDays,
-  Check,
-  BookOpen,
-  FastForward,
-  ChevronRight,
-  Bell,
-} from 'lucide-react';
+  fetchPlansCatalog,
+  getCachedPlansCatalogSnapshot,
+  resolvePlanLocale,
+} from './plansCatalogService';
+import { ensurePlanDownloaded, readCachedPlanPayload } from './planDownloadManager';
+import {
+  cancelPlanRemindersNative,
+  completePlanDayState,
+  loadPlansState,
+  restartPlanState,
+  savePlansState,
+  schedulePlanReminderNative,
+  setPlanDayNoteState,
+  setReaderPrefsState,
+  setStepCheckedState,
+  shiftPlanToToday,
+  startOrResumePlanState,
+  stopPlanState,
+  toggleSavedPlanState,
+} from './plansStorage';
+import PlansLandingView from './PlansLandingView';
+import PlanOverviewView from './PlanOverviewView';
+import PlanReaderView from './PlanReaderView';
+import PlanCompletionView from './PlanCompletionView';
 
-const PLANS_STORAGE_KEY = 'fc_reading_plans_v1';
+const ReadingPlansHub = ({ isOpen, initialPlanId = null, onClose, onReadVerseInBible }) => {
+  const [plansState, setPlansState] = useState(() => loadPlansState());
+  const [catalog, setCatalog] = useState(() => getCachedPlansCatalogSnapshot());
+  const [isRefreshingCatalog, setIsRefreshingCatalog] = useState(false);
 
-export const READING_PLANS_CATALOG = [
-  {
-    id: 'prayer-30',
-    title: '30 Days of Prayer',
-    category: 'Prayer & Worship',
-    daysTotal: 30,
-    pace: '5 min / day',
-    gradient: 'linear-gradient(135deg, #0d9488 0%, #2563eb 100%)',
-    desc: 'Learn to pray honestly with Jesus through Psalms, the Gospels, and the early church.',
-    sampleDays: {
-      1: {
-        heading: 'Anchored in Peace',
-        reflection: 'Exchange today’s anxious weight for Christ’s guarding peace through thankful prayer.',
-        readings: [
-          { id: 'p4', label: 'Philippians 4:4–9', jumpRef: 'PHP 4:6', sub: 'Peace that guards the heart' },
-          { id: 'p23', label: 'Psalm 23:1–6', jumpRef: 'PSA 23:1', sub: 'The Lord is my shepherd' },
-        ],
-      },
-    },
-  },
-  {
-    id: 'bible-365',
-    title: 'Bible in 365 Days',
-    category: 'Whole Bible',
-    daysTotal: 365,
-    pace: '15 min / day',
-    gradient: 'linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%)',
-    desc: 'Read through the entire Old & New Testament steadily across one transformative year.',
-    sampleDays: {
-      1: {
-        heading: 'In the Beginning & The Word Made Flesh',
-        reflection: 'Notice how both Genesis and John begin with “In the beginning”.',
-        readings: [
-          { id: 'gen1', label: 'Genesis 1–2', jumpRef: 'GEN 1:1', sub: 'Creation' },
-          { id: 'jhn1', label: 'John 1:1–18', jumpRef: 'JHN 1:1', sub: 'The Word became flesh' },
-        ],
-      },
-    },
-  },
-  {
-    id: 'nt-90',
-    title: 'New Testament in 90 Days',
-    category: 'Whole Bible',
-    daysTotal: 90,
-    pace: '12 min / day',
-    gradient: 'linear-gradient(135deg, #0284c7 0%, #1d4ed8 100%)',
-    desc: 'Walk through the Gospels, Acts, Epistles, and Revelation in three focused months.',
-    sampleDays: {
-      1: {
-        heading: 'Sermon on the Mount',
-        reflection: 'Kingdom blessing turns the world’s values upside down.',
-        readings: [
-          { id: 'mat5', label: 'Matthew 5–7', jumpRef: 'MAT 5:1', sub: '3 chapters' },
-        ],
-      },
-    },
-  },
-  {
-    id: 'psalms-worship',
-    title: 'Worship Through the Psalms',
-    category: 'Prayer & Worship',
-    daysTotal: 30,
-    pace: '6 min / day',
-    gradient: 'linear-gradient(135deg, #b45309 0%, #d97706 100%)',
-    desc: 'Thirty days of praise, thanksgiving, longing, and trust through selected Psalms.',
-    sampleDays: {
-      1: {
-        heading: 'The Shepherd’s Song',
-        reflection: 'Every song of worship begins by resting in who God is.',
-        readings: [
-          { id: 'ps23', label: 'Psalm 23', jumpRef: 'PSA 23:1', sub: 'Green pastures & still waters' },
-        ],
-      },
-    },
-  },
-  {
-    id: 'faith-daily',
-    title: 'Faith in Daily Life',
-    category: 'Daily Life',
-    daysTotal: 14,
-    pace: '5 min / day',
-    gradient: 'linear-gradient(135deg, #059669 0%, #0d9488 100%)',
-    desc: 'Practical encouragement for patience, decisions, relationships, and trusting God.',
-    sampleDays: {
-      1: {
-        heading: 'Guided Step by Step',
-        reflection: 'Trusting the Lord with all your heart frees you from leaning on guesswork.',
-        readings: [
-          { id: 'pro3', label: 'Proverbs 3:1–8', jumpRef: 'PRO 3:5', sub: 'Trust and guidance' },
-        ],
-      },
-    },
-  },
-  {
-    id: 'christ-work',
-    title: 'Following Christ at Work',
-    category: 'Discipleship',
-    daysTotal: 21,
-    pace: '5 min / day',
-    gradient: 'linear-gradient(135deg, #9333ea 0%, #db2777 100%)',
-    desc: 'Serve with integrity, humility, and joy in every vocation and daily calling.',
-    sampleDays: {
-      1: {
-        heading: 'Whatever You Do',
-        reflection: 'Ordinary work offered to Jesus becomes daily worship.',
-        readings: [
-          { id: 'col3', label: 'Colossians 3:17–24', jumpRef: 'COL 3:23', sub: 'Working heartily for the Lord' },
-        ],
-      },
-    },
-  },
-];
-
-const getSavedPlansState = () => {
-  try {
-    const parsed = JSON.parse(localStorage.getItem(PLANS_STORAGE_KEY));
-    if (parsed && typeof parsed === 'object') return parsed;
-  } catch {
-    // default starter
-  }
-  const initial = {
-    'prayer-30': { started: true, currentDay: 1, completedDays: [], checkedItems: {}, reminder: true },
-  };
-  localStorage.setItem(PLANS_STORAGE_KEY, JSON.stringify(initial));
-  return initial;
-};
-
-const getDayContent = (plan, dayNum) => {
-  if (plan.sampleDays[dayNum]) return plan.sampleDays[dayNum];
-  return {
-    heading: `Day ${dayNum} — ${plan.title}`,
-    reflection: `Take a quiet moment with God’s Word today as you continue Day ${dayNum} of ${plan.title}.`,
-    readings: [
-      { id: `${plan.id}-d${dayNum}-1`, label: 'Psalm 23', jumpRef: 'PSA 23:1', sub: 'Daily Scripture focus' },
-      { id: `${plan.id}-d${dayNum}-2`, label: 'John 3:16', jumpRef: 'JHN 3:16', sub: 'Gospel reflection' },
-    ],
-  };
-};
-
-const ReadingPlansHub = ({ isOpen, onClose, onReadVerseInBible }) => {
-  const [plansState, setPlansState] = useState(() => getSavedPlansState());
+  // Navigation stack state inside the hub
+  const [view, setView] = useState('landing'); // 'landing' | 'overview' | 'reader' | 'completion'
+  const [landingTab, setLandingTab] = useState(() =>
+    Object.values(loadPlansState().activePlans || {}).some((e) => e?.started) ? 'my' : 'find'
+  );
   const [selectedPlanId, setSelectedPlanId] = useState(null);
-  const [activeDay, setActiveDay] = useState(1);
+  const [selectedDay, setSelectedDay] = useState(1);
+  const [readerStep, setReaderStep] = useState(1);
+  const [isPreviewMode, setIsPreviewMode] = useState(false);
+  const [completionInfo, setCompletionInfo] = useState(null);
 
-  useEffect(() => {
-    localStorage.setItem(PLANS_STORAGE_KEY, JSON.stringify(plansState));
-  }, [plansState]);
+  // Cached downloaded plan payloads keyed by `${planId}_${lang}`
+  const [payloadMap, setPayloadMap] = useState({});
+  const [downloadingKey, setDownloadingKey] = useState(null);
+  const [downloadProgress, setDownloadProgress] = useState(0);
+  const [downloadError, setDownloadError] = useState('');
 
+  // Sync catalog + load state when opened
   useEffect(() => {
     if (!isOpen) return;
-    const onBack = (e) => {
-      e.preventDefault();
-      if (selectedPlanId) setSelectedPlanId(null);
-      else onClose?.();
+    const latest = loadPlansState();
+    setPlansState(latest);
+
+    let alive = true;
+    fetchPlansCatalog({ forceRefresh: false }).then((snap) => {
+      if (alive && snap) setCatalog(snap);
+    });
+
+    if (initialPlanId) {
+      setSelectedPlanId(initialPlanId);
+      const entry = latest.activePlans?.[initialPlanId];
+      setSelectedDay(Math.max(1, Number(entry?.currentDay || 1)));
+      setView('overview');
+    } else {
+      setView('landing');
+      const hasActive = Object.values(latest.activePlans || {}).some((e) => e?.started);
+      setLandingTab(hasActive ? 'my' : 'find');
+    }
+
+    return () => {
+      alive = false;
     };
-    window.addEventListener('app:back_requested', onBack);
-    return () => window.removeEventListener('app:back_requested', onBack);
-  }, [isOpen, selectedPlanId, onClose]);
+  }, [isOpen, initialPlanId]);
+
+  const rawSelectedPlan = useMemo(
+    () => (catalog?.plansList || []).find((p) => p.id === selectedPlanId) || null,
+    [catalog?.plansList, selectedPlanId]
+  );
+
+  const selectedPlanEntry = selectedPlanId ? plansState.activePlans?.[selectedPlanId] || null : null;
+
+  const resolvedSelectedPlan = useMemo(() => {
+    if (!rawSelectedPlan) return null;
+    const loc = resolvePlanLocale(rawSelectedPlan, selectedPlanEntry?.preferredLanguage);
+    return { ...rawSelectedPlan, ...loc };
+  }, [rawSelectedPlan, selectedPlanEntry?.preferredLanguage]);
+
+  const payloadKey = resolvedSelectedPlan
+    ? `${resolvedSelectedPlan.id}_${resolvedSelectedPlan.language}`
+    : null;
+  const activePayload = payloadKey ? payloadMap[payloadKey] || null : null;
+
+  const loadOrDownloadPlanBundle = useCallback(async (rawPlan, preferredLang, allowNetwork = true) => {
+    if (!rawPlan) return null;
+    const loc = resolvePlanLocale(rawPlan, preferredLang);
+    const key = `${rawPlan.id}_${loc.language}`;
+
+    // Try fast local cache first
+    const cached = await readCachedPlanPayload(rawPlan.id, loc.language);
+    if (cached) {
+      setPayloadMap((prev) => ({ ...prev, [key]: cached }));
+      setDownloadError('');
+      return cached;
+    }
+
+    if (!allowNetwork) return null;
+
+    setDownloadingKey(key);
+    setDownloadProgress(5);
+    setDownloadError('');
+    try {
+      const payload = await ensurePlanDownloaded(rawPlan, loc.language, {
+        onProgress: (p) => setDownloadProgress(p),
+      });
+      setPayloadMap((prev) => ({ ...prev, [key]: payload }));
+      setDownloadError('');
+      return payload;
+    } catch (err) {
+      setDownloadError(err?.message || 'Unable to download reading plan. Check internet connection.');
+      return null;
+    } finally {
+      setDownloadingKey(null);
+      setDownloadProgress(0);
+    }
+  }, []);
+
+  // Preload cached payload whenever an active plan overview is open
+  useEffect(() => {
+    if (!isOpen || !rawSelectedPlan || view === 'landing') return;
+    if (selectedPlanEntry?.started && !activePayload) {
+      loadOrDownloadPlanBundle(rawSelectedPlan, selectedPlanEntry.preferredLanguage, true);
+    }
+  }, [
+    isOpen,
+    view,
+    rawSelectedPlan,
+    selectedPlanEntry?.started,
+    selectedPlanEntry?.preferredLanguage,
+    activePayload,
+    loadOrDownloadPlanBundle,
+  ]);
+
+  // Android back button integration
+  useEffect(() => {
+    if (!isOpen) return undefined;
+    const handleAppBack = (e) => {
+      e.preventDefault();
+      if (view === 'completion') {
+        setView('landing');
+        setLandingTab('my');
+        setCompletionInfo(null);
+      } else if (view === 'reader') {
+        setIsPreviewMode(false);
+        setView('overview');
+      } else if (view === 'overview') {
+        setView('landing');
+      } else {
+        onClose?.();
+      }
+    };
+    window.addEventListener('app:back_requested', handleAppBack);
+    return () => window.removeEventListener('app:back_requested', handleAppBack);
+  }, [isOpen, view, onClose]);
+
+  const handleRefreshCatalog = async () => {
+    setIsRefreshingCatalog(true);
+    try {
+      const snap = await fetchPlansCatalog({ forceRefresh: true });
+      if (snap) setCatalog(snap);
+    } finally {
+      setIsRefreshingCatalog(false);
+    }
+  };
+
+  const handleOpenPlanOverview = (planId) => {
+    const raw = (catalog?.plansList || []).find((p) => p.id === planId);
+    const entry = plansState.activePlans?.[planId];
+    setSelectedPlanId(planId);
+    setSelectedDay(Math.max(1, Number(entry?.currentDay || 1)));
+    setDownloadError('');
+    setIsPreviewMode(false);
+    setView('overview');
+    if (raw && entry?.started) {
+      loadOrDownloadPlanBundle(raw, entry.preferredLanguage, false);
+    }
+  };
+
+  const handleContinueDay = async (planId, dayNum) => {
+    const raw = (catalog?.plansList || []).find((p) => p.id === planId);
+    const entry = plansState.activePlans?.[planId];
+    const targetDay = Math.max(1, Number(dayNum || entry?.currentDay || 1));
+    setSelectedPlanId(planId);
+    setSelectedDay(targetDay);
+    setIsPreviewMode(false);
+    setDownloadError('');
+
+    if (raw) {
+      const loaded = await loadOrDownloadPlanBundle(raw, entry?.preferredLanguage, true);
+      if (loaded) {
+        setReaderStep(1);
+        setView('reader');
+        return;
+      }
+    }
+    setView('overview');
+  };
+
+  const handleStartPlan = async (planId) => {
+    const raw = (catalog?.plansList || []).find((p) => p.id === planId);
+    if (!raw) return;
+    setSelectedPlanId(planId);
+    const preferredLang = raw.defaultLanguage || 'en';
+    const nextState = startOrResumePlanState(plansState, planId, preferredLang);
+    setPlansState(nextState);
+    setSelectedDay(Math.max(1, Number(nextState.activePlans[planId]?.currentDay || 1)));
+    setIsPreviewMode(false);
+    setView('overview');
+    await loadOrDownloadPlanBundle(raw, preferredLang, true);
+  };
+
+  const handleToggleSaved = (planId) => {
+    const { state } = toggleSavedPlanState(plansState, planId);
+    setPlansState(state);
+  };
+
+  const handleOpenStep = async (stepNum) => {
+    if (!rawSelectedPlan) return;
+    setIsPreviewMode(false);
+    if (!activePayload) {
+      const loaded = await loadOrDownloadPlanBundle(
+        rawSelectedPlan,
+        selectedPlanEntry?.preferredLanguage,
+        true
+      );
+      if (!loaded) return;
+    }
+    setReaderStep(stepNum);
+    setView('reader');
+  };
+
+  const handlePreviewDay1 = () => {
+    if (!resolvedSelectedPlan?.sampleDay1) return;
+    setSelectedDay(1);
+    setIsPreviewMode(true);
+    setReaderStep(1);
+    setView('reader');
+  };
+
+  const handleCompleteDay = (dayNum) => {
+    if (!resolvedSelectedPlan) return;
+    const { state: nextState, justFinishedPlan } = completePlanDayState(
+      plansState,
+      resolvedSelectedPlan,
+      dayNum
+    );
+    setPlansState(nextState);
+    const completedCount = (nextState.activePlans?.[resolvedSelectedPlan.id]?.completedDays || []).length;
+    setCompletionInfo({
+      dayNumber: dayNum,
+      completedCount,
+      isPlanFinished: justFinishedPlan,
+    });
+    setView('completion');
+  };
+
+  const handleUpdateReminder = async (rem) => {
+    if (!resolvedSelectedPlan) return;
+    const entry = plansState.activePlans?.[resolvedSelectedPlan.id];
+    if (!entry) return;
+    const next = savePlansState({
+      ...plansState,
+      activePlans: {
+        ...plansState.activePlans,
+        [resolvedSelectedPlan.id]: {
+          ...entry,
+          reminder: rem,
+        },
+      },
+    });
+    setPlansState(next);
+    if (rem.enabled) {
+      await schedulePlanReminderNative(resolvedSelectedPlan.title, rem.hour, rem.minute);
+    } else {
+      await cancelPlanRemindersNative();
+    }
+  };
+
+  const handleChangePlanLanguage = async (nextLang) => {
+    if (!rawSelectedPlan || !selectedPlanEntry) return;
+    const next = savePlansState({
+      ...plansState,
+      activePlans: {
+        ...plansState.activePlans,
+        [rawSelectedPlan.id]: {
+          ...selectedPlanEntry,
+          preferredLanguage: nextLang,
+        },
+      },
+    });
+    setPlansState(next);
+    await loadOrDownloadPlanBundle(rawSelectedPlan, nextLang, true);
+  };
+
+  const currentDayObj = lookupPlanDay(activePayload, selectedDay, resolvedSelectedPlan);
+  const nextDayObj =
+    resolvedSelectedPlan && completionInfo && completionInfo.dayNumber < resolvedSelectedPlan.daysTotal
+      ? activePayload?.days?.find((d) => Number(d.day) === completionInfo.dayNumber + 1) || null
+      : null;
 
   if (!isOpen) return null;
 
-  const selectedPlan = READING_PLANS_CATALOG.find((p) => p.id === selectedPlanId) || null;
+  const readerPaperAttr =
+    view === 'reader' && plansState.readerPrefs?.paper && plansState.readerPrefs.paper !== 'auto'
+      ? plansState.readerPrefs.paper
+      : undefined;
 
-  const openPlan = (plan) => {
-    const st = plansState[plan.id];
-    setActiveDay(st?.currentDay || 1);
-    setSelectedPlanId(plan.id);
-  };
-
-  const toggleStartPlan = (planId) => {
-    setPlansState((prev) => ({
-      ...prev,
-      [planId]: {
-        started: true,
-        currentDay: prev[planId]?.currentDay || 1,
-        completedDays: prev[planId]?.completedDays || [],
-        checkedItems: prev[planId]?.checkedItems || {},
-        reminder: prev[planId]?.reminder ?? false,
-      },
-    }));
-  };
-
-  const toggleCheckItem = (planId, itemId) => {
-    setPlansState((prev) => {
-      const cur = prev[planId] || { started: true, currentDay: 1, completedDays: [], checkedItems: {} };
-      const nextChecked = { ...cur.checkedItems, [itemId]: !cur.checkedItems?.[itemId] };
-      return { ...prev, [planId]: { ...cur, started: true, checkedItems: nextChecked } };
-    });
-  };
-
-  const completeDay = (plan, dayNum) => {
-    setPlansState((prev) => {
-      const cur = prev[plan.id] || { started: true, currentDay: dayNum, completedDays: [], checkedItems: {} };
-      const doneSet = new Set(cur.completedDays || []);
-      if (doneSet.has(dayNum)) doneSet.delete(dayNum);
-      else doneSet.add(dayNum);
-      const nextCurrent = Math.min(plan.daysTotal, Math.max(cur.currentDay || 1, dayNum + 1));
-      return {
-        ...prev,
-        [plan.id]: {
-          ...cur,
-          started: true,
-          completedDays: Array.from(doneSet),
-          currentDay: doneSet.has(dayNum) ? nextCurrent : dayNum,
-        },
-      };
-    });
-  };
-
-  const catchMeUp = (plan) => {
-    setPlansState((prev) => {
-      const cur = prev[plan.id] || { started: true, currentDay: 1, completedDays: [] };
-      const newDay = Math.min(plan.daysTotal, activeDay + 1);
-      setActiveDay(newDay);
-      return { ...prev, [plan.id]: { ...cur, started: true, currentDay: newDay } };
-    });
-  };
-
-  /* -------------------- PLAN DETAIL VIEW -------------------- */
-  if (selectedPlan) {
-    const st = plansState[selectedPlan.id] || {
-      started: false,
-      currentDay: 1,
-      completedDays: [],
-      checkedItems: {},
-      reminder: false,
-    };
-    const dayObj = getDayContent(selectedPlan, activeDay);
-    const isDayDone = (st.completedDays || []).includes(activeDay);
-    const pct = Math.round(((st.completedDays || []).length / selectedPlan.daysTotal) * 100);
-    const dayWindowStart = Math.max(1, activeDay - 2);
-    const visibleDays = Array.from({ length: Math.min(7, selectedPlan.daysTotal) }, (_, i) =>
-      Math.min(selectedPlan.daysTotal, dayWindowStart + i)
-    ).filter((v, i, arr) => arr.indexOf(v) === i);
-
-    return createPortal(
-      <div className="fixed inset-0 z-[1550] fc-canvas flex flex-col animate-fade-in overflow-hidden">
-        <div
-          className="px-5 pb-10 text-white shrink-0"
-          style={{
-            paddingTop: 'calc(1rem + env(safe-area-inset-top, 0px))',
-            background: selectedPlan.gradient,
+  return (
+    <div
+      className={`fixed inset-0 ${view === 'landing' ? 'z-50' : 'z-[120]'} fc-plans-scope flex flex-col`}
+      data-paper={readerPaperAttr}
+    >
+      {view === 'landing' && (
+        <PlansLandingView
+          catalog={catalog}
+          plansState={plansState}
+          activeTab={landingTab}
+          onTabChange={setLandingTab}
+          onBack={onClose}
+          onOpenPlanOverview={handleOpenPlanOverview}
+          onContinueDay={handleContinueDay}
+          onStartPlan={handleStartPlan}
+          onToggleSaved={handleToggleSaved}
+          onRestartPlan={(pid) => {
+            const raw = (catalog?.plansList || []).find((p) => p.id === pid);
+            const next = restartPlanState(plansState, pid, raw?.defaultLanguage || 'en');
+            setPlansState(next);
+            setSelectedPlanId(pid);
+            setSelectedDay(1);
+            setView('overview');
+            if (raw) loadOrDownloadPlanBundle(raw, raw.defaultLanguage || 'en', true);
           }}
-        >
-          <div className="flex items-center justify-between gap-2 mb-3">
-            <button
-              type="button"
-              onClick={() => setSelectedPlanId(null)}
-              className="w-9 h-9 rounded-full bg-black/25 border border-white/20 flex items-center justify-center text-white"
-            >
-              <ArrowLeft size={17} />
-            </button>
-            <span className="text-[11px] font-bold uppercase tracking-wider bg-black/25 px-3 py-1 rounded-full">
-              {selectedPlan.daysTotal} Days • {pct}% Done
-            </span>
-            <button
-              type="button"
-              onClick={() =>
-                setPlansState((p) => ({
-                  ...p,
-                  [selectedPlan.id]: { ...st, started: true, reminder: !st.reminder },
-                }))
-              }
-              className={`w-9 h-9 rounded-full border flex items-center justify-center ${
-                st.reminder ? 'bg-white text-slate-950 border-white' : 'bg-black/25 border-white/20 text-white'
-              }`}
-              title="Toggle Daily Reminder"
-            >
-              <Bell size={15} />
-            </button>
-          </div>
+          onRefreshCatalog={handleRefreshCatalog}
+          isRefreshingCatalog={isRefreshingCatalog}
+          onUpdateState={setPlansState}
+        />
+      )}
 
-          <h1 className="text-xl font-extrabold text-white">{selectedPlan.title}</h1>
-          <p className="text-xs text-white/80 mt-1">{selectedPlan.desc}</p>
+      {view === 'overview' && resolvedSelectedPlan && (
+        <PlanOverviewView
+          plan={resolvedSelectedPlan}
+          planEntry={selectedPlanEntry}
+          planPayload={activePayload}
+          isSaved={(plansState.savedIds || []).includes(resolvedSelectedPlan.id)}
+          isDownloading={downloadingKey === payloadKey}
+          downloadProgress={downloadProgress}
+          downloadError={downloadError}
+          selectedDay={selectedDay}
+          onSelectDay={setSelectedDay}
+          onBack={() => setView('landing')}
+          onStartPlan={handleStartPlan}
+          onToggleSaved={handleToggleSaved}
+          onCatchUp={() => {
+            const next = shiftPlanToToday(
+              plansState,
+              resolvedSelectedPlan.id,
+              resolvedSelectedPlan.daysTotal
+            );
+            setPlansState(next);
+            setSelectedDay(next.activePlans[resolvedSelectedPlan.id]?.currentDay || 1);
+          }}
+          onOpenStep={handleOpenStep}
+          onPreviewDay1={handlePreviewDay1}
+          onToggleStepCheck={(dayNum, stepKey, checked) => {
+            const { state: nextState, justFinishedPlan } = setStepCheckedState(
+              plansState,
+              resolvedSelectedPlan,
+              dayNum,
+              stepKey,
+              checked,
+              resolvedSelectedPlan.daysTotal
+            );
+            setPlansState(nextState);
+            if (justFinishedPlan) {
+              const completedCount = (
+                nextState.activePlans?.[resolvedSelectedPlan.id]?.completedDays || []
+              ).length;
+              setCompletionInfo({
+                dayNumber: dayNum,
+                completedCount,
+                isPlanFinished: true,
+              });
+              setView('completion');
+            }
+          }}
+          onUpdateReminder={handleUpdateReminder}
+          onChangePlanLanguage={handleChangePlanLanguage}
+          onRestartPlan={() => {
+            const next = restartPlanState(
+              plansState,
+              resolvedSelectedPlan.id,
+              resolvedSelectedPlan.language
+            );
+            setPlansState(next);
+            setSelectedDay(1);
+          }}
+          onStopPlan={() => {
+            const next = stopPlanState(plansState, resolvedSelectedPlan.id);
+            setPlansState(next);
+            setView('landing');
+            setLandingTab('find');
+          }}
+          onRetryDownload={() =>
+            loadOrDownloadPlanBundle(rawSelectedPlan, resolvedSelectedPlan.language, true)
+          }
+        />
+      )}
 
-          {/* Horizontal Day Strip */}
-          <div className="flex gap-2 mt-4 overflow-x-auto no-scrollbar">
-            {visibleDays.map((d) => {
-              const done = (st.completedDays || []).includes(d);
-              const isAct = activeDay === d;
-              return (
-                <button
-                  key={d}
-                  type="button"
-                  onClick={() => setActiveDay(d)}
-                  className={`px-3.5 py-2 rounded-2xl text-xs font-extrabold shrink-0 flex flex-col items-center transition ${
-                    isAct
-                      ? 'bg-white text-slate-950 shadow'
-                      : done
-                        ? 'bg-emerald-400/25 text-white border border-emerald-300/30'
-                        : 'bg-black/25 text-white/80'
-                  }`}
-                >
-                  <span>Day {d}</span>
-                  {done && <span className="text-[9px] font-bold">✓</span>}
-                </button>
-              );
-            })}
-          </div>
-        </div>
+      {view === 'reader' && resolvedSelectedPlan && (
+        <PlanReaderView
+          plan={resolvedSelectedPlan}
+          dayObj={currentDayObj}
+          dayNumber={selectedDay}
+          stepNumber={readerStep}
+          isPreviewMode={isPreviewMode}
+          isAlreadyCompleted={(selectedPlanEntry?.completedDays || []).includes(selectedDay)}
+          savedNoteText={plansState.notesByPlanDay?.[`${resolvedSelectedPlan.id}:${selectedDay}`]?.text || ''}
+          readerPrefs={plansState.readerPrefs}
+          onChangeReaderPrefs={(patch) => setPlansState(setReaderPrefsState(plansState, patch))}
+          onChangeStep={setReaderStep}
+          onBack={() => {
+            setIsPreviewMode(false);
+            setView('overview');
+          }}
+          onMarkStepDone={(dayNum, stepKey) => {
+            const { state: nextState } = setStepCheckedState(
+              plansState,
+              resolvedSelectedPlan,
+              dayNum,
+              stepKey,
+              true,
+              resolvedSelectedPlan.daysTotal
+            );
+            setPlansState(nextState);
+          }}
+          onSaveNote={(dayNum, text, dayTitle) =>
+            setPlansState(setPlanDayNoteState(plansState, resolvedSelectedPlan.id, dayNum, text, dayTitle))
+          }
+          onCompleteDay={handleCompleteDay}
+          onStartFromPreview={() => handleStartPlan(resolvedSelectedPlan.id)}
+          onReadVerseInBible={(ref) => {
+            onClose?.();
+            onReadVerseInBible?.(ref);
+          }}
+        />
+      )}
 
-        <div className="fc-canvas rounded-t-[26px] -mt-7 relative z-10 p-4 flex-1 overflow-y-auto space-y-4">
-          {!st.started && (
-            <button
-              type="button"
-              onClick={() => toggleStartPlan(selectedPlan.id)}
-              className="w-full py-3 rounded-2xl fc-accent-bg text-xs font-extrabold shadow"
-            >
-              Start This Plan
-            </button>
-          )}
-
-          <div className="fc-card rounded-3xl p-4 space-y-2">
-            <div className="flex items-center justify-between text-xs">
-              <span className="font-extrabold uppercase tracking-wider text-accent-violet">
-                Day {activeDay} Focus
-              </span>
-              <button
-                type="button"
-                onClick={() => catchMeUp(selectedPlan)}
-                className="inline-flex items-center gap-1 text-[11px] font-bold text-text-muted hover:text-accent-violet"
-              >
-                <FastForward size={12} /> Catch Me Up
-              </button>
-            </div>
-            <h2 className="text-base font-extrabold text-text-main">{dayObj.heading}</h2>
-            <p className="text-xs text-text-muted leading-relaxed">{dayObj.reflection}</p>
-          </div>
-
-          {/* Checkable Scripture Passages */}
-          <div className="space-y-2.5">
-            {dayObj.readings.map((item) => {
-              const checked = Boolean(st.checkedItems?.[item.id]);
-              return (
-                <div key={item.id} className="fc-card rounded-2xl p-3.5 flex items-center gap-3">
-                  <button
-                    type="button"
-                    onClick={() => toggleCheckItem(selectedPlan.id, item.id)}
-                    className={`w-7 h-7 rounded-full flex items-center justify-center shrink-0 transition ${
-                      checked ? 'bg-emerald-500 text-white' : 'fc-accent-soft text-accent-violet'
-                    }`}
-                  >
-                    <Check size={14} />
-                  </button>
-
-                  <div className="flex-1 min-w-0">
-                    <p className={`text-sm font-bold text-text-main ${checked ? 'line-through opacity-60' : ''}`}>
-                      {item.label}
-                    </p>
-                    <p className="text-[11px] text-text-muted">{item.sub}</p>
-                  </div>
-
-                  {onReadVerseInBible && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        onClose?.();
-                        onReadVerseInBible(item.jumpRef);
-                      }}
-                      className="px-3 py-1.5 rounded-full fc-accent-soft text-accent-violet text-[11px] font-bold inline-flex items-center gap-1 shrink-0"
-                    >
-                      <BookOpen size={12} /> Read
-                    </button>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-
-          <button
-            type="button"
-            onClick={() => completeDay(selectedPlan, activeDay)}
-            className={`w-full py-3.5 rounded-2xl text-xs font-extrabold flex items-center justify-center gap-2 transition ${
-              isDayDone ? 'bg-emerald-500/15 text-emerald-600' : 'fc-accent-bg shadow-lg'
-            }`}
-          >
-            <Check size={15} />
-            {isDayDone ? `Day ${activeDay} Completed` : `Complete Day ${activeDay}`}
-          </button>
-        </div>
-      </div>,
-      document.body
-    );
-  }
-
-  /* -------------------- ALL 6 PLANS LIST -------------------- */
-  return createPortal(
-    <div className="fixed inset-0 z-[1550] fc-canvas flex flex-col animate-fade-in overflow-hidden">
-      <div
-        className="fc-hero px-5 pb-10 text-white shrink-0"
-        style={{ paddingTop: 'calc(1rem + env(safe-area-inset-top, 0px))' }}
-      >
-        <div className="flex items-center gap-3">
-          <button
-            type="button"
-            onClick={onClose}
-            className="w-9 h-9 rounded-full bg-white/15 border border-white/20 flex items-center justify-center text-white"
-          >
-            <ArrowLeft size={17} />
-          </button>
-          <div>
-            <h1 className="text-lg font-extrabold text-white">Bible Reading Plans</h1>
-            <p className="text-xs text-white/75">6 structured daily journeys through Scripture</p>
-          </div>
-        </div>
-      </div>
-
-      <div className="fc-canvas rounded-t-[26px] -mt-7 relative z-10 p-4 flex-1 overflow-y-auto space-y-3">
-        {READING_PLANS_CATALOG.map((plan) => {
-          const st = plansState[plan.id];
-          const doneCount = st?.completedDays?.length || 0;
-          return (
-            <button
-              key={plan.id}
-              type="button"
-              onClick={() => openPlan(plan)}
-              className="w-full fc-card rounded-3xl p-4 text-left space-y-2.5 active:scale-[0.99]"
-            >
-              <div className="flex items-center justify-between gap-2">
-                <span
-                  className="px-2.5 py-1 rounded-full text-[10px] font-extrabold text-white"
-                  style={{ background: plan.gradient }}
-                >
-                  {plan.category}
-                </span>
-                <span className="text-[11px] font-bold text-text-muted">
-                  {plan.daysTotal}d • {plan.pace}
-                </span>
-              </div>
-
-              <div className="flex items-center justify-between gap-2">
-                <div className="min-w-0">
-                  <h2 className="text-sm font-extrabold text-text-main truncate">{plan.title}</h2>
-                  <p className="text-xs text-text-muted line-clamp-2 mt-0.5">{plan.desc}</p>
-                </div>
-                <ChevronRight size={17} className="text-text-muted shrink-0" />
-              </div>
-
-              {st?.started && (
-                <div className="pt-1 flex items-center gap-2 text-[11px] font-bold text-accent-violet">
-                  <CalendarDays size={12} />
-                  <span>Day {st.currentDay} • {doneCount}/{plan.daysTotal} completed</span>
-                </div>
-              )}
-            </button>
-          );
-        })}
-      </div>
-    </div>,
-    document.body
+      {view === 'completion' && resolvedSelectedPlan && completionInfo && (
+        <PlanCompletionView
+          plan={resolvedSelectedPlan}
+          dayNumber={completionInfo.dayNumber}
+          completedCount={completionInfo.completedCount}
+          isPlanFinished={completionInfo.isPlanFinished}
+          nextDayObj={nextDayObj}
+          plansState={plansState}
+          onUpdateState={setPlansState}
+          onBackToMyPlans={() => {
+            setCompletionInfo(null);
+            setLandingTab('my');
+            setView('landing');
+          }}
+          onExploreMorePlans={() => {
+            setCompletionInfo(null);
+            setLandingTab('find');
+            setView('landing');
+          }}
+        />
+      )}
+    </div>
   );
 };
+
+function lookupPlanDay(activePayload, selectedDay, resolvedPlan) {
+  const found = activePayload?.days?.find((d) => Number(d.day) === Number(selectedDay));
+  if (found) return found;
+  if (Number(selectedDay) === 1 && resolvedPlan?.sampleDay1) return resolvedPlan.sampleDay1;
+  return {
+    day: selectedDay,
+    title: `Day ${selectedDay}`,
+    readTime: '4 min read',
+    devotional: [],
+    passages: [],
+  };
+}
 
 export default ReadingPlansHub;

@@ -1,163 +1,57 @@
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { ArrowLeft, Compass, BookOpen, ChevronRight, Search, X } from 'lucide-react';
+import {
+  ArrowLeft,
+  ArrowRight,
+  Bookmark,
+  Compass,
+  RefreshCw,
+  Search,
+  X,
+} from 'lucide-react';
+import {
+  fetchTopicsCatalog,
+  findRelatedTopicId,
+  getCachedTopicsCatalogSnapshot,
+} from './topicsCatalogService';
+import { getSavedTopicIds, toggleSavedTopic } from './topicsStorage';
+import TopicCoverImage from './TopicCoverImage';
+import TopicDetailView from './TopicDetailView';
 
-export const TOPICS_CATALOG = [
-  {
-    id: 'peace',
-    title: 'Peace & Anxiety',
-    subtitle: 'Rest for worried hearts',
-    gradient: 'from-sky-500/20 to-indigo-500/10 text-sky-600',
-    verses: [
-      {
-        ref: 'Philippians 4:6-7',
-        jumpRef: 'PHP 4:6',
-        text: 'Be careful for nothing; but in every thing by prayer and supplication with thanksgiving let your requests be made known unto God. And the peace of God, which passeth all understanding, shall keep your hearts and minds through Christ Jesus.',
-      },
-      {
-        ref: 'Psalm 23:1-3',
-        jumpRef: 'PSA 23:1',
-        text: 'The LORD is my shepherd; I shall not want. He maketh me to lie down in green pastures: he leadeth me beside the still waters.',
-      },
-      {
-        ref: 'John 14:27',
-        jumpRef: 'JHN 14:27',
-        text: 'Peace I leave with you, my peace I give unto you: not as the world giveth, give I unto you. Let not your heart be troubled, neither let it be afraid.',
-      },
-    ],
-  },
-  {
-    id: 'strength',
-    title: 'Strength & Courage',
-    subtitle: 'Standing firm in trials',
-    gradient: 'from-amber-500/20 to-orange-500/10 text-amber-600',
-    verses: [
-      {
-        ref: 'Philippians 4:13',
-        jumpRef: 'PHP 4:13',
-        text: 'I can do all things through Christ which strengtheneth me.',
-      },
-      {
-        ref: 'Isaiah 41:10',
-        jumpRef: 'ISA 41:10',
-        text: 'Fear thou not; for I am with thee: be not dismayed; for I am thy God: I will strengthen thee; yea, I will help thee.',
-      },
-    ],
-  },
-  {
-    id: 'love',
-    title: 'God’s Unfailing Love',
-    subtitle: 'Grace & eternal hope',
-    gradient: 'from-rose-500/20 to-pink-500/10 text-rose-600',
-    verses: [
-      {
-        ref: 'John 3:16',
-        jumpRef: 'JHN 3:16',
-        text: 'For God so loved the world, that he gave his only begotten Son, that whosoever believeth in him should not perish, but have everlasting life.',
-      },
-      {
-        ref: 'Romans 8:38-39',
-        jumpRef: 'ROM 8:38',
-        text: 'For I am persuaded, that neither death, nor life, nor angels, nor principalities... shall be able to separate us from the love of God.',
-      },
-    ],
-  },
-  {
-    id: 'guidance',
-    title: 'Wisdom & Guidance',
-    subtitle: 'Decisions & clear steps',
-    gradient: 'from-emerald-500/20 to-teal-500/10 text-emerald-600',
-    verses: [
-      {
-        ref: 'Proverbs 3:5-6',
-        jumpRef: 'PRO 3:5',
-        text: 'Trust in the LORD with all thine heart; and lean not unto thine own understanding. In all thy ways acknowledge him, and he shall direct thy paths.',
-      },
-      {
-        ref: 'James 1:5',
-        jumpRef: 'JAS 1:5',
-        text: 'If any of you lack wisdom, let him ask of God, that giveth to all men liberally, and upbraideth not; and it shall be given him.',
-      },
-    ],
-  },
-  {
-    id: 'healing',
-    title: 'Healing & Comfort',
-    subtitle: 'Hope during sickness or grief',
-    gradient: 'from-purple-500/20 to-violet-500/10 text-purple-600',
-    verses: [
-      {
-        ref: 'Psalm 147:3',
-        jumpRef: 'PSA 147:3',
-        text: 'He healeth the broken in heart, and bindeth up their wounds.',
-      },
-      {
-        ref: 'Psalm 23:4',
-        jumpRef: 'PSA 23:4',
-        text: 'Yea, though I walk through the valley of the shadow of death, I will fear no evil: for thou art with me.',
-      },
-    ],
-  },
-  {
-    id: 'gratitude',
-    title: 'Thanksgiving & Praise',
-    subtitle: 'Rejoicing in every season',
-    gradient: 'from-yellow-500/20 to-amber-500/10 text-amber-600',
-    verses: [
-      {
-        ref: 'Psalm 118:1',
-        jumpRef: 'PSA 118:1',
-        text: 'O give thanks unto the LORD; for he is good: because his mercy endureth for ever.',
-      },
-      {
-        ref: 'Philippians 4:4',
-        jumpRef: 'PHP 4:4',
-        text: 'Rejoice in the Lord alway: and again I say, Rejoice.',
-      },
-    ],
-  },
-];
+export { TopicCoverImage, findRelatedTopicId };
 
-export const findRelatedTopicId = (osis, chapter, verses = []) => {
-  if (!osis || !chapter) return null;
-  const verseSet = new Set(verses.map((v) => Number(v)));
-  // First pass: exact verse or chapter match against curated verses
-  for (const topic of TOPICS_CATALOG) {
-    for (const entry of topic.verses || []) {
-      const m = String(entry.jumpRef || '').match(/^([1-3]?[A-Z]+)\s+(\d+)(?::(\d+))?/i);
-      if (!m) continue;
-      const [, eOsis, eCh, eV] = m;
-      if (eOsis.toUpperCase() === osis.toUpperCase() && Number(eCh) === Number(chapter)) {
-        if (!eV || verseSet.size === 0 || verseSet.has(Number(eV))) {
-          return topic.id;
-        }
-      }
-    }
-  }
-  // Second pass: same book match
-  for (const topic of TOPICS_CATALOG) {
-    for (const entry of topic.verses || []) {
-      const m = String(entry.jumpRef || '').match(/^([1-3]?[A-Z]+)/i);
-      if (m && m[1].toUpperCase() === osis.toUpperCase()) {
-        return topic.id;
-      }
-    }
-  }
-  return null;
-};
-
-const TopicsHub = ({ isOpen, initialTopicId = null, onClose, onReadVerseInBible }) => {
+const TopicsHub = ({
+  isOpen,
+  initialTopicId = null,
+  onClose,
+  onReadVerseInBible,
+  onOpenPlan,
+}) => {
+  const [catalog, setCatalog] = useState(() => getCachedTopicsCatalogSnapshot());
+  const [isRefreshing, setIsRefreshing] = useState(false);
   const [selectedTopicId, setSelectedTopicId] = useState(initialTopicId);
   const [query, setQuery] = useState('');
+  const [selectedCategory, setSelectedCategory] = useState('All');
+  const [savedTopicIds, setSavedTopicIds] = useState(() => getSavedTopicIds());
+
+  const catalogScrollRef = useRef(null);
+  const savedCatalogScrollTop = useRef(0);
 
   useEffect(() => {
-    if (isOpen) {
-      setSelectedTopicId(initialTopicId || null);
-    }
+    if (!isOpen) return undefined;
+    setSelectedTopicId(initialTopicId || null);
+    setSavedTopicIds(getSavedTopicIds());
+    let alive = true;
+    fetchTopicsCatalog({ forceRefresh: false }).then((snap) => {
+      if (alive && snap) setCatalog(snap);
+    });
+    return () => {
+      alive = false;
+    };
   }, [isOpen, initialTopicId]);
 
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen) return undefined;
     const onBack = (e) => {
       e.preventDefault();
       if (selectedTopicId) setSelectedTopicId(null);
@@ -167,113 +61,275 @@ const TopicsHub = ({ isOpen, initialTopicId = null, onClose, onReadVerseInBible 
     return () => window.removeEventListener('app:back_requested', onBack);
   }, [isOpen, selectedTopicId, onClose]);
 
-  if (!isOpen) return null;
-
-  const selectedTopic = TOPICS_CATALOG.find((t) => t.id === selectedTopicId) || null;
-  const filteredTopics = TOPICS_CATALOG.filter(
-    (t) =>
-      !query.trim() ||
-      t.title.toLowerCase().includes(query.toLowerCase()) ||
-      t.subtitle.toLowerCase().includes(query.toLowerCase())
+  const selectedTopic = useMemo(
+    () => (catalog.topics || []).find((t) => t.id === selectedTopicId) || null,
+    [catalog.topics, selectedTopicId]
   );
+
+  // Restore catalog scroll position cleanly when returning from Detail
+  useEffect(() => {
+    if (!isOpen || selectedTopic) return undefined;
+    const raf = requestAnimationFrame(() => {
+      if (catalogScrollRef.current) {
+        catalogScrollRef.current.scrollTo({
+          top: savedCatalogScrollTop.current || 0,
+          behavior: 'instant',
+        });
+      }
+    });
+    return () => cancelAnimationFrame(raf);
+  }, [isOpen, selectedTopic]);
+
+  // Reset Saved filter if all saved topics were removed
+  useEffect(() => {
+    if (selectedCategory === 'Saved' && savedTopicIds.length === 0) {
+      setSelectedCategory('All');
+    }
+  }, [selectedCategory, savedTopicIds.length]);
+
+  const categories = useMemo(
+    () => [
+      'All',
+      ...(savedTopicIds.length > 0 ? ['Saved'] : []),
+      ...(Array.isArray(catalog.categories) ? catalog.categories : []),
+    ],
+    [catalog.categories, savedTopicIds.length]
+  );
+
+  const filteredTopics = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return (catalog.topics || []).filter((t) => {
+      if (selectedCategory === 'Saved') {
+        if (!savedTopicIds.includes(t.id)) return false;
+      } else if (selectedCategory !== 'All' && t.category !== selectedCategory) {
+        return false;
+      }
+      if (!q) return true;
+      const inKeywords = (t.keywords || []).some((k) => String(k).toLowerCase().includes(q));
+      return (
+        String(t.title || '').toLowerCase().includes(q) ||
+        String(t.shortTitle || '').toLowerCase().includes(q) ||
+        String(t.subtitle || '').toLowerCase().includes(q) ||
+        inKeywords
+      );
+    });
+  }, [catalog.topics, selectedCategory, savedTopicIds, query]);
+
+  const handleOpenTopic = (topicId) => {
+    if (catalogScrollRef.current) {
+      savedCatalogScrollTop.current = catalogScrollRef.current.scrollTop;
+    }
+    setSelectedTopicId(topicId);
+  };
+
+  const handleToggleSaveTopic = (topicId) => {
+    const res = toggleSavedTopic(topicId);
+    setSavedTopicIds(res.savedTopicIds);
+  };
+
+  const handleRefreshCatalog = async () => {
+    setIsRefreshing(true);
+    try {
+      const snap = await fetchTopicsCatalog({ forceRefresh: true });
+      if (snap) setCatalog(snap);
+    } finally {
+      setIsRefreshing(false);
+    }
+  };
+
+  if (!isOpen) return null;
 
   return createPortal(
     <div className="fixed inset-0 z-[1550] fc-canvas flex flex-col animate-fade-in overflow-hidden">
-      <div
-        className="fc-hero px-5 pb-10 text-white shrink-0"
-        style={{ paddingTop: 'calc(1rem + env(safe-area-inset-top, 0px))' }}
-      >
-        <div className="flex items-center gap-3 mb-2">
-          <button
-            type="button"
-            onClick={() => (selectedTopic ? setSelectedTopicId(null) : onClose?.())}
-            className="w-9 h-9 rounded-full bg-white/15 border border-white/20 flex items-center justify-center text-white active:scale-95"
+      {selectedTopic ? (
+        <TopicDetailView
+          topicMeta={selectedTopic}
+          catalog={catalog}
+          isSaved={savedTopicIds.includes(selectedTopic.id)}
+          onToggleSaveTopic={handleToggleSaveTopic}
+          onBack={() => setSelectedTopicId(null)}
+          onSelectTopic={(nextId) => setSelectedTopicId(nextId)}
+          onOpenPlan={
+            onOpenPlan
+              ? (planId) => {
+                  onClose?.();
+                  onOpenPlan(planId);
+                }
+              : undefined
+          }
+          onReadVerseInBible={(jumpRef) => {
+            onClose?.();
+            onReadVerseInBible?.(jumpRef);
+          }}
+        />
+      ) : (
+        /* ======================== SEE ALL CATALOG VIEW ======================== */
+        <>
+          <div
+            className="fc-hero px-4 pb-9 text-white shrink-0 space-y-3"
+            style={{ paddingTop: 'calc(0.95rem + env(safe-area-inset-top, 0px))' }}
           >
-            <ArrowLeft size={17} />
-          </button>
-          <div className="min-w-0">
-            <h1 className="text-lg font-extrabold text-white truncate">
-              {selectedTopic ? selectedTopic.title : 'Bible Topics & Promises'}
-            </h1>
-            <p className="text-xs text-white/75 truncate">
-              {selectedTopic ? selectedTopic.subtitle : 'Curated Scriptures for every season of life'}
-            </p>
-          </div>
-        </div>
-      </div>
-
-      <div className="fc-canvas rounded-t-[26px] -mt-7 p-4 flex-1 overflow-y-auto space-y-4 relative z-10">
-        {selectedTopic ? (
-          <div className="space-y-3">
-            {selectedTopic.verses.map((v) => (
-              <div key={v.ref} className="fc-card rounded-3xl p-4 space-y-2.5">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-extrabold text-accent-violet">{v.ref}</span>
-                  {onReadVerseInBible && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        onClose?.();
-                        onReadVerseInBible(v.jumpRef);
-                      }}
-                      className="text-xs font-bold text-accent-violet inline-flex items-center gap-1"
-                    >
-                      <BookOpen size={13} /> Read Chapter →
-                    </button>
-                  )}
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-3 min-w-0">
+                <button
+                  type="button"
+                  onClick={() => onClose?.()}
+                  aria-label="Back to Discover"
+                  className="w-9 h-9 rounded-full bg-white/15 border border-white/20 flex items-center justify-center text-white shrink-0 active:scale-95 transition"
+                >
+                  <ArrowLeft size={17} />
+                </button>
+                <div className="min-w-0">
+                  <h1 className="text-lg font-extrabold text-white truncate">
+                    Bible Topics &amp; Promises
+                  </h1>
+                  <p className="text-xs text-white/75 truncate">
+                    God&apos;s Word for every season of your life.
+                  </p>
                 </div>
-                <p className="text-sm font-serif text-text-main leading-relaxed italic">
-                  “{v.text}”
-                </p>
               </div>
-            ))}
-          </div>
-        ) : (
-          <>
-            <div className="fc-card rounded-2xl px-3.5 py-2.5 flex items-center gap-2">
-              <Search size={15} className="text-text-muted shrink-0" />
+
+              <button
+                type="button"
+                onClick={handleRefreshCatalog}
+                disabled={isRefreshing}
+                aria-label="Sync Bible Topics"
+                className="w-9 h-9 rounded-full bg-white/15 border border-white/20 flex items-center justify-center text-white shrink-0 active:scale-95 transition disabled:opacity-50"
+              >
+                <RefreshCw size={15} className={isRefreshing ? 'animate-spin' : ''} />
+              </button>
+            </div>
+
+            <div className="bg-white/15 border border-white/20 rounded-2xl px-3.5 py-2.5 flex items-center gap-2">
+              <Search size={15} className="text-white/75 shrink-0" />
               <input
                 type="text"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Filter topics (peace, healing, wisdom)..."
-                className="flex-1 bg-transparent text-xs text-text-main placeholder:text-text-muted focus:outline-none"
+                placeholder="Search topics, emotions, keywords..."
+                className="flex-1 bg-transparent text-xs text-white placeholder:text-white/65 focus:outline-none"
               />
               {query && (
-                <button type="button" onClick={() => setQuery('')} className="text-text-muted">
-                  <X size={14} />
+                <button
+                  type="button"
+                  onClick={() => setQuery('')}
+                  aria-label="Clear search"
+                  className="w-5 h-5 rounded-full bg-white/20 flex items-center justify-center text-white"
+                >
+                  <X size={12} />
                 </button>
               )}
             </div>
+          </div>
 
-            <div className="grid grid-cols-1 gap-2.5">
-              {filteredTopics.map((topic) => (
-                <button
-                  key={topic.id}
-                  type="button"
-                  onClick={() => setSelectedTopicId(topic.id)}
-                  className="fc-card rounded-2xl p-4 flex items-center justify-between gap-3 text-left active:scale-[0.99]"
-                >
-                  <div className="flex items-center gap-3 min-w-0">
-                    <div
-                      className={`w-11 h-11 rounded-2xl bg-gradient-to-br ${topic.gradient} flex items-center justify-center shrink-0`}
-                    >
-                      <Compass size={20} />
-                    </div>
-                    <div className="min-w-0">
-                      <p className="text-sm font-extrabold text-text-main truncate">{topic.title}</p>
-                      <p className="text-xs text-text-muted truncate">
-                        {topic.subtitle} • {topic.verses.length} passages
-                      </p>
-                    </div>
-                  </div>
-                  <ChevronRight size={16} className="text-text-muted shrink-0" />
-                </button>
-              ))}
+          <div
+            ref={catalogScrollRef}
+            className="fc-canvas rounded-t-[26px] -mt-6 px-4 pt-4 pb-[max(1.75rem,env(safe-area-inset-bottom))] flex-1 overflow-y-auto space-y-3.5 relative z-10"
+          >
+            {/* Scrollable Category Filter Chips */}
+            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+              {categories.map((cat) => {
+                const active = selectedCategory === cat;
+                const isSavedChip = cat === 'Saved';
+                return (
+                  <button
+                    key={cat}
+                    type="button"
+                    onClick={() => setSelectedCategory(cat)}
+                    className={`shrink-0 px-3 py-1.5 rounded-full text-xs font-bold border inline-flex items-center gap-1 transition active:scale-95 ${
+                      active
+                        ? 'fc-accent-bg border-transparent shadow-sm'
+                        : 'fc-card text-text-muted border-[var(--surface-border)]'
+                    }`}
+                  >
+                    {isSavedChip && <Bookmark size={11} className={active ? 'fill-current' : ''} />}
+                    <span>{cat}</span>
+                  </button>
+                );
+              })}
             </div>
-          </>
-        )}
-      </div>
+
+            {/* Section Header with Filtered Count */}
+            <div className="flex items-center justify-between px-0.5">
+              <h2 className="text-sm font-extrabold text-text-main">
+                {selectedCategory === 'Saved' ? 'Saved topics' : 'Explore topics'}
+              </h2>
+              <span className="text-xs font-bold text-text-muted">
+                {filteredTopics.length} {filteredTopics.length === 1 ? 'topic' : 'topics'}
+              </span>
+            </div>
+
+            {/* 2-Column Editorial Illustrated Grid */}
+            {filteredTopics.length === 0 ? (
+              <div className="fc-card rounded-3xl p-7 text-center border border-[var(--surface-border)] space-y-2.5">
+                <Compass size={26} className="mx-auto text-accent-violet/70" />
+                <p className="text-sm font-extrabold text-text-main">No matching topics</p>
+                <p className="text-xs text-text-muted">
+                  Try another keyword or reset your category filter.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setQuery('');
+                    setSelectedCategory('All');
+                  }}
+                  className="px-4 py-2 rounded-full fc-accent-bg text-xs font-bold active:scale-95 transition"
+                >
+                  Clear filters
+                </button>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 min-[340px]:grid-cols-2 gap-3">
+                {filteredTopics.map((topic) => {
+                  const count = topic.passageCount || topic.verses.length;
+                  const isTopicSaved = savedTopicIds.includes(topic.id);
+                  return (
+                    <button
+                      key={topic.id}
+                      type="button"
+                      onClick={() => handleOpenTopic(topic.id)}
+                      aria-label={`${topic.title} — ${topic.subtitle}`}
+                      className="fc-card rounded-2xl overflow-hidden border border-[var(--surface-border)] flex flex-col text-left active:scale-[0.98] transition"
+                    >
+                      <div className="relative aspect-[4/3] w-full overflow-hidden bg-black/10">
+                        <TopicCoverImage
+                          coverUrl={topic.coverUrl}
+                          localCoverFallback={topic.localCoverFallback}
+                          accent={topic.accent}
+                          className="w-full h-full object-cover"
+                        />
+                        {isTopicSaved && (
+                          <span className="absolute top-2 right-2 w-6 h-6 rounded-full bg-black/55 backdrop-blur-sm text-white flex items-center justify-center">
+                            <Bookmark size={12} className="fill-current" />
+                          </span>
+                        )}
+                      </div>
+                      <div className="p-3 flex-1 w-full flex flex-col justify-between gap-2.5">
+                        <div>
+                          <h3 className="text-[13px] font-extrabold text-text-main leading-snug line-clamp-2">
+                            {topic.title}
+                          </h3>
+                          {topic.subtitle && (
+                            <p className="text-[11px] text-text-muted leading-snug line-clamp-2 mt-1">
+                              {topic.subtitle}
+                            </p>
+                          )}
+                        </div>
+                        <div className="flex items-center justify-between text-[11px] font-bold text-accent-violet">
+                          <span>
+                            {count} {count === 1 ? 'passage' : 'passages'}
+                          </span>
+                          <ArrowRight size={12} />
+                        </div>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        </>
+      )}
     </div>,
     document.body
   );

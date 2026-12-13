@@ -10,85 +10,14 @@ import {
   Search,
 } from 'lucide-react';
 import DevotionalReader from '../devotionals/DevotionalReader';
-import TopicsHub from '../topics/TopicsHub';
+import TopicsHub, { TopicCoverImage } from '../topics/TopicsHub';
+import {
+  fetchTopicsCatalog,
+  getCachedTopicsCatalogSnapshot,
+} from '../topics/topicsCatalogService';
 import ReadingPlansHub from '../plans/ReadingPlansHub';
 import LiteratureHub from '../literature/LiteratureHub';
 import KidsZone from '../kids/KidsZone';
-
-const ARTISTIC_TOPICS = [
-  {
-    id: 'peace',
-    title: 'Peace',
-    footerBg: '#162844',
-    bg: 'linear-gradient(180deg, #1b4d89 0%, #38bdf8 58%, #0c4a6e 100%)',
-    svg: (
-      <>
-        <path d="M0 44 L36 18 L66 36 L110 12 L160 44 Z" fill="#0f172a" opacity="0.55" />
-        <rect y="44" width="160" height="30" fill="#0891b2" opacity="0.45" />
-        <path d="M0 44 L36 66 L66 50 L110 70 L160 44 Z" fill="#0f172a" opacity="0.28" />
-      </>
-    ),
-  },
-  {
-    id: 'strength',
-    title: 'Strength',
-    footerBg: '#463b2a',
-    bg: 'linear-gradient(180deg, #1f242d 0%, #9a6b3b 55%, #f59e0b 100%)',
-    svg: (
-      <>
-        <circle cx="76" cy="24" r="14" fill="#fef3c7" opacity="0.85" />
-        <path d="M76 24 L25 74 L58 74 Z" fill="#fde68a" opacity="0.32" />
-        <path d="M76 24 L82 74 L125 74 Z" fill="#fde68a" opacity="0.3" />
-        <path d="M0 58 Q80 48 160 60 L160 76 L0 76 Z" fill="#1c1917" opacity="0.72" />
-      </>
-    ),
-  },
-  {
-    id: 'love',
-    title: 'God’s Love',
-    footerBg: '#332846',
-    bg: 'linear-gradient(180deg, #6d597a 0%, #e5989b 52%, #f4a261 100%)',
-    svg: (
-      <>
-        <circle cx="80" cy="48" r="24" fill="#fde68a" opacity="0.55" />
-        <path d="M68 72 L78 24 Q80 20 82 24 L92 72 Z" fill="#18121e" opacity="0.88" />
-      </>
-    ),
-  },
-  {
-    id: 'guidance',
-    title: 'Guidance',
-    footerBg: '#3a234e',
-    bg: 'linear-gradient(135deg, #581c87 0%, #a855f7 100%)',
-    svg: (
-      <>
-        <path d="M56 76 Q78 44 94 20 Q102 44 124 76 Z" fill="#faf5ff" opacity="0.24" />
-        <circle cx="94" cy="18" r="8" fill="#fde68a" opacity="0.75" />
-      </>
-    ),
-  },
-  {
-    id: 'healing',
-    title: 'Healing',
-    footerBg: '#23264a',
-    bg: 'linear-gradient(135deg, #312e81 0%, #6366f1 100%)',
-    svg: (
-      <path d="M0 64 L48 26 L88 52 L124 20 L160 60 L160 76 L0 76 Z" fill="#1e1b4b" opacity="0.6" />
-    ),
-  },
-  {
-    id: 'gratitude',
-    title: 'Gratitude',
-    footerBg: '#243a33',
-    bg: 'linear-gradient(180deg, #4b5563 0%, #374151 55%, #1f2937 100%)',
-    svg: (
-      <>
-        <circle cx="24" cy="14" r="20" fill="#fde68a" opacity="0.45" />
-        <path d="M0 52 L65 36 L115 62 L160 44 L160 76 L0 76 Z" fill="#111827" opacity="0.65" />
-      </>
-    ),
-  },
-];
 
 /**
  * 1st-level Discover hub aligned with the approved discover_mockups design:
@@ -105,11 +34,33 @@ const DiscoverTab = ({
   onOpenPrayerWall,
   kidSafeLocked = false,
   onSetKidSafeLocked,
+  initialTarget = null,
+  onConsumeTarget,
 }) => {
   const [activeHub, setActiveHub] = useState(null); // null | 'devotionals' | 'plans' | 'topics' | 'literature' | 'kids'
   const [devotionalScreen, setDevotionalScreen] = useState('hub'); // 'hub' | 'streams' | 'bread'
   const [selectedTopicId, setSelectedTopicId] = useState(null);
+  const [initialPlanId, setInitialPlanId] = useState(null);
   const [streamsLang, setStreamsLang] = useState(() => localStorage.getItem('streams_lang') || 'en');
+  const [topicsCatalog, setTopicsCatalog] = useState(() => getCachedTopicsCatalogSnapshot());
+
+  React.useEffect(() => {
+    let alive = true;
+    fetchTopicsCatalog({ forceRefresh: false }).then((snap) => {
+      if (alive && snap) setTopicsCatalog(snap);
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  React.useEffect(() => {
+    if (initialTarget?.section === 'plans') {
+      setInitialPlanId(initialTarget.planId || null);
+      setActiveHub('plans');
+      onConsumeTarget?.();
+    }
+  }, [initialTarget, onConsumeTarget]);
 
   const shortcuts = [
     { id: 'prayer', label: 'Prayer', icon: HeartHandshake, grad: 'linear-gradient(135deg, #7c3aed, #ec4899)' },
@@ -247,25 +198,34 @@ const DiscoverTab = ({
             </button>
           </div>
 
-          <div className="grid grid-cols-3 gap-2">
-            {ARTISTIC_TOPICS.map((t) => (
+          <div className="grid grid-cols-2 min-[340px]:grid-cols-3 gap-2">
+            {(topicsCatalog.featuredTopics || []).slice(0, 6).map((t) => (
               <button
                 key={t.id}
                 type="button"
                 onClick={() => openTopics(t.id)}
-                className="w-full min-w-0 rounded-2xl overflow-hidden cursor-pointer shadow border border-[var(--surface-border)] flex flex-col text-left active:scale-95 transition"
+                aria-label={`${t.title} — ${t.subtitle}`}
+                className="relative aspect-[4/3.4] w-full min-w-0 rounded-2xl overflow-hidden cursor-pointer border border-[var(--surface-border)] text-left active:scale-95 transition"
               >
-                <div className="h-12 relative overflow-hidden w-full" style={{ background: t.bg }}>
-                  <svg
-                    className="absolute inset-0 w-full h-full pointer-events-none"
-                    viewBox="0 0 160 72"
-                    preserveAspectRatio="none"
+                <TopicCoverImage
+                  coverUrl={t.coverUrl}
+                  localCoverFallback={t.localCoverFallback}
+                  accent={t.accent}
+                  className="w-full h-full object-cover"
+                />
+                <div
+                  className="absolute inset-0 flex items-end p-2"
+                  style={{
+                    background:
+                      'linear-gradient(180deg, rgba(12,10,20,0.02) 32%, rgba(12,10,20,0.80) 100%)',
+                  }}
+                >
+                  <span
+                    className="text-[11.5px] font-extrabold text-white leading-tight line-clamp-2"
+                    style={{ textShadow: '0 1px 3px rgba(0,0,0,0.5)' }}
                   >
-                    {t.svg}
-                  </svg>
-                </div>
-                <div className="px-2 py-1.5 text-white w-full" style={{ background: t.footerBg }}>
-                  <div className="text-[0.72rem] font-bold truncate">{t.title}</div>
+                    {t.shortTitle}
+                  </span>
                 </div>
               </button>
             ))}
@@ -312,7 +272,7 @@ const DiscoverTab = ({
             <div>
               <div className="text-sm font-extrabold text-white">Reading Plans</div>
               <div className="text-xs text-white/80 mt-0.5 leading-snug">
-                6 structured daily plans
+                Guided Scripture &amp; devotionals
               </div>
             </div>
             <span className="inline-block px-2.5 py-1 rounded-full bg-emerald-500/25 text-emerald-200 text-xs font-bold">
@@ -420,6 +380,10 @@ const DiscoverTab = ({
         isOpen={activeHub === 'topics'}
         initialTopicId={selectedTopicId}
         onClose={() => setActiveHub(null)}
+        onOpenPlan={(planId) => {
+          setInitialPlanId(planId);
+          setActiveHub('plans');
+        }}
         onReadVerseInBible={(ref) => {
           setActiveHub(null);
           onNavigateBibleRef?.(ref);
@@ -428,9 +392,14 @@ const DiscoverTab = ({
 
       <ReadingPlansHub
         isOpen={activeHub === 'plans'}
-        onClose={() => setActiveHub(null)}
+        initialPlanId={initialPlanId}
+        onClose={() => {
+          setActiveHub(null);
+          setInitialPlanId(null);
+        }}
         onReadVerseInBible={(ref) => {
           setActiveHub(null);
+          setInitialPlanId(null);
           onNavigateBibleRef?.(ref);
         }}
       />

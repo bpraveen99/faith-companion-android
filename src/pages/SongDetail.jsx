@@ -76,47 +76,6 @@ const SongDetail = ({ song, onBack, isFavorite, onToggleFavorite, playlists = []
         }
     };
 
-    // Pinch to Zoom
-    const [pinchDistance, setPinchDistance] = useState(null);
-
-    const handleTouchStart = (e) => {
-        if (e.touches.length === 2) {
-            if (typeof resetNavHideTimer === 'function') resetNavHideTimer();
-            const d = Math.hypot(
-                e.touches[0].clientX - e.touches[1].clientX,
-                e.touches[0].clientY - e.touches[1].clientY
-            );
-            setPinchDistance(d);
-        }
-    };
-
-    const handleTouchMove = (e) => {
-        if (e.touches.length === 2 && pinchDistance !== null) {
-            if (typeof resetNavHideTimer === 'function') resetNavHideTimer();
-            e.preventDefault(); // Prevent native browser zoom
-            const d = Math.hypot(
-                e.touches[0].clientX - e.touches[1].clientX,
-                e.touches[0].clientY - e.touches[1].clientY
-            );
-
-            const delta = d - pinchDistance;
-
-            // Sensitivity threshold
-            if (Math.abs(delta) > 10) {
-                if (delta > 0) {
-                    onFontSizeChange(prev => Math.min(prev + 1, 42));
-                } else {
-                    onFontSizeChange(prev => Math.max(prev - 1, 16));
-                }
-                setPinchDistance(d); // Update reference distance
-            }
-        }
-    };
-
-    const handleTouchEnd = () => {
-        setPinchDistance(null);
-    };
-
     // Navigation logic
     const defaultSong = { number: "0", title: "Song", lyrics: "Loading..." };
     const displaySong = (song && song.lyrics) ? song : defaultSong;
@@ -815,9 +774,6 @@ const SongDetail = ({ song, onBack, isFavorite, onToggleFavorite, playlists = []
                             fontSize: `${fontSize}px`,
                             overflowWrap: 'anywhere'
                         }}
-                        onTouchStart={handleTouchStart}
-                        onTouchMove={handleTouchMove}
-                        onTouchEnd={handleTouchEnd}
                     >
                         {typeof currentLyrics === 'string'
                             ? currentLyrics.split(/\n\s*\n/).map((stanza, idx) => {

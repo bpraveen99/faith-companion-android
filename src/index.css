@@ -749,3 +749,106 @@ body {
     will-change: transform, opacity;
     animation: snowfall linear infinite;
 }
+
+/* =========================================================
+   Reading Plans Design Tokens (Alabaster/Olive & Slate/AmberGold)
+   ========================================================= */
+.fc-plans-scope {
+    --plan-canvas: #121314;
+    --plan-card: #191b1d;
+    --plan-tint: #212427;
+    --plan-border: #2b2f33;
+    --plan-text: #f3f1ed;
+    --plan-muted: #9a968e;
+    --plan-accent: #e2a84b;
+    --plan-accent-text: #121314;
+    --plan-accent-soft: rgba(226, 168, 75, 0.14);
+    --plan-pill-bg: #f3f1ed;
+    --plan-pill-text: #121314;
+    --plan-badge: #26292d;
+    --plan-gold: #e2a84b;
+    --plan-gold-soft: rgba(226, 168, 75, 0.14);
+    --plan-done: #34d399;
+    --plan-done-soft: rgba(52, 211, 153, 0.14);
+    --plan-track: #26292d;
+    --plan-hl: rgba(226, 168, 75, 0.22);
+    --plan-footer: rgba(25, 27, 29, 0.96);
+    background-color: var(--plan-canvas);
+    color: var(--plan-text);
+}
+
+html[data-mode="light"] .fc-plans-scope,
+html .fc-plans-scope[data-paper="light"],
+html[data-mode] .fc-plans-scope[data-paper="light"] {
+    --plan-canvas: #f9f8f6;
+    --plan-card: #ffffff;
+    --plan-tint: #f4f6f1;
+    --plan-border: #ece8e1;
+    --plan-text: #1c1b19;
+    --plan-muted: #6b655e;
+    --plan-accent: #3d4f32;
+    --plan-accent-text: #ffffff;
+    --plan-accent-soft: #eef3ea;
+    --plan-pill-bg: #1c1917;
+    --plan-pill-text: #ffffff;
+    --plan-badge: #f1efe9;
+    --plan-gold: #c88a2e;
+    --plan-gold-soft: #fdf6e9;
+    --plan-done: #3d4f32;
+    --plan-done-soft: #eef3ea;
+    --plan-track: #e7e3da;
+    --plan-hl: rgba(61, 79, 50, 0.14);
+    --plan-footer: rgba(255, 255, 255, 0.96);
+    background-color: var(--plan-canvas);
+    color: var(--plan-text);
+}
+
+html .fc-plans-scope[data-paper="parchment"],
+html[data-mode] .fc-plans-scope[data-paper="parchment"] {
+    --plan-canvas: #f6efe2;
+    --plan-card: #fbf6ec;
+    --plan-tint: #efe6d5;
+    --plan-border: #e3d7c3;
+    --plan-text: #2a2117;
+    --plan-muted: #70604c;
+    --plan-accent: #8b5a19;
+    --plan-accent-text: #ffffff;
+    --plan-accent-soft: #efe3cc;
+    --plan-pill-bg: #2a2117;
+    --plan-pill-text: #fbf6ec;
+    --plan-badge: #e6dac4;
+    --plan-gold: #8b5a19;
+    --plan-gold-soft: #efe3cc;
+    --plan-done: #4e6340;
+    --plan-done-soft: #e5ebd9;
+    --plan-track: #e4d8c5;
+    --plan-hl: rgba(139, 90, 25, 0.16);
+    --plan-footer: rgba(246, 239, 226, 0.96);
+    background-color: var(--plan-canvas);
+    color: var(--plan-text);
+}
+
+html .fc-plans-scope[data-paper="dark"],
+html[data-mode] .fc-plans-scope[data-paper="dark"] {
+    --plan-canvas: #121314;
+    --plan-card: #191b1d;
+    --plan-tint: #212427;
+    --plan-border: #2b2f33;
+    --plan-text: #f3f1ed;
+    --plan-muted: #9a968e;
+    --plan-accent: #e2a84b;
+    --plan-accent-text: #121314;
+    --plan-accent-soft: rgba(226, 168, 75, 0.14);
+    --plan-pill-bg: #f3f1ed;
+    --plan-pill-text: #121314;
+    --plan-badge: #26292d;
+    --plan-gold: #e2a84b;
+    --plan-gold-soft: rgba(226, 168, 75, 0.14);
+    --plan-done: #34d399;
+    --plan-done-soft: rgba(52, 211, 153, 0.14);
+    --plan-track: #26292d;
+    --plan-hl: rgba(226, 168, 75, 0.22);
+    --plan-footer: rgba(25, 27, 29, 0.96);
+    background-color: var(--plan-canvas);
+    color: var(--plan-text);
+}

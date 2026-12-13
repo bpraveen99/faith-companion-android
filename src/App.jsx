@@ -100,6 +100,7 @@ function AppShell() {
   });
   const [themeMode, setThemeMode] = useState(() => localStorage.getItem('appThemeMode') || 'light');
   const [triggerSermonOpen, setTriggerSermonOpen] = useState(false);
+  const [pendingDiscoverTarget, setPendingDiscoverTarget] = useState(null);
   const [lowPowerMode, setLowPowerMode] = useState(() => JSON.parse(localStorage.getItem('lowPowerMode')) ?? false);
   const showSnowfall = !lowPowerMode && CHRISTMAS_THEME_IDS.includes(theme);
 
@@ -146,6 +147,181 @@ function AppShell() {
   useEffect(() => {
     localStorage.setItem('lowPowerMode', JSON.stringify(lowPowerMode));
   }, [lowPowerMode]);
+
+  // Global 2-finger swipe down gesture to quickly alternate between Light and Dark mode anywhere
+  useEffect(() => {
+    let gesture = null;
+    let pendingSingle = null;
+    let lastToggleAt = 0;
+
+    const getDist = (a, b) => Math.hypot(b.clientX - a.clientX, b.clientY - a.clientY);
+
+    const getScrollParent = (node) => {
+      let el = node instanceof Element ? node : null;
+      while (el && el !== document.body && el !== document.documentElement) {
+        const style = window.getComputedStyle(el);
+        if (
+          (style.overflowY === 'auto' || style.overflowY === 'scroll') &&
+          el.scrollHeight > el.clientHeight + 2
+        ) {
+          return el;
+        }
+        el = el.parentElement;
+      }
+      return document.scrollingElement || document.documentElement;
+    };
+
+    const restoreLockedScroll = () => {
+      if (!gesture?.scrollEl) return;
+      if (Math.abs(gesture.scrollEl.scrollTop - gesture.lockedScrollTop) > 1) {
+        gesture.scrollEl.scrollTop = gesture.lockedScrollTop;
+      }
+    };
+
+    const onTouchStart = (e) => {
+      if (e.touches.length === 1) {
+        const scrollEl = getScrollParent(e.target);
+        pendingSingle = {
+          scrollEl,
+          scrollTop: scrollEl ? scrollEl.scrollTop : 0,
+          time: Date.now(),
+        };
+      } else if (e.touches.length === 2) {
+        if (e.cancelable) e.preventDefault();
+
+        const currEl = getScrollParent(e.target);
+        const currTop = currEl ? currEl.scrollTop : 0;
+        const usePending =
+          pendingSingle &&
+          Date.now() - pendingSingle.time < 180 &&
+          pendingSingle.scrollEl === currEl &&
+          Math.abs(currTop - pendingSingle.scrollTop) < 35;
+        const scrollEl = currEl;
+        const lockedScrollTop = usePending ? pendingSingle.scrollTop : currTop;
+
+        const t0 = e.touches[0];
+        const t1 = e.touches[1];
+        gesture = {
+          starts: {
+            [t0.identifier]: { x: t0.clientX, y: t0.clientY },
+            [t1.identifier]: { x: t1.clientX, y: t1.clientY },
+          },
+          startDist: getDist(t0, t1),
+          startTime: Date.now(),
+          scrollEl,
+          lockedScrollTop,
+          triggered: false,
+          cancelled: false,
+        };
+        restoreLockedScroll();
+      } else if (e.touches.length > 2 && gesture) {
+        gesture.cancelled = true;
+      }
+    };
+
+    const onTouchMove = (e) => {
+      if (!gesture) return;
+
+      // Freeze underlying scroll while 2-finger gesture is in progress (including trailing 1-finger lift)
+      if (!gesture.cancelled) {
+        if (e.cancelable) e.preventDefault();
+        restoreLockedScroll();
+      }
+
+      if (gesture.cancelled || gesture.triggered) return;
+      if (e.touches.length > 2) {
+        gesture.cancelled = true;
+        return;
+      }
+      if (e.touches.length !== 2) return;
+
+      const t0 = e.touches[0];
+      const t1 = e.touches[1];
+      const s0 = gesture.starts[t0.identifier];
+      const s1 = gesture.starts[t1.identifier];
+      if (!s0 || !s1) return;
+
+      // Cancel if user is pinching / spreading rather than swiping in parallel
+      const currDist = getDist(t0, t1);
+      if (Math.abs(currDist - gesture.startDist) > 52) {
+        gesture.cancelled = true;
+        return;
+      }
+
+      const dy0 = t0.clientY - s0.y;
+      const dy1 = t1.clientY - s1.y;
+      const dx0 = t0.clientX - s0.x;
+      const dx1 = t1.clientX - s1.x;
+      const avgDy = (dy0 + dy1) / 2;
+      const avgDx = Math.abs((dx0 + dx1) / 2);
+
+      if (
+        dy0 > 56 &&
+        dy1 > 56 &&
+        avgDy > avgDx * 1.35 &&
+        Date.now() - gesture.startTime < 900 &&
+        Date.now() - lastToggleAt > 600
+      ) {
+        gesture.triggered = true;
+        lastToggleAt = Date.now();
+        restoreLockedScroll();
+        window.dispatchEvent(new CustomEvent('app:toggle_theme_mode'));
+      }
+    };
+
+    const onTouchEnd = (e) => {
+      if (gesture && !gesture.cancelled) {
+        restoreLockedScroll();
+      }
+      if (e.touches.length === 0) {
+        gesture = null;
+        pendingSingle = null;
+      }
+    };
+
+    const onScrollDuringGesture = () => {
+      if (gesture && !gesture.cancelled) {
+        restoreLockedScroll();
+      }
+    };
+
+    window.addEventListener('touchstart', onTouchStart, { passive: false });
+    window.addEventListener('touchmove', onTouchMove, { passive: false });
+    window.addEventListener('touchend', onTouchEnd, { passive: true });
+    window.addEventListener('touchcancel', onTouchEnd, { passive: true });
+    window.addEventListener('scroll', onScrollDuringGesture, { passive: true, capture: true });
+    return () => {
+      window.removeEventListener('touchstart', onTouchStart);
+      window.removeEventListener('touchmove', onTouchMove);
+      window.removeEventListener('touchend', onTouchEnd);
+      window.removeEventListener('touchcancel', onTouchEnd);
+      window.removeEventListener('scroll', onScrollDuringGesture, { capture: true });
+    };
+  }, []);
+
+  useEffect(() => {
+    const onToggleTheme = () => {
+      const effectiveIsDark = lowPowerMode || themeMode === 'dark';
+      const nextMode = effectiveIsDark ? 'light' : 'dark';
+      if (effectiveIsDark && lowPowerMode) {
+        setLowPowerMode(false);
+      }
+      setThemeMode(nextMode);
+
+      if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+        try {
+          navigator.vibrate(10);
+        } catch {
+          // Optional haptics
+        }
+      }
+    };
+
+    window.addEventListener('app:toggle_theme_mode', onToggleTheme);
+    return () => {
+      window.removeEventListener('app:toggle_theme_mode', onToggleTheme);
+    };
+  }, [themeMode, lowPowerMode]);
 
   // Initialize Notifications
   useEffect(() => {
@@ -558,6 +734,15 @@ function AppShell() {
       setActiveTab('discover');
       return;
     }
+    if (tab === 'discover' && opts?.section === 'plans') {
+      setPendingDiscoverTarget({
+        section: 'plans',
+        planId: opts?.planId || null,
+        nonce: Date.now(),
+      });
+      setActiveTab('discover');
+      return;
+    }
     if (tab === 'bible' && opts?.ref) {
       setPendingBibleRef(opts.ref);
     }
@@ -591,6 +776,8 @@ function AppShell() {
             onOpenPrayerWall={() => setIsPrayerWallOpen(true)}
             kidSafeLocked={kidSafeLocked}
             onSetKidSafeLocked={setKidSafeLocked}
+            initialTarget={pendingDiscoverTarget}
+            onConsumeTarget={() => setPendingDiscoverTarget(null)}
           />
         );
       case 'songs':

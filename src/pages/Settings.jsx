@@ -527,6 +527,9 @@ const Settings = ({
                                     ? 'Clean warm daylight paper canvas paired with your chosen accent palette.'
                                     : 'Low-glare dark sanctuary canvas tailored for church halls and night reading.'}
                             </p>
+                            <p className="text-[11px] font-semibold text-accent-violet mt-1.5">
+                                Tip: Swipe down with two fingers anywhere to quickly alternate Light &amp; Dark mode.
+                            </p>
                         </div>
                     )}
 

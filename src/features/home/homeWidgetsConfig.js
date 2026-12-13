@@ -46,6 +46,8 @@ export const saveHomeWidgets = (widgets) => {
 
 const OURMANNA_VOTD_CACHE_KEY = 'fc_ourmanna_votd_v1';
 const OURMANNA_VOTD_URL = 'https://beta.ourmanna.com/api/v1/get?format=json&order=daily';
+const ROLLOVER_RETRY_MS = 20 * 60 * 1000; // Re-check after 20 min on open when yesterday's ref is returned
+const FRESH_INSTALL_REVALIDATE_MS = 4 * 60 * 60 * 1000; // 4h safety net when yesterdayRef isn't known yet
 
 const getLocalDateKey = (date = new Date()) => {
     const y = date.getFullYear();
@@ -54,33 +56,59 @@ const getLocalDateKey = (date = new Date()) => {
     return `${y}-${m}-${d}`;
 };
 
-export const getCachedOurMannaVerse = (date = new Date()) => {
+const readRawCachedOurManna = () => {
     try {
         const raw = localStorage.getItem(OURMANNA_VOTD_CACHE_KEY);
         if (!raw) return null;
-        const parsed = JSON.parse(raw);
-        if (parsed?.dateKey === getLocalDateKey(date) && parsed?.ref && parsed?.canonicalId) {
-            return parsed;
-        }
+        return JSON.parse(raw);
     } catch {
-        // ignore corrupt cache
+        return null;
+    }
+};
+
+export const getCachedOurMannaVerse = (date = new Date()) => {
+    const parsed = readRawCachedOurManna();
+    if (parsed?.dateKey === getLocalDateKey(date) && parsed?.ref && parsed?.canonicalId) {
+        return parsed;
     }
     return null;
+};
+
+/**
+ * Determines whether today's cached verse needs a passive background re-check on open:
+ * - Already confirmed rolled over (ref differs from previous day's verse): no further calls today.
+ * - Waiting on rollover (ref matches yesterday's verse): re-check after 20 min on app open.
+ * - Unknown rollover (fresh install with no yesterdayRef yet): 1 safety re-check after 4h.
+ */
+export const shouldRevalidateOurMannaVerse = (cached, now = Date.now()) => {
+    if (!cached) return true;
+    if (cached.confirmedRollover) return false;
+    const elapsed = now - Number(cached.fetchedAt || 0);
+    if (cached.pendingRollover) {
+        return elapsed >= ROLLOVER_RETRY_MS;
+    }
+    return elapsed >= FRESH_INSTALL_REVALIDATE_MS;
 };
 
 let inflightVotdFetch = null;
 
 /**
- * Fetches today's daily Scripture reference from OurManna once per local calendar day,
- * caching the result so offline Bibles render it consistently without repeated network calls.
+ * Fetches today's daily Scripture reference from OurManna with timezone-safe rollover detection:
+ * returns cached entry immediately when valid, revalidating passively only when stale/pending rollover
+ * or when `forceRefresh` is requested by the user.
  */
-export const fetchDailyVerseFromOurManna = async (date = new Date()) => {
+export const fetchDailyVerseFromOurManna = async (
+    date = new Date(),
+    { forceRefresh = false } = {}
+) => {
     const todayKey = getLocalDateKey(date);
     const cached = getCachedOurMannaVerse(date);
-    if (cached) return cached;
+    if (!forceRefresh && cached && !shouldRevalidateOurMannaVerse(cached)) {
+        return cached;
+    }
 
     if (typeof navigator !== 'undefined' && navigator.onLine === false) {
-        return null;
+        return cached || null;
     }
 
     if (inflightVotdFetch) return inflightVotdFetch;
@@ -93,12 +121,26 @@ export const fetchDailyVerseFromOurManna = async (date = new Date()) => {
                 signal: controller?.signal,
                 cache: 'no-store',
             });
-            if (!res.ok) return null;
+            if (!res.ok) return cached || null;
             const json = await res.json();
             const reference = String(json?.verse?.details?.reference || '').trim();
             const fallbackText = String(json?.verse?.details?.text || '').trim();
             const parsed = parseBibleReference(reference);
-            if (!parsed) return null;
+            if (!parsed) return cached || null;
+
+            const rawPrev = readRawCachedOurManna();
+            const yesterdayRef =
+                rawPrev?.dateKey && rawPrev.dateKey !== todayKey
+                    ? rawPrev.ref || null
+                    : rawPrev?.yesterdayRef || null;
+
+            // Compare against yesterdayRef OR earlier same-day ref (fresh install midnight catch)
+            const changedFromYesterday = Boolean(yesterdayRef && reference !== yesterdayRef);
+            const changedWithinToday = Boolean(cached?.ref && reference !== cached.ref);
+            const matchesYesterday = Boolean(yesterdayRef && reference === yesterdayRef);
+
+            const confirmedRollover = changedFromYesterday || changedWithinToday || Boolean(cached?.confirmedRollover);
+            const pendingRollover = !confirmedRollover && matchesYesterday;
 
             const canonicalId = `${parsed.osis}.${parsed.chapter}.${parsed.verse || 1}`;
             const entry = {
@@ -107,6 +149,10 @@ export const fetchDailyVerseFromOurManna = async (date = new Date()) => {
                 canonicalId,
                 text: fallbackText,
                 source: 'ourmanna',
+                fetchedAt: Date.now(),
+                yesterdayRef,
+                pendingRollover,
+                confirmedRollover,
             };
             try {
                 localStorage.setItem(OURMANNA_VOTD_CACHE_KEY, JSON.stringify(entry));
@@ -115,7 +161,7 @@ export const fetchDailyVerseFromOurManna = async (date = new Date()) => {
             }
             return entry;
         } catch {
-            return null;
+            return cached || null;
         } finally {
             if (timeout) clearTimeout(timeout);
             inflightVotdFetch = null;
