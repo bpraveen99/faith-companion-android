@@ -1,0 +1,93 @@
+{
+  "id": "the-fathers-love",
+  "title": "The Father’s Love",
+  "author": "Ashish Raichur",
+  "category": "Christian Living",
+  "ageGroup": null,
+  "language": "en",
+  "summary": "This book leads us on a journey to personally know and experience the unconditional, immeasurable love of our heavenly Father—revealed most powerfully through the Cross of Jesus Christ.",
+  "pageCount": 98,
+  "chapterCount": 9,
+  "totalReadMinutes": 123,
+  "sizeBytes": 137513,
+  "coverKey": "books/the-fathers-love/cover.webp",
+  "thumbKey": "books/the-fathers-love/thumb.webp",
+  "manifestKey": "books/the-fathers-love/manifest.json",
+  "linkedAudioTrackId": null,
+  "fallbackPdfKey": null,
+  "published": true,
+  "chapters": [
+    {
+      "chapterNo": 1,
+      "title": "Introduction",
+      "wordCount": 379,
+      "readMinutes": 3,
+      "key": "books/the-fathers-love/chapters/001.json",
+      "sizeBytes": 2432
+    },
+    {
+      "chapterNo": 2,
+      "title": "Infinite God, Our Heavenly Father",
+      "wordCount": 3522,
+      "readMinutes": 20,
+      "key": "books/the-fathers-love/chapters/002.json",
+      "sizeBytes": 22866
+    },
+    {
+      "chapterNo": 3,
+      "title": "Immeasurable Love",
+      "wordCount": 2754,
+      "readMinutes": 16,
+      "key": "books/the-fathers-love/chapters/003.json",
+      "sizeBytes": 17265
+    },
+    {
+      "chapterNo": 4,
+      "title": "Our Heavenly Father’s True Picture",
+      "wordCount": 2349,
+      "readMinutes": 14,
+      "key": "books/the-fathers-love/chapters/004.json",
+      "sizeBytes": 16358
+    },
+    {
+      "chapterNo": 5,
+      "title": "Receiving The Father’s Love",
+      "wordCount": 3944,
+      "readMinutes": 22,
+      "key": "books/the-fathers-love/chapters/005.json",
+      "sizeBytes": 26634
+    },
+    {
+      "chapterNo": 6,
+      "title": "Abiding In The Father’s Love",
+      "wordCount": 3244,
+      "readMinutes": 19,
+      "key": "books/the-fathers-love/chapters/006.json",
+      "sizeBytes": 20284
+    },
+    {
+      "chapterNo": 7,
+      "title": "Love That Disciplines",
+      "wordCount": 1654,
+      "readMinutes": 10,
+      "key": "books/the-fathers-love/chapters/007.json",
+      "sizeBytes": 10981
+    },
+    {
+      "chapterNo": 8,
+      "title": "Imitating Our Heavenly Father",
+      "wordCount": 2575,
+      "readMinutes": 15,
+      "key": "books/the-fathers-love/chapters/008.json",
+      "sizeBytes": 16346
+    },
+    {
+      "chapterNo": 9,
+      "title": "Do You Know The God Who Loves You?",
+      "wordCount": 711,
+      "readMinutes": 4,
+      "key": "books/the-fathers-love/chapters/009.json",
+      "sizeBytes": 4347
+    }
+  ]
+}

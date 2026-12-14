@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useRef } from 'react';
-import { Sparkles, TreePine, Palette, Snowflake } from 'lucide-react';
+import { Sparkles, TreePine, Snowflake } from 'lucide-react';
 
 const FEATURES = [
     {
@@ -8,13 +8,6 @@ const FEATURES = [
         icon: TreePine,
         iconBg: "bg-emerald-500/10 border-emerald-500/20",
         iconColor: "text-emerald-400"
-    },
-    {
-        title: "Christmas Themes & Snowfall",
-        description: "Bring festive warmth to the app with 5 new Christmas themes and gentle falling snow. Switch anytime in Settings → Theme.",
-        icon: Palette,
-        iconBg: "bg-amber-500/10 border-amber-500/20",
-        iconColor: "text-amber-400"
     },
     {
         title: "Smart Book Filters",

@@ -1,0 +1,149 @@
+{
+  "id": "the-end-times-english",
+  "title": "The End Times",
+  "author": "Ashish Raichur",
+  "category": "Bible Prophecy",
+  "ageGroup": null,
+  "language": "en",
+  "summary": "A clear framework to understand and interpret End Time Bible prophecy, essential Biblical historical background, and the sequence of key events leading up to the Lord’s return.",
+  "pageCount": 229,
+  "chapterCount": 16,
+  "totalReadMinutes": 305,
+  "sizeBytes": 360739,
+  "coverKey": "books/the-end-times-english/cover.webp",
+  "thumbKey": "books/the-end-times-english/thumb.webp",
+  "manifestKey": "books/the-end-times-english/manifest.json",
+  "linkedAudioTrackId": null,
+  "fallbackPdfKey": null,
+  "published": true,
+  "chapters": [
+    {
+      "chapterNo": 1,
+      "title": "Introduction",
+      "wordCount": 385,
+      "readMinutes": 3,
+      "key": "books/the-end-times-english/chapters/001.json",
+      "sizeBytes": 2486
+    },
+    {
+      "chapterNo": 2,
+      "title": "Eschatology: The Study Of End Times",
+      "wordCount": 3217,
+      "readMinutes": 18,
+      "key": "books/the-end-times-english/chapters/002.json",
+      "sizeBytes": 22586
+    },
+    {
+      "chapterNo": 3,
+      "title": "The Bible: A Prophetic Book",
+      "wordCount": 3534,
+      "readMinutes": 20,
+      "key": "books/the-end-times-english/chapters/003.json",
+      "sizeBytes": 23770
+    },
+    {
+      "chapterNo": 4,
+      "title": "Israel: The Land And Its People In Bible Prophecy",
+      "wordCount": 4619,
+      "readMinutes": 26,
+      "key": "books/the-end-times-english/chapters/004.json",
+      "sizeBytes": 33438
+    },
+    {
+      "chapterNo": 5,
+      "title": "The Rapture Of The Church",
+      "wordCount": 15258,
+      "readMinutes": 85,
+      "key": "books/the-end-times-english/chapters/005.json",
+      "sizeBytes": 96190
+    },
+    {
+      "chapterNo": 6,
+      "title": "Daniel’s 70th Week: The Final Seven Years",
+      "wordCount": 2198,
+      "readMinutes": 13,
+      "key": "books/the-end-times-english/chapters/006.json",
+      "sizeBytes": 15200
+    },
+    {
+      "chapterNo": 7,
+      "title": "Introduction (Revelation 1)",
+      "wordCount": 989,
+      "readMinutes": 6,
+      "key": "books/the-end-times-english/chapters/007.json",
+      "sizeBytes": 6624
+    },
+    {
+      "chapterNo": 8,
+      "title": "The Seven Churches (Revelation 2 & 3)",
+      "wordCount": 1201,
+      "readMinutes": 7,
+      "key": "books/the-end-times-english/chapters/008.json",
+      "sizeBytes": 7828
+    },
+    {
+      "chapterNo": 9,
+      "title": "Redeemed Saints, Throne Room Worship (Revelation 4 & 5)",
+      "wordCount": 504,
+      "readMinutes": 3,
+      "key": "books/the-end-times-english/chapters/009.json",
+      "sizeBytes": 3390
+    },
+    {
+      "chapterNo": 10,
+      "title": "The First Three And A Half Years (Revelation 6-10)",
+      "wordCount": 3859,
+      "readMinutes": 22,
+      "key": "books/the-end-times-english/chapters/010.json",
+      "sizeBytes": 26429
+    },
+    {
+      "chapterNo": 11,
+      "title": "The Second Three And A Half Years (Revelation 11-19)",
+      "wordCount": 10688,
+      "readMinutes": 60,
+      "key": "books/the-end-times-english/chapters/011.json",
+      "sizeBytes": 72568
+    },
+    {
+      "chapterNo": 12,
+      "title": "The Millennial Reign Of Christ And The Final Judgment (Revelation 20)",
+      "wordCount": 3424,
+      "readMinutes": 20,
+      "key": "books/the-end-times-english/chapters/012.json",
+      "sizeBytes": 25610
+    },
+    {
+      "chapterNo": 13,
+      "title": "New Heaven And New Earth (Revelation 21 & 22)",
+      "wordCount": 542,
+      "readMinutes": 4,
+      "key": "books/the-end-times-english/chapters/013.json",
+      "sizeBytes": 3771
+    },
+    {
+      "chapterNo": 14,
+      "title": "Bible Prophecies And Signs Of The End Times",
+      "wordCount": 2301,
+      "readMinutes": 13,
+      "key": "books/the-end-times-english/chapters/014.json",
+      "sizeBytes": 15658
+    },
+    {
+      "chapterNo": 15,
+      "title": "Bibliography",
+      "wordCount": 56,
+      "readMinutes": 1,
+      "key": "books/the-end-times-english/chapters/015.json",
+      "sizeBytes": 836
+    },
+    {
+      "chapterNo": 16,
+      "title": "Do You Know The God Who Loves You?",
+      "wordCount": 712,
+      "readMinutes": 4,
+      "key": "books/the-end-times-english/chapters/016.json",
+      "sizeBytes": 4355
+    }
+  ]
+}

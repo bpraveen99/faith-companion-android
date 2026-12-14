@@ -9,7 +9,6 @@ import AppTutorial from '../components/AppTutorial';
 import Feedback from './Feedback';
 import { getAllSongs } from '../utils/songStorage';
 import StickyNotesModal from '../components/StickyNotesModal';
-import SnowfallOverlay from '../components/SnowfallOverlay';
 
 const SettingsCard = ({ icon: Icon, title, description, onClick, iconColor, iconBgClass }) => (
     <button
@@ -59,11 +58,6 @@ const APP_THEMES = [
     { id: 'rosewater', label: 'Rosewater', bgColor: '#120008', c1: '#f43f5e', glow: '#fda4af', foot: 'rgba(40,5,25,0.9)', text: '#fda4af', muted: '#c890a8' },
     { id: 'autumn-harvest', label: 'Autumn Harvest', bgColor: '#100800', c1: '#f97316', glow: '#fde68a', foot: 'rgba(40,20,0,0.9)', text: '#fde68a', muted: '#c09060' },
     { id: 'ocean-depths', label: 'Ocean Depths', bgColor: '#010d1a', c1: '#0e7490', glow: '#67e8f9', foot: 'rgba(2,30,55,0.9)', text: '#67e8f9', muted: '#67a8b8' },
-    { id: 'bethlehem-night', label: 'Bethlehem Night', bgColor: '#07061a', c1: '#fbbf24', glow: '#fde68a', foot: 'rgba(18,15,52,0.95)', text: '#fde68a', muted: '#b4b8e0', textOnAccent: '#140f00', isChristmas: true },
-    { id: 'holly-pine', label: 'Holly & Pine', bgColor: '#04120c', c1: '#e11d48', glow: '#fb7185', foot: 'rgba(8,36,24,0.95)', text: '#fb7185', muted: '#8ebaa3', isChristmas: true },
-    { id: 'silent-night', label: 'Silent Night', bgColor: '#040b18', c1: '#7dd3fc', glow: '#bae6fd', foot: 'rgba(12,26,52,0.95)', text: '#bae6fd', muted: '#93b5d4', textOnAccent: '#041426', isChristmas: true },
-    { id: 'manger-glow', label: 'Manger Glow', bgColor: '#140608', c1: '#d97706', glow: '#fcd34d', foot: 'rgba(45,12,16,0.95)', text: '#fcd34d', muted: '#cba198', isChristmas: true },
-    { id: 'frost-berry', label: 'Frost & Berry', bgColor: '#051114', c1: '#f43f5e', glow: '#fda4af', foot: 'rgba(10,34,40,0.95)', text: '#fda4af', muted: '#8abcc2', isChristmas: true },
 ];
 
 const SpinnerOverlay = ({ message = "Importing..." }) => (
@@ -449,8 +443,6 @@ const Settings = ({
 
     const renderAppearance = () => {
         const activeT = APP_THEMES.find(t => t.id === previewTheme) || APP_THEMES[0];
-        const christmasThemes = APP_THEMES.filter(t => t.isChristmas);
-        const classicThemes = APP_THEMES.filter(t => !t.isChristmas);
 
         const renderThemeSwatch = (t) => (
             <button
@@ -540,7 +532,6 @@ const Settings = ({
                         className="rounded-[24px] overflow-hidden flex flex-col border border-white/5 shadow-2xl transition-all duration-300 relative pb-10"
                         style={{ backgroundColor: activeT.bgColor }}
                     >
-                        {activeT.isChristmas && !lowPowerMode && <SnowfallOverlay contained />}
                         {/* Top Header Icons */}
                         <div className="flex items-center justify-between p-4 text-white/80 relative z-10">
                             <div className="w-8 h-8 rounded-full bg-black/20 flex items-center justify-center">
@@ -565,51 +556,34 @@ const Settings = ({
                             <div className="flex items-center gap-2 mb-6">
                                 <span
                                     className="px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider"
-                                    style={{ backgroundColor: activeT.c1, color: activeT.textOnAccent || '#ffffff' }}
+                                    style={{ backgroundColor: activeT.c1, color: '#ffffff' }}
                                 >
-                                    {activeT.isChristmas ? 'Christmas Carols' : 'Hymns'}
+                                    Hymns
                                 </span>
-                                <span className="text-white font-bold text-xs">{activeT.isChristmas ? '#12' : '#4'}</span>
+                                <span className="text-white font-bold text-xs">#4</span>
                             </div>
 
                             {/* Title */}
                             <h3 className="text-white text-2xl font-serif font-bold mb-4">
-                                {activeT.isChristmas ? 'Silent Night' : 'Amazing grace!'}
+                                Amazing grace!
                             </h3>
                             <div className="w-24 h-px bg-white/20 mb-8" />
 
                             {/* Lyrics */}
-                            {activeT.isChristmas ? (
-                                <div className="text-center space-y-4 text-white/90 font-bold text-[15px] leading-relaxed">
-                                    <p>1. Silent night! Holy night!<br />All is calm, all is bright,</p>
-                                    <p>Round yon virgin mother and Child</p>
-                                    <p>Holy infant so tender and mild,</p>
-                                    <p>Sleep in heavenly peace.</p>
-                                </div>
-                            ) : (
-                                <div className="text-center space-y-4 text-white/90 font-bold text-[15px] leading-relaxed">
-                                    <p>1. Amazing grace! how sweet the<br />sound,</p>
-                                    <p>That saved a wretch like me!</p>
-                                    <p>I once was lost, but now am found,</p>
-                                    <p>Was blind, but now I see.</p>
-                                </div>
-                            )}
-                        </div>
-                    </div>
-
-                    {/* Christmas Swatch Row */}
-                    <div>
-                        <h3 className="text-text-main font-semibold mb-4">Christmas Themes</h3>
-                        <div className="grid grid-cols-5 gap-y-6 gap-x-2">
-                            {christmasThemes.map(renderThemeSwatch)}
+                            <div className="text-center space-y-4 text-white/90 font-bold text-[15px] leading-relaxed">
+                                <p>1. Amazing grace! how sweet the<br />sound,</p>
+                                <p>That saved a wretch like me!</p>
+                                <p>I once was lost, but now am found,</p>
+                                <p>Was blind, but now I see.</p>
+                            </div>
                         </div>
                     </div>
 
                     {/* Classic Swatch Grid */}
                     <div>
-                        <h3 className="text-text-main font-semibold mb-4">Classic Themes</h3>
+                        <h3 className="text-text-main font-semibold mb-4">Themes</h3>
                         <div className="grid grid-cols-5 gap-y-6 gap-x-2">
-                            {classicThemes.map(renderThemeSwatch)}
+                            {APP_THEMES.map(renderThemeSwatch)}
                         </div>
                     </div>
 

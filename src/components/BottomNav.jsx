@@ -143,7 +143,7 @@ const BottomNav = ({
                                 style={{
                                     width: dockPage === 0 ? '20px' : '7px',
                                     backgroundColor:
-                                        dockPage === 0 ? 'var(--accent-primary)' : 'var(--surface-border)',
+                                        dockPage === 0 ? 'var(--accent-ink, var(--accent-primary))' : 'var(--surface-border)',
                                 }}
                             />
                             <span
@@ -151,7 +151,7 @@ const BottomNav = ({
                                 style={{
                                     width: dockPage === 1 ? '20px' : '7px',
                                     backgroundColor:
-                                        dockPage === 1 ? 'var(--accent-primary)' : 'var(--surface-border)',
+                                        dockPage === 1 ? 'var(--accent-ink, var(--accent-primary))' : 'var(--surface-border)',
                                 }}
                             />
                         </button>
@@ -197,12 +197,17 @@ const BottomNav = ({
                                             <span className="truncate">{bibleDockState?.bookChapterLabel}</span>
                                             <ChevronDown size={13} className="opacity-70 shrink-0" />
                                         </span>
-                                        <span className="w-24 h-[3px] rounded-full bg-[var(--surface-border)] overflow-hidden block">
+                                        <span
+                                            className="w-24 h-[3px] rounded-full overflow-hidden block"
+                                            style={{
+                                                backgroundColor: 'color-mix(in srgb, currentColor 20%, transparent)',
+                                            }}
+                                        >
                                             <span
                                                 className="block h-full rounded-full transition-[width] duration-100 ease-linear"
                                                 style={{
                                                     width: `${progressPct}%`,
-                                                    backgroundColor: 'var(--accent-primary)',
+                                                    backgroundColor: 'currentColor',
                                                 }}
                                             />
                                         </span>

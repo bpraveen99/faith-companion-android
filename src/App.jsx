@@ -22,7 +22,6 @@ import CustomBookView from './pages/CustomBookView';
 import AddEditCustomSong from './pages/AddEditCustomSong';
 import ConfirmModal from './components/ConfirmModal';
 import WhatsNewModal from './components/WhatsNewModal';
-import SnowfallOverlay, { CHRISTMAS_THEME_IDS } from './components/SnowfallOverlay';
 import { addToSearchHistory, clearSearchHistory } from './utils/history';
 import { initializeNotifications, scheduleDailyReminder, cancelAllReminders } from './services/notifications';
 import { checkForBookUpdates } from './services/sync';
@@ -129,13 +128,13 @@ function AppShell() {
   const [fontSize, setFontSize] = useState(() => JSON.parse(localStorage.getItem('fontSize')) || 22);
   const [theme, setTheme] = useState(() => {
     const savedTheme = localStorage.getItem('appTheme');
-    return savedTheme || 'divine-deep';
+    const removed = ['bethlehem-night', 'holly-pine', 'silent-night', 'manger-glow', 'frost-berry'];
+    return savedTheme && !removed.includes(savedTheme) ? savedTheme : 'divine-deep';
   });
   const [themeMode, setThemeMode] = useState(() => localStorage.getItem('appThemeMode') || 'light');
   const [triggerSermonOpen, setTriggerSermonOpen] = useState(false);
   const [pendingDiscoverTarget, setPendingDiscoverTarget] = useState(null);
   const [lowPowerMode, setLowPowerMode] = useState(() => JSON.parse(localStorage.getItem('lowPowerMode')) ?? false);
-  const showSnowfall = !lowPowerMode && CHRISTMAS_THEME_IDS.includes(theme);
 
   // UI State
   const [showWhatsNew, setShowWhatsNew] = useState(false);
@@ -640,7 +639,6 @@ function AppShell() {
   if (activeCustomSongForm) {
     return (
       <>
-        {showSnowfall && <SnowfallOverlay />}
         <AddEditCustomSong
           book={activeCustomSongForm.book}
           songToEdit={activeCustomSongForm.songToEdit}
@@ -655,7 +653,6 @@ function AppShell() {
     const isFav = favorites.some(s => s.id === selectedSong.id);
     return (
       <>
-        {showSnowfall && <SnowfallOverlay />}
         <SongDetail
           song={selectedSong}
           isFavorite={isFav}
@@ -693,7 +690,6 @@ function AppShell() {
     if (selectedCategory.isCustomBook || selectedCategory.isCustom) {
       return (
         <>
-          {showSnowfall && <SnowfallOverlay />}
           <CustomBookView
             book={selectedCategory}
             onBack={() => setSelectedCategory(null)}
@@ -706,7 +702,6 @@ function AppShell() {
 
     return (
       <>
-        {showSnowfall && <SnowfallOverlay />}
         <SongList
           category={selectedCategory}
           onBack={() => setSelectedCategory(null)}
@@ -913,9 +908,9 @@ function AppShell() {
       className="min-h-screen text-text-main"
       style={{
         paddingBottom: 'calc(var(--bottom-dock-height, 5.5rem) + 0.5rem)',
+        backgroundColor: activeTab === 'bible' ? 'var(--surface-canvas)' : undefined,
       }}
     >
-      {showSnowfall && <SnowfallOverlay />}
       {showWhatsNew && <WhatsNewModal version={WHATS_NEW_VERSION} onClose={handleDismissWhatsNew} />}
 
       <main className="max-w-md mx-auto min-h-screen relative">

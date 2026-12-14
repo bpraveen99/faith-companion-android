@@ -21,30 +21,68 @@ const R2_BASE = (import.meta.env.VITE_R2_PUBLIC_URL || '').replace(/\/+$/, '');
 const OFFLINE_BOOKS_KEY = 'fc_offline_books_v1';
 const BOOK_PROGRESS_KEY = 'fc_book_progress_v1';
 
-const fetchBooksCatalog = async () => {
-  const base = R2_BASE ? `${R2_BASE}/books` : '/books';
-  try {
-    const res = await fetch(`${base}/catalog.json`);
-    if (res.ok) {
-      const json = await res.json();
-      if (Array.isArray(json.books) && json.books.length > 0) return json.books;
+const normalizeKey = (key) => String(key || '').replace(/^\/+/, '').replace(/^public\//, '');
+
+const buildAssetCandidates = (key) => {
+  const clean = normalizeKey(key);
+  if (!clean) return [];
+  const urls = [];
+  if (R2_BASE) urls.push(`${R2_BASE}/${clean}`);
+  urls.push(`/${clean}`);
+  return urls;
+};
+
+const fetchJsonWithFallback = async (key) => {
+  for (const url of buildAssetCandidates(key)) {
+    try {
+      const res = await fetch(url);
+      if (res.ok) return await res.json();
+    } catch {
+      // Try next source
     }
-  } catch {
-    // Fallback to starter prepared manifest
   }
+  return null;
+};
+
+const BookCover = ({ book, useThumb = true, className = '', iconSize = 18 }) => {
+  const key = useThumb ? book?.thumbKey || book?.coverKey : book?.coverKey || book?.thumbKey;
+  const candidates = buildAssetCandidates(key);
+  const [idx, setIdx] = useState(0);
+
+  useEffect(() => {
+    setIdx(0);
+  }, [key]);
+
+  if (candidates[idx]) {
+    return (
+      <img
+        src={candidates[idx]}
+        alt={book?.title || 'Book cover'}
+        onError={() => setIdx((i) => i + 1)}
+        className={`object-cover ${className}`}
+      />
+    );
+  }
+
+  return (
+    <div className={`fc-hero p-2 flex flex-col justify-between text-white ${className}`}>
+      <BookOpen size={iconSize} className="text-amber-300" />
+      <span className="text-[9px] font-bold leading-tight line-clamp-2">{book?.title}</span>
+    </div>
+  );
+};
+
+const fetchBooksCatalog = async () => {
+  const json = await fetchJsonWithFallback('books/catalog.json');
+  if (Array.isArray(json?.books) && json.books.length > 0) return json.books;
   return [starterManifest];
 };
 
 const fetchBookManifest = async (book) => {
   if (!book) return starterManifest;
-  const base = R2_BASE ? R2_BASE : '';
-  const manifestUrl = book.manifestKey ? `${base}/${book.manifestKey}` : `${base}/books/${book.id}/manifest.json`;
-  try {
-    const res = await fetch(manifestUrl);
-    if (res.ok) return await res.json();
-  } catch {
-    // Fallback below
-  }
+  const key = book.manifestKey || `books/${book.id}/manifest.json`;
+  const json = await fetchJsonWithFallback(key);
+  if (json) return json;
   return book.id === starterManifest.id ? starterManifest : book;
 };
 
@@ -65,25 +103,19 @@ const fetchBookChapter = async (bookId, chapterNo, chapterKey) => {
     }
   }
 
-  const base = R2_BASE ? R2_BASE : '';
-  const url = chapterKey ? `${base}/${chapterKey}` : `${base}/books/${bookId}/chapters/${padded}.json`;
-  try {
-    const res = await fetch(url);
-    if (res.ok) {
-      const parsed = await res.json();
-      if (Capacitor.isNativePlatform()) {
-        Filesystem.writeFile({
-          path: relPath,
-          data: JSON.stringify(parsed),
-          directory: Directory.Data,
-          encoding: Encoding.UTF8,
-          recursive: true,
-        }).catch(() => {});
-      }
-      return parsed;
+  const key = chapterKey || `books/${bookId}/chapters/${padded}.json`;
+  const parsed = await fetchJsonWithFallback(key);
+  if (parsed) {
+    if (Capacitor.isNativePlatform()) {
+      Filesystem.writeFile({
+        path: relPath,
+        data: JSON.stringify(parsed),
+        directory: Directory.Data,
+        encoding: Encoding.UTF8,
+        recursive: true,
+      }).catch(() => {});
     }
-  } catch {
-    // Offline fallback below
+    return parsed;
   }
 
   if (bookId === starterManifest.id && chapterNo === 1) {
@@ -307,7 +339,7 @@ const LiteratureHub = ({ isOpen, onClose }) => {
                 <BookOpen size={30} className="mx-auto text-accent-violet/60" />
                 <p className="text-sm font-bold text-text-main">Chapter {activeChapterNo} Requires Network / Download</p>
                 <p className="text-xs text-text-muted leading-relaxed">
-                  Chapter 1 (&ldquo;Introduction&rdquo;) is bundled offline as a sample. Chapters 2–18 load automatically once your Literature R2 bucket is online or cached offline.
+                  Chapter 1 is bundled offline as a sample. Remaining chapters load automatically once online or cached offline.
                 </p>
               </div>
             ) : (
@@ -327,9 +359,14 @@ const LiteratureHub = ({ isOpen, onClose }) => {
                     return (
                       <blockquote
                         key={i}
-                        className="fc-card rounded-2xl p-4 border-l-4 border-l-[var(--accent-violet)] italic text-text-main"
+                        className="fc-card rounded-2xl p-4 border-l-4 border-l-[var(--accent-violet)] text-text-main space-y-1.5"
                       >
-                        {b.text}
+                        {b.ref && (
+                          <div className="text-xs font-extrabold uppercase tracking-wide text-accent-violet">
+                            {b.ref}
+                          </div>
+                        )}
+                        <div className="italic whitespace-pre-line">{b.text}</div>
                       </blockquote>
                     );
                   }
@@ -423,14 +460,26 @@ const LiteratureHub = ({ isOpen, onClose }) => {
             </button>
           </div>
 
-          <span className="text-[10px] font-bold uppercase tracking-wider bg-black/25 px-2.5 py-0.5 rounded-full">
-            {selectedManifest.category || 'Christian Living'}
-          </span>
-          <h1 className="text-xl font-extrabold text-white mt-1.5">{selectedManifest.title}</h1>
-          <p className="text-xs text-white/75 mt-0.5">
-            {selectedManifest.author} • {selectedManifest.chapterCount} chapters •{' '}
-            {selectedManifest.totalReadMinutes} min
-          </p>
+          <div className="flex items-end gap-3.5">
+            <BookCover
+              book={selectedManifest}
+              useThumb={false}
+              className="w-20 h-[120px] rounded-2xl shadow-xl border border-white/20 shrink-0"
+              iconSize={20}
+            />
+            <div className="min-w-0 flex-1 pb-0.5">
+              <span className="text-[10px] font-bold uppercase tracking-wider bg-black/25 px-2.5 py-0.5 rounded-full">
+                {selectedManifest.category || 'Christian Living'}
+              </span>
+              <h1 className="text-xl font-extrabold text-white mt-1.5 leading-snug">
+                {selectedManifest.title}
+              </h1>
+              <p className="text-xs text-white/75 mt-0.5">
+                {selectedManifest.author} • {selectedManifest.chapterCount} chapters •{' '}
+                {selectedManifest.totalReadMinutes} min
+              </p>
+            </div>
+          </div>
         </div>
 
         <div className="fc-canvas rounded-t-[26px] -mt-7 relative z-10 p-4 flex-1 overflow-y-auto space-y-4">
@@ -517,10 +566,12 @@ const LiteratureHub = ({ isOpen, onClose }) => {
               onClick={() => openBook(book)}
               className="w-full fc-card rounded-3xl p-4 flex items-start gap-3.5 text-left active:scale-[0.99]"
             >
-              <div className="w-16 h-22 rounded-2xl fc-hero p-2 flex flex-col justify-between text-white shrink-0 shadow">
-                <BookOpen size={18} className="text-amber-300" />
-                <span className="text-[9px] font-bold leading-tight line-clamp-2">{book.title}</span>
-              </div>
+              <BookCover
+                book={book}
+                useThumb
+                className="w-16 h-24 rounded-2xl shrink-0 shadow border border-[var(--surface-border)]"
+                iconSize={18}
+              />
               <div className="flex-1 min-w-0 space-y-1">
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-[10px] font-bold px-2 py-0.5 rounded-full fc-accent-soft text-accent-violet">

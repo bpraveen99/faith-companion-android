@@ -1,0 +1,149 @@
+{
+  "id": "receiving-gods-guidance",
+  "title": "Receiving God’s Guidance",
+  "author": "Ashish Raichur",
+  "category": "Christian Living",
+  "ageGroup": null,
+  "language": "en",
+  "summary": "Learn how God leads and guides His people through His Word, the indwelling Spirit, the voice and gifts of the Holy Spirit, dreams and visions, godly counsel, and divine orchestrations.",
+  "pageCount": 156,
+  "chapterCount": 16,
+  "totalReadMinutes": 229,
+  "sizeBytes": 247092,
+  "coverKey": "books/receiving-gods-guidance/cover.webp",
+  "thumbKey": "books/receiving-gods-guidance/thumb.webp",
+  "manifestKey": "books/receiving-gods-guidance/manifest.json",
+  "linkedAudioTrackId": null,
+  "fallbackPdfKey": null,
+  "published": true,
+  "chapters": [
+    {
+      "chapterNo": 1,
+      "title": "Introduction",
+      "wordCount": 495,
+      "readMinutes": 3,
+      "key": "books/receiving-gods-guidance/chapters/001.json",
+      "sizeBytes": 3462
+    },
+    {
+      "chapterNo": 2,
+      "title": "God, Our Guide",
+      "wordCount": 4043,
+      "readMinutes": 23,
+      "key": "books/receiving-gods-guidance/chapters/002.json",
+      "sizeBytes": 26055
+    },
+    {
+      "chapterNo": 3,
+      "title": "David Inquired Of God",
+      "wordCount": 2613,
+      "readMinutes": 15,
+      "key": "books/receiving-gods-guidance/chapters/003.json",
+      "sizeBytes": 15867
+    },
+    {
+      "chapterNo": 4,
+      "title": "The Word",
+      "wordCount": 3326,
+      "readMinutes": 19,
+      "key": "books/receiving-gods-guidance/chapters/004.json",
+      "sizeBytes": 20107
+    },
+    {
+      "chapterNo": 5,
+      "title": "The Inner Witness Of The Holy Spirit",
+      "wordCount": 7424,
+      "readMinutes": 42,
+      "key": "books/receiving-gods-guidance/chapters/005.json",
+      "sizeBytes": 45087
+    },
+    {
+      "chapterNo": 6,
+      "title": "The Voice Of The Holy Spirit",
+      "wordCount": 3518,
+      "readMinutes": 20,
+      "key": "books/receiving-gods-guidance/chapters/006.json",
+      "sizeBytes": 21032
+    },
+    {
+      "chapterNo": 7,
+      "title": "Gifts Of The Holy Spirit",
+      "wordCount": 1852,
+      "readMinutes": 11,
+      "key": "books/receiving-gods-guidance/chapters/007.json",
+      "sizeBytes": 11073
+    },
+    {
+      "chapterNo": 8,
+      "title": "Dreams And Visions",
+      "wordCount": 2449,
+      "readMinutes": 14,
+      "key": "books/receiving-gods-guidance/chapters/008.json",
+      "sizeBytes": 15823
+    },
+    {
+      "chapterNo": 9,
+      "title": "Prophecies",
+      "wordCount": 1006,
+      "readMinutes": 6,
+      "key": "books/receiving-gods-guidance/chapters/009.json",
+      "sizeBytes": 6300
+    },
+    {
+      "chapterNo": 10,
+      "title": "Angels",
+      "wordCount": 652,
+      "readMinutes": 4,
+      "key": "books/receiving-gods-guidance/chapters/010.json",
+      "sizeBytes": 4371
+    },
+    {
+      "chapterNo": 11,
+      "title": "Godly Counsel",
+      "wordCount": 1274,
+      "readMinutes": 8,
+      "key": "books/receiving-gods-guidance/chapters/011.json",
+      "sizeBytes": 8359
+    },
+    {
+      "chapterNo": 12,
+      "title": "The Renewed Mind",
+      "wordCount": 1448,
+      "readMinutes": 9,
+      "key": "books/receiving-gods-guidance/chapters/012.json",
+      "sizeBytes": 9602
+    },
+    {
+      "chapterNo": 13,
+      "title": "Times And Seasons",
+      "wordCount": 2028,
+      "readMinutes": 12,
+      "key": "books/receiving-gods-guidance/chapters/013.json",
+      "sizeBytes": 12837
+    },
+    {
+      "chapterNo": 14,
+      "title": "Circumstances And Divine Orchestrations",
+      "wordCount": 2937,
+      "readMinutes": 17,
+      "key": "books/receiving-gods-guidance/chapters/014.json",
+      "sizeBytes": 18296
+    },
+    {
+      "chapterNo": 15,
+      "title": "Putting It All Together",
+      "wordCount": 3912,
+      "readMinutes": 22,
+      "key": "books/receiving-gods-guidance/chapters/015.json",
+      "sizeBytes": 24468
+    },
+    {
+      "chapterNo": 16,
+      "title": "Do You Know The God Who Loves You?",
+      "wordCount": 711,
+      "readMinutes": 4,
+      "key": "books/receiving-gods-guidance/chapters/016.json",
+      "sizeBytes": 4353
+    }
+  ]
+}

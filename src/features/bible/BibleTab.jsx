@@ -989,7 +989,7 @@ const BibleTab = ({
         className={
           isEmbedded
             ? 'relative z-10 flex-1 flex flex-col'
-            : 'fc-canvas relative z-10 pt-4 px-5 pb-28 flex-1 flex flex-col'
+            : 'fc-canvas relative z-10 pt-4 px-5 pb-4 flex-1 flex flex-col'
         }
       >
         {/* Inline Aa Sheet (embedded mode only; standalone uses anchored header popover) */}
@@ -1180,7 +1180,7 @@ const BibleTab = ({
 
         {/* End-of-Chapter Card & Previous Chapter Link (standalone Bible tab only) */}
         {!isEmbedded && (
-          <div ref={endOfChapterRef} className="mt-10 pt-8 pb-6 border-t border-[var(--surface-border)] space-y-5">
+          <div ref={endOfChapterRef} className="mt-6 pt-6 pb-2 border-t border-[var(--surface-border)] space-y-4">
             <div className="text-center space-y-1">
               <BookOpen size={18} className="mx-auto text-accent-violet/85 mb-1.5" />
               <p className="text-[11px] font-extrabold uppercase tracking-[0.12em] text-text-muted">
