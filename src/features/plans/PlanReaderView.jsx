@@ -86,12 +86,30 @@ const PlanReaderView = ({
   }, [noteDraft, savedNoteText, dayNumber, dayObj?.title, isPreviewMode, onSaveNote]);
 
   const activePassage = passages[activePassageIdx] || passages[0] || null;
-  const paperTone = readerPrefs?.paper || 'auto';
   const fontSizePx = resolveFontSizePx(readerPrefs);
   const bodyTextStyle = { fontSize: `${fontSizePx}px`, lineHeight: 1.78 };
-  const isAppLight =
-    typeof document !== 'undefined' &&
-    document.documentElement.getAttribute('data-mode') === 'light';
+  const [isAppLight, setIsAppLight] = useState(
+    () =>
+      typeof document !== 'undefined' &&
+      document.documentElement.getAttribute('data-mode') === 'light'
+  );
+  const paperTone = isAppLight
+    ? readerPrefs?.lightPaper || 'light'
+    : readerPrefs?.darkPaper || 'dark';
+
+  useEffect(() => {
+    if (typeof document === 'undefined' || typeof MutationObserver === 'undefined') return undefined;
+    const syncMode = () => {
+      setIsAppLight(document.documentElement.getAttribute('data-mode') === 'light');
+    };
+    syncMode();
+    const observer = new MutationObserver(syncMode);
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['data-mode'],
+    });
+    return () => observer.disconnect();
+  }, []);
 
   const stepSubtitle =
     stepNumber === 1
@@ -222,40 +240,123 @@ const PlanReaderView = ({
                     </div>
                   </div>
 
-                  {/* Paper Tone Override */}
-                  <div className="space-y-1.5">
+                  {/* YouVersion-style Mode-Aware Paper Preview Cards */}
+                  <div className="space-y-2">
                     <span className="text-[10px] font-bold uppercase" style={{ color: 'var(--plan-muted)' }}>
-                      Paper Tone
+                      {isAppLight ? 'Light Paper Style' : 'Dark Paper Style'}
                     </span>
-                    <div className="grid grid-cols-2 gap-1.5">
-                      {[
-                        {
-                          id: 'auto',
-                          label: isAppLight ? 'App (Light)' : 'App (Dark)',
-                          swatch: isAppLight ? '#f9f8f6' : '#121314',
-                        },
-                        { id: 'light', label: 'Alabaster', swatch: '#f9f8f6' },
-                        { id: 'parchment', label: 'Parchment', swatch: '#efe6d5' },
-                        { id: 'dark', label: 'Slate Dark', swatch: '#121314' },
-                      ].map((tone) => {
+                    <div className="grid grid-cols-2 gap-2.5">
+                      {(isAppLight
+                        ? [
+                            {
+                              id: 'light',
+                              label: 'Alabaster',
+                              bg: '#f9f8f6',
+                              border: '#dad4ca',
+                              line: '#2d312c',
+                              accent: '#3d4f32',
+                              checkText: '#ffffff',
+                            },
+                            {
+                              id: 'parchment',
+                              label: 'Parchment',
+                              bg: '#f6efe2',
+                              border: '#dccbb2',
+                              line: '#3d3022',
+                              accent: '#8b5a19',
+                              checkText: '#ffffff',
+                            },
+                          ]
+                        : [
+                            {
+                              id: 'dark',
+                              label: 'Slate Gold',
+                              bg: '#141618',
+                              border: '#2f3339',
+                              line: '#d6d4ce',
+                              accent: '#e2a84b',
+                              checkText: '#121314',
+                            },
+                            {
+                              id: 'midnight',
+                              label: 'Midnight',
+                              bg: '#10192b',
+                              border: '#293c5e',
+                              line: '#dbe6f7',
+                              accent: '#60a5fa',
+                              checkText: '#0b1424',
+                            },
+                          ]
+                      ).map((tone) => {
                         const active = paperTone === tone.id;
                         return (
                           <button
                             key={tone.id}
                             type="button"
-                            onClick={() => onChangeReaderPrefs({ paper: tone.id })}
-                            className="py-1.5 px-2.5 rounded-xl text-[11px] font-semibold border flex items-center gap-2 transition active:scale-95"
-                            style={{
-                              backgroundColor: active ? 'var(--plan-accent-soft)' : 'var(--plan-tint)',
-                              borderColor: active ? 'var(--plan-accent)' : 'var(--plan-border)',
-                              color: active ? 'var(--plan-accent)' : 'var(--plan-text)',
-                            }}
+                            onClick={() =>
+                              onChangeReaderPrefs(
+                                isAppLight
+                                  ? { lightPaper: tone.id }
+                                  : { darkPaper: tone.id }
+                              )
+                            }
+                            aria-pressed={active}
+                            className="flex flex-col items-center gap-1.5 group focus:outline-none active:scale-95 transition"
                           >
+                            <div
+                              className="w-full rounded-2xl px-3 pt-3 pb-2.5 flex flex-col items-center gap-3 transition"
+                              style={{
+                                backgroundColor: tone.bg,
+                                border: active
+                                  ? `2px solid ${tone.accent}`
+                                  : `1px solid ${tone.border}`,
+                              }}
+                            >
+                              {/* Staggered mini-page text preview */}
+                              <div className="w-full space-y-1.5">
+                                <span
+                                  className="block h-[2.5px] w-full rounded-full"
+                                  style={{ backgroundColor: tone.accent }}
+                                />
+                                <span
+                                  className="block h-[2px] w-4/5 rounded-full opacity-75"
+                                  style={{ backgroundColor: tone.line }}
+                                />
+                                <span
+                                  className="block h-[2px] w-3/5 rounded-full opacity-60"
+                                  style={{ backgroundColor: tone.line }}
+                                />
+                                <span
+                                  className="block h-[2px] w-2/5 rounded-full opacity-45"
+                                  style={{ backgroundColor: tone.line }}
+                                />
+                              </div>
+
+                              {/* Bottom circular check indicator */}
+                              <span
+                                className="w-6 h-6 rounded-full flex items-center justify-center transition"
+                                style={
+                                  active
+                                    ? {
+                                        backgroundColor: tone.accent,
+                                        color: tone.checkText,
+                                      }
+                                    : {
+                                        border: `1.5px solid ${tone.border}`,
+                                      }
+                                }
+                              >
+                                {active && <Check size={13} strokeWidth={3} />}
+                              </span>
+                            </div>
                             <span
-                              className="w-3.5 h-3.5 rounded-full shrink-0 border border-black/20"
-                              style={{ backgroundColor: tone.swatch }}
-                            />
-                            <span className="truncate">{tone.label}</span>
+                              className="text-[11px] font-semibold leading-none"
+                              style={{
+                                color: active ? 'var(--plan-accent)' : 'var(--plan-muted)',
+                              }}
+                            >
+                              {tone.label}
+                            </span>
                           </button>
                         );
                       })}

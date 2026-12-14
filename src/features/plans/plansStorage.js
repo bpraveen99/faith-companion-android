@@ -88,7 +88,8 @@ const createEmptyState = () => ({
   completedArchive: {},
   notesByPlanDay: {},
   readerPrefs: {
-    paper: 'auto',
+    lightPaper: 'light',
+    darkPaper: 'dark',
     fontSize: 16,
   },
 });
@@ -99,6 +100,13 @@ export const loadPlansState = () => {
     if (raw) {
       const parsed = JSON.parse(raw);
       if (parsed && parsed.version === 2 && parsed.activePlans && typeof parsed.activePlans === 'object') {
+        const prevPrefs = parsed.readerPrefs || {};
+        const migratedLight =
+          prevPrefs.lightPaper ||
+          (prevPrefs.paper === 'parchment' ? 'parchment' : 'light');
+        const migratedDark =
+          prevPrefs.darkPaper ||
+          (prevPrefs.paper === 'midnight' ? 'midnight' : 'dark');
         return {
           ...createEmptyState(),
           ...parsed,
@@ -107,9 +115,10 @@ export const loadPlansState = () => {
           completedArchive: parsed.completedArchive || {},
           notesByPlanDay: parsed.notesByPlanDay || {},
           readerPrefs: {
-            paper: 'auto',
+            lightPaper: migratedLight,
+            darkPaper: migratedDark,
             fontSize: 16,
-            ...(parsed.readerPrefs || {}),
+            ...prevPrefs,
           },
         };
       }
@@ -427,7 +436,7 @@ export const setReaderPrefsState = (state, patch) =>
   savePlansState({
     ...state,
     readerPrefs: {
-      ...(state.readerPrefs || { paper: 'auto', fontSize: 16 }),
+      ...(state.readerPrefs || { lightPaper: 'light', darkPaper: 'dark', fontSize: 16 }),
       ...patch,
     },
   });

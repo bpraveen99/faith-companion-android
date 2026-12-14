@@ -660,12 +660,18 @@ const PlanOverviewView = ({
                     style={{
                       backgroundColor: isDone
                         ? isSelected
-                          ? 'rgba(255,255,255,0.28)'
+                          ? 'rgba(0,0,0,0.16)'
                           : 'var(--plan-done)'
                         : isSelected
-                        ? 'rgba(255,255,255,0.18)'
+                        ? 'rgba(0,0,0,0.12)'
                         : 'var(--plan-tint)',
-                      color: isDone ? '#ffffff' : isSelected ? 'inherit' : 'var(--plan-muted)',
+                      color: isDone
+                        ? isSelected
+                          ? 'inherit'
+                          : 'var(--plan-done-text, #ffffff)'
+                        : isSelected
+                        ? 'inherit'
+                        : 'var(--plan-muted)',
                     }}
                   >
                     {isDone ? (
@@ -747,10 +753,10 @@ const PlanOverviewView = ({
                     style={{
                       backgroundColor: done ? 'var(--plan-done)' : 'transparent',
                       borderColor: done ? 'var(--plan-done)' : 'var(--plan-border)',
-                      color: done ? '#fff' : 'var(--plan-muted)',
+                      color: done ? 'var(--plan-done-text, #ffffff)' : 'var(--plan-muted)',
                     }}
                   >
-                    {done && <Check size={14} />}
+                    {done && <Check size={14} strokeWidth={2.8} />}
                   </button>
 
                   <div

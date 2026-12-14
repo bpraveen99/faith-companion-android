@@ -879,7 +879,9 @@ const PlansLandingView = ({
                             className="absolute bottom-2 left-2 px-2 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wider"
                             style={{
                               backgroundColor: isCompleted ? 'var(--plan-done)' : 'var(--plan-accent)',
-                              color: isCompleted ? '#ffffff' : 'var(--plan-accent-text)',
+                              color: isCompleted
+                                ? 'var(--plan-done-text, #ffffff)'
+                                : 'var(--plan-accent-text)',
                             }}
                           >
                             {isCompleted ? 'Completed' : 'Active'}

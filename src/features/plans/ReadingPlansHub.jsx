@@ -79,6 +79,26 @@ const ReadingPlansHub = ({ isOpen, initialPlanId = null, onClose, onReadVerseInB
     };
   }, [isOpen, initialPlanId]);
 
+  const [isAppLight, setIsAppLight] = useState(
+    () =>
+      typeof document !== 'undefined' &&
+      document.documentElement.getAttribute('data-mode') === 'light'
+  );
+
+  useEffect(() => {
+    if (typeof document === 'undefined' || typeof MutationObserver === 'undefined') return undefined;
+    const syncMode = () => {
+      setIsAppLight(document.documentElement.getAttribute('data-mode') === 'light');
+    };
+    syncMode();
+    const observer = new MutationObserver(syncMode);
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['data-mode'],
+    });
+    return () => observer.disconnect();
+  }, []);
+
   const rawSelectedPlan = useMemo(
     () => (catalog?.plansList || []).find((p) => p.id === selectedPlanId) || null,
     [catalog?.plansList, selectedPlanId]
@@ -317,8 +337,10 @@ const ReadingPlansHub = ({ isOpen, initialPlanId = null, onClose, onReadVerseInB
   if (!isOpen) return null;
 
   const readerPaperAttr =
-    view === 'reader' && plansState.readerPrefs?.paper && plansState.readerPrefs.paper !== 'auto'
-      ? plansState.readerPrefs.paper
+    view === 'reader'
+      ? isAppLight
+        ? plansState.readerPrefs?.lightPaper || 'light'
+        : plansState.readerPrefs?.darkPaper || 'dark'
       : undefined;
 
   return (

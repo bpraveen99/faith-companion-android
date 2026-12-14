@@ -768,8 +768,9 @@ body {
     --plan-badge: #26292d;
     --plan-gold: #e2a84b;
     --plan-gold-soft: rgba(226, 168, 75, 0.14);
-    --plan-done: #34d399;
-    --plan-done-soft: rgba(52, 211, 153, 0.14);
+    --plan-done: #e2a84b;
+    --plan-done-text: #121314;
+    --plan-done-soft: rgba(226, 168, 75, 0.14);
     --plan-track: #26292d;
     --plan-hl: rgba(226, 168, 75, 0.22);
     --plan-footer: rgba(25, 27, 29, 0.96);
@@ -795,6 +796,7 @@ html[data-mode] .fc-plans-scope[data-paper="light"] {
     --plan-gold: #c88a2e;
     --plan-gold-soft: #fdf6e9;
     --plan-done: #3d4f32;
+    --plan-done-text: #ffffff;
     --plan-done-soft: #eef3ea;
     --plan-track: #e7e3da;
     --plan-hl: rgba(61, 79, 50, 0.14);
@@ -819,8 +821,9 @@ html[data-mode] .fc-plans-scope[data-paper="parchment"] {
     --plan-badge: #e6dac4;
     --plan-gold: #8b5a19;
     --plan-gold-soft: #efe3cc;
-    --plan-done: #4e6340;
-    --plan-done-soft: #e5ebd9;
+    --plan-done: #8b5a19;
+    --plan-done-text: #ffffff;
+    --plan-done-soft: #efe3cc;
     --plan-track: #e4d8c5;
     --plan-hl: rgba(139, 90, 25, 0.16);
     --plan-footer: rgba(246, 239, 226, 0.96);
@@ -844,11 +847,38 @@ html[data-mode] .fc-plans-scope[data-paper="dark"] {
     --plan-badge: #26292d;
     --plan-gold: #e2a84b;
     --plan-gold-soft: rgba(226, 168, 75, 0.14);
-    --plan-done: #34d399;
-    --plan-done-soft: rgba(52, 211, 153, 0.14);
+    --plan-done: #e2a84b;
+    --plan-done-text: #121314;
+    --plan-done-soft: rgba(226, 168, 75, 0.14);
     --plan-track: #26292d;
     --plan-hl: rgba(226, 168, 75, 0.22);
     --plan-footer: rgba(25, 27, 29, 0.96);
+    background-color: var(--plan-canvas);
+    color: var(--plan-text);
+}
+
+html .fc-plans-scope[data-paper="midnight"],
+html[data-mode] .fc-plans-scope[data-paper="midnight"] {
+    --plan-canvas: #0f1726;
+    --plan-card: #162136;
+    --plan-tint: #1d2b44;
+    --plan-border: #283a59;
+    --plan-text: #eef3fb;
+    --plan-muted: #93a6c4;
+    --plan-accent: #60a5fa;
+    --plan-accent-text: #0b1424;
+    --plan-accent-soft: rgba(96, 165, 250, 0.16);
+    --plan-pill-bg: #eef3fb;
+    --plan-pill-text: #0f1726;
+    --plan-badge: #1e2d48;
+    --plan-gold: #60a5fa;
+    --plan-gold-soft: rgba(96, 165, 250, 0.16);
+    --plan-done: #60a5fa;
+    --plan-done-text: #0b1424;
+    --plan-done-soft: rgba(96, 165, 250, 0.16);
+    --plan-track: #22324d;
+    --plan-hl: rgba(96, 165, 250, 0.22);
+    --plan-footer: rgba(22, 33, 54, 0.96);
     background-color: var(--plan-canvas);
     color: var(--plan-text);
 }

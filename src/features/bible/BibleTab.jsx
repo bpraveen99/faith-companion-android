@@ -1089,6 +1089,7 @@ const BibleTab = ({
                 const hlStyle = hl ? READER_HIGHLIGHT_STYLES[hl] : null;
                 const isDarkMode = isEmbedded
                   ? embeddedPaper === 'dark' ||
+                  embeddedPaper === 'midnight' ||
                   (embeddedPaper === 'auto' &&
                     typeof document !== 'undefined' &&
                     document.documentElement.getAttribute('data-mode') !== 'light')
