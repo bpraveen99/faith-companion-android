@@ -1,21 +1,25 @@
 {
   "id": "the-end-times-english",
+  "workId": "the-end-times",
   "title": "The End Times",
   "author": "Ashish Raichur",
   "category": "Bible Prophecy",
+  "featured": false,
   "ageGroup": null,
   "language": "en",
+  "languageLabel": "English",
   "summary": "A clear framework to understand and interpret End Time Bible prophecy, essential Biblical historical background, and the sequence of key events leading up to the Lord’s return.",
   "pageCount": 229,
   "chapterCount": 16,
   "totalReadMinutes": 305,
-  "sizeBytes": 360739,
+  "sizeBytes": 362270,
   "coverKey": "books/the-end-times-english/cover.webp",
   "thumbKey": "books/the-end-times-english/thumb.webp",
   "manifestKey": "books/the-end-times-english/manifest.json",
   "linkedAudioTrackId": null,
   "fallbackPdfKey": null,
   "published": true,
+  "builtAt": "2026-12-16T14:04:30.796Z",
   "chapters": [
     {
       "chapterNo": 1,
@@ -23,55 +27,69 @@
       "wordCount": 385,
       "readMinutes": 3,
       "key": "books/the-end-times-english/chapters/001.json",
-      "sizeBytes": 2486
+      "sizeBytes": 2486,
+      "pdfPageStart": 15,
+      "pdfPageEnd": 16
     },
     {
       "chapterNo": 2,
       "title": "Eschatology: The Study Of End Times",
-      "wordCount": 3217,
+      "wordCount": 3223,
       "readMinutes": 18,
       "key": "books/the-end-times-english/chapters/002.json",
-      "sizeBytes": 22586
+      "sizeBytes": 23025,
+      "pdfPageStart": 17,
+      "pdfPageEnd": 29
     },
     {
       "chapterNo": 3,
       "title": "The Bible: A Prophetic Book",
-      "wordCount": 3534,
+      "wordCount": 3570,
       "readMinutes": 20,
       "key": "books/the-end-times-english/chapters/003.json",
-      "sizeBytes": 23770
+      "sizeBytes": 23663,
+      "pdfPageStart": 30,
+      "pdfPageEnd": 43
     },
     {
       "chapterNo": 4,
       "title": "Israel: The Land And Its People In Bible Prophecy",
-      "wordCount": 4619,
+      "wordCount": 4624,
       "readMinutes": 26,
       "key": "books/the-end-times-english/chapters/004.json",
-      "sizeBytes": 33438
+      "sizeBytes": 33595,
+      "pdfPageStart": 44,
+      "pdfPageEnd": 64
     },
     {
       "chapterNo": 5,
       "title": "The Rapture Of The Church",
-      "wordCount": 15258,
+      "wordCount": 15296,
       "readMinutes": 85,
       "key": "books/the-end-times-english/chapters/005.json",
-      "sizeBytes": 96190
+      "sizeBytes": 97309,
+      "pdfPageStart": 65,
+      "pdfPageEnd": 116
     },
     {
       "chapterNo": 6,
       "title": "Daniel’s 70th Week: The Final Seven Years",
-      "wordCount": 2198,
+      "wordCount": 2211,
       "readMinutes": 13,
       "key": "books/the-end-times-english/chapters/006.json",
-      "sizeBytes": 15200
+      "sizeBytes": 15101,
+      "pdfPageStart": 117,
+      "pdfPageEnd": 125
     },
     {
       "chapterNo": 7,
       "title": "Introduction (Revelation 1)",
-      "wordCount": 989,
+      "wordCount": 985,
       "readMinutes": 6,
       "key": "books/the-end-times-english/chapters/007.json",
-      "sizeBytes": 6624
+      "sizeBytes": 6410,
+      "pdfPageStart": 126,
+      "pdfPageEnd": 130
     },
     {
       "chapterNo": 8,
@@ -79,31 +97,39 @@
       "wordCount": 1201,
       "readMinutes": 7,
       "key": "books/the-end-times-english/chapters/008.json",
-      "sizeBytes": 7828
+      "sizeBytes": 7828,
+      "pdfPageStart": 131,
+      "pdfPageEnd": 135
     },
     {
       "chapterNo": 9,
       "title": "Redeemed Saints, Throne Room Worship (Revelation 4 & 5)",
-      "wordCount": 504,
+      "wordCount": 508,
       "readMinutes": 3,
       "key": "books/the-end-times-english/chapters/009.json",
-      "sizeBytes": 3390
+      "sizeBytes": 3394,
+      "pdfPageStart": 136,
+      "pdfPageEnd": 137
     },
     {
       "chapterNo": 10,
       "title": "The First Three And A Half Years (Revelation 6-10)",
-      "wordCount": 3859,
+      "wordCount": 3853,
       "readMinutes": 22,
       "key": "books/the-end-times-english/chapters/010.json",
-      "sizeBytes": 26429
+      "sizeBytes": 26321,
+      "pdfPageStart": 138,
+      "pdfPageEnd": 152
     },
     {
       "chapterNo": 11,
       "title": "The Second Three And A Half Years (Revelation 11-19)",
-      "wordCount": 10688,
+      "wordCount": 10690,
       "readMinutes": 60,
       "key": "books/the-end-times-english/chapters/011.json",
-      "sizeBytes": 72568
+      "sizeBytes": 72854,
+      "pdfPageStart": 153,
+      "pdfPageEnd": 191
     },
     {
       "chapterNo": 12,
@@ -111,23 +137,29 @@
       "wordCount": 3424,
       "readMinutes": 20,
       "key": "books/the-end-times-english/chapters/012.json",
-      "sizeBytes": 25610
+      "sizeBytes": 25610,
+      "pdfPageStart": 192,
+      "pdfPageEnd": 205
     },
     {
       "chapterNo": 13,
       "title": "New Heaven And New Earth (Revelation 21 & 22)",
-      "wordCount": 542,
+      "wordCount": 544,
       "readMinutes": 4,
       "key": "books/the-end-times-english/chapters/013.json",
-      "sizeBytes": 3771
+      "sizeBytes": 3775,
+      "pdfPageStart": 206,
+      "pdfPageEnd": 208
     },
     {
       "chapterNo": 14,
       "title": "Bible Prophecies And Signs Of The End Times",
-      "wordCount": 2301,
+      "wordCount": 2337,
       "readMinutes": 13,
       "key": "books/the-end-times-english/chapters/014.json",
-      "sizeBytes": 15658
+      "sizeBytes": 15708,
+      "pdfPageStart": 209,
+      "pdfPageEnd": 217
     },
     {
       "chapterNo": 15,
@@ -135,7 +167,9 @@
       "wordCount": 56,
       "readMinutes": 1,
       "key": "books/the-end-times-english/chapters/015.json",
-      "sizeBytes": 836
+      "sizeBytes": 836,
+      "pdfPageStart": 218,
+      "pdfPageEnd": 219
     },
     {
       "chapterNo": 16,
@@ -143,7 +177,18 @@
       "wordCount": 712,
       "readMinutes": 4,
       "key": "books/the-end-times-english/chapters/016.json",
-      "sizeBytes": 4355
+      "sizeBytes": 4355,
+      "pdfPageStart": 220,
+      "pdfPageEnd": 221
     }
-  ]
+  ],
+  "coverUrl": "https://pub-35706ce3e7154f6fb8085550acb8986f.r2.dev/books/the-end-times-english/cover.webp",
+  "thumbUrl": "https://pub-35706ce3e7154f6fb8085550acb8986f.r2.dev/books/the-end-times-english/thumb.webp",
+  "manifestUrl": "https://pub-35706ce3e7154f6fb8085550acb8986f.r2.dev/books/the-end-times-english/manifest.json",
+  "downloadKey": "books/the-end-times-english/bundle.json.gz",
+  "downloadUrl": "https://pub-35706ce3e7154f6fb8085550acb8986f.r2.dev/books/the-end-times-english/bundle.json.gz",
+  "compression": "gzip",
+  "downloadSizeBytes": 111652,
+  "uncompressedSizeBytes": 366996,
+  "checksum": "0a6dc42e6cca7f2aca0318db778a6e818bebea3934425ff10aa02577047faa36"
 }

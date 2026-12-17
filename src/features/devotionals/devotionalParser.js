@@ -3,6 +3,7 @@ import { getLocalStreamsContent } from '../../data/streamsData';
 import { markDevotionalRead } from '../../utils/streakStorage';
 
 const READ_STORAGE_KEY = 'fc_devotional_read_v1';
+const OPENED_STORAGE_KEY = 'fc_devotional_opened_v1';
 const BOOKMARK_STORAGE_KEY = 'fc_devotional_bookmarks_v1';
 const PREFS_STORAGE_KEY = 'fc_devotional_prefs_v1';
 
@@ -181,6 +182,64 @@ export const getDevotionalEntry = (kind, mmDd, lang = 'en') => {
   };
 };
 
+/**
+ * Returns only the genuinely available languages for a devotional entry on a given MM-DD date.
+ */
+export const getAvailableDevotionalLanguages = (kind, mmDd) => {
+  const year = new Date().getFullYear();
+  if (kind === 'streams') {
+    const iso = toIsoDate(monthDayToDate(mmDd, year));
+    const langs = [];
+    if (getLocalStreamsContent(iso, 'en')) langs.push('en');
+    if (getLocalStreamsContent(iso, 'te')) langs.push('te');
+    return langs;
+  }
+  return dailyBreadData[mmDd]?.en ? ['en'] : [];
+};
+
+/**
+ * Computes approximate reading duration in minutes from real devotional text,
+ * using Unicode-aware word pacing rather than English character assumptions.
+ */
+export const estimateReadingMinutes = (rawContent = '', lang = 'en') => {
+  const plain = stripHtmlToText(rawContent);
+  if (!plain) return null;
+  const words = plain.split(/\s+/).filter(Boolean);
+  if (words.length >= 15) {
+    const wpm = lang === 'en' ? 190 : 120;
+    return Math.max(1, Math.round(words.length / wpm));
+  }
+  const chars = Array.from(plain.replace(/\s+/g, '')).length;
+  if (chars < 80) return null;
+  return Math.max(1, Math.round(chars / 750));
+};
+
+export const getDevotionalOpenedMap = () => {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(OPENED_STORAGE_KEY));
+    return {
+      streams: Array.isArray(parsed?.streams) ? parsed.streams : [],
+      bread: Array.isArray(parsed?.bread) ? parsed.bread : [],
+    };
+  } catch {
+    return { streams: [], bread: [] };
+  }
+};
+
+export const markDevotionalOpened = (kind, mmDd) => {
+  if (!kind || !mmDd) return;
+  const map = getDevotionalOpenedMap();
+  const list = map[kind] || [];
+  if (list.includes(mmDd)) return;
+  const updated = { ...map, [kind]: [...list.slice(-30), mmDd] };
+  try {
+    localStorage.setItem(OPENED_STORAGE_KEY, JSON.stringify(updated));
+    window.dispatchEvent(new Event('app:devotional_read_updated'));
+  } catch {
+    // Quota guard
+  }
+};
+
 export const stepMonthDay = (mmDd, deltaDays) => {
   const year = new Date().getFullYear();
   const base = monthDayToDate(mmDd, year);
@@ -217,6 +276,9 @@ export const toggleDevotionalRead = (kind, mmDd) => {
   if (!exists) {
     streakResult = markDevotionalRead();
     window.dispatchEvent(new Event('app:streak_updated'));
+  }
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new Event('app:devotional_read_updated'));
   }
 
   return { history: updated, isNowRead: !exists, streakResult };

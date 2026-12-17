@@ -15,9 +15,8 @@ import {
   Sparkles,
 } from 'lucide-react';
 import html2canvas from 'html2canvas';
-import { Share } from '@capacitor/share';
-import { Filesystem, Directory } from '@capacitor/filesystem';
 import { ALL_BACKDROPS, getDailyScenicBackdrop } from './verseBackdrops';
+import { buildVerseCardFileName, savePngDataUrl, sharePngDataUrl } from './verseCardShare';
 
 const FONT_MODES = [
   { id: 'serif', label: 'Classic Serif', className: 'font-serif font-bold' },
@@ -127,51 +126,24 @@ const VerseImageStudioModal = ({
         allowTaint: true,
       });
       const dataUrl = canvas.toDataURL('image/png');
-      const slug = String(verseRef || 'verse')
-        .toLowerCase()
-        .replace(/[^a-z0-9]+/g, '-')
-        .replace(/^-|-$/g, '');
-      const fileName = `faith-companion-${slug || 'verse'}.png`;
+      const fileName = buildVerseCardFileName(verseRef);
 
       if (mode === 'save') {
-        try {
-          await Filesystem.writeFile({
-            path: fileName,
-            data: dataUrl.split(',')[1],
-            directory: Directory.Documents,
-          });
-          setStatusMsg('Saved to Documents!');
-        } catch {
-          const a = document.createElement('a');
-          a.href = dataUrl;
-          a.download = fileName;
-          a.click();
-          setStatusMsg('Image downloaded!');
-        }
+        const msg = await savePngDataUrl({ dataUrl, fileName });
+        setStatusMsg(msg);
       } else {
-        try {
-          const res = await Filesystem.writeFile({
-            path: fileName,
-            data: dataUrl.split(',')[1],
-            directory: Directory.Cache,
-          });
-          await Share.share({
-            title: verseRef || 'Verse Card',
-            text: `“${verseText}” — ${verseRef}`,
-            url: res.uri,
-            dialogTitle: 'Share Verse Image',
-          });
+        const res = await sharePngDataUrl({
+          dataUrl,
+          fileName,
+          title: verseRef || 'Verse Card',
+          text: `“${verseText}” — ${verseRef}`,
+        });
+        if (res === 'shared') {
           setStatusMsg('Shared!');
-        } catch (err) {
-          if (err?.message !== 'Share canceled') {
-            const a = document.createElement('a');
-            a.href = dataUrl;
-            a.download = fileName;
-            a.click();
-            setStatusMsg('Image downloaded!');
-          } else {
-            setStatusMsg(null);
-          }
+        } else if (res === 'downloaded') {
+          setStatusMsg('Image downloaded!');
+        } else {
+          setStatusMsg(null);
         }
       }
     } catch (err) {

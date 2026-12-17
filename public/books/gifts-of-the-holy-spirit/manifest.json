@@ -1,21 +1,25 @@
 {
   "id": "gifts-of-the-holy-spirit",
+  "workId": "gifts-of-the-holy-spirit",
   "title": "Gifts of The Holy Spirit",
   "author": "Ashish Raichur",
   "category": "Christian Living",
+  "featured": true,
   "ageGroup": null,
   "language": "en",
+  "languageLabel": "English",
   "summary": "This book is intended to be a simple and easy-to-use training manual to help believers understand and learn how to flow with the Holy Spirit to release the gifts of the Spirit. The gifts of the Spirit are like our “toolbox,” tools given to us to manifest the power of the Holy Spirit so that the Lord Jesus will be glorified and people will be touched, ministered to, and transformed everywhere we go. The goal is to see believers moving and releasing the gifts of the Spirit regularly, anywhere and at any time as the Spirit of the Lord moves through them.",
   "pageCount": 224,
   "chapterCount": 19,
-  "totalReadMinutes": 319,
-  "sizeBytes": 366186,
+  "totalReadMinutes": 318,
+  "sizeBytes": 362870,
   "coverKey": "books/gifts-of-the-holy-spirit/cover.webp",
   "thumbKey": "books/gifts-of-the-holy-spirit/thumb.webp",
   "manifestKey": "books/gifts-of-the-holy-spirit/manifest.json",
   "linkedAudioTrackId": null,
   "fallbackPdfKey": null,
   "published": true,
+  "builtAt": "2026-12-16T14:04:31.458Z",
   "chapters": [
     {
       "chapterNo": 1,
@@ -23,119 +27,149 @@
       "wordCount": 632,
       "readMinutes": 4,
       "key": "books/gifts-of-the-holy-spirit/chapters/001.json",
-      "sizeBytes": 4038
+      "sizeBytes": 4039,
+      "pdfPageStart": 11,
+      "pdfPageEnd": 14
     },
     {
       "chapterNo": 2,
       "title": "Supernatural Ministry",
-      "wordCount": 4871,
+      "wordCount": 4864,
       "readMinutes": 28,
       "key": "books/gifts-of-the-holy-spirit/chapters/002.json",
-      "sizeBytes": 29744
+      "sizeBytes": 29729,
+      "pdfPageStart": 15,
+      "pdfPageEnd": 30
     },
     {
       "chapterNo": 3,
       "title": "Introducing The Person Of The Holy Spirit",
-      "wordCount": 2235,
+      "wordCount": 2234,
       "readMinutes": 13,
       "key": "books/gifts-of-the-holy-spirit/chapters/003.json",
-      "sizeBytes": 15018
+      "sizeBytes": 14852,
+      "pdfPageStart": 31,
+      "pdfPageEnd": 39
     },
     {
       "chapterNo": 4,
       "title": "Baptism In The Holy Spirit",
-      "wordCount": 9201,
-      "readMinutes": 52,
+      "wordCount": 8899,
+      "readMinutes": 50,
       "key": "books/gifts-of-the-holy-spirit/chapters/004.json",
-      "sizeBytes": 56269
+      "sizeBytes": 54738,
+      "pdfPageStart": 40,
+      "pdfPageEnd": 69
     },
     {
       "chapterNo": 5,
       "title": "Concerning Spiritual Gifts",
-      "wordCount": 8634,
+      "wordCount": 8606,
       "readMinutes": 48,
       "key": "books/gifts-of-the-holy-spirit/chapters/005.json",
-      "sizeBytes": 57997
+      "sizeBytes": 57381,
+      "pdfPageStart": 70,
+      "pdfPageEnd": 101
     },
     {
       "chapterNo": 6,
       "title": "The Love Of God, Our Motivation",
-      "wordCount": 2116,
+      "wordCount": 2119,
       "readMinutes": 12,
       "key": "books/gifts-of-the-holy-spirit/chapters/006.json",
-      "sizeBytes": 13114
+      "sizeBytes": 13144,
+      "pdfPageStart": 102,
+      "pdfPageEnd": 108
     },
     {
       "chapterNo": 7,
       "title": "How The Holy Spirit Initiates The Release Of The Gifts",
-      "wordCount": 4558,
+      "wordCount": 4550,
       "readMinutes": 26,
       "key": "books/gifts-of-the-holy-spirit/chapters/007.json",
-      "sizeBytes": 28668
+      "sizeBytes": 28419,
+      "pdfPageStart": 109,
+      "pdfPageEnd": 124
     },
     {
       "chapterNo": 8,
       "title": "Kinds Of Tongues",
-      "wordCount": 2505,
+      "wordCount": 2486,
       "readMinutes": 14,
       "key": "books/gifts-of-the-holy-spirit/chapters/008.json",
-      "sizeBytes": 16914
+      "sizeBytes": 16337,
+      "pdfPageStart": 125,
+      "pdfPageEnd": 133
     },
     {
       "chapterNo": 9,
       "title": "The Interpretation Of Tongues",
-      "wordCount": 743,
+      "wordCount": 739,
       "readMinutes": 5,
       "key": "books/gifts-of-the-holy-spirit/chapters/009.json",
-      "sizeBytes": 5395
+      "sizeBytes": 5309,
+      "pdfPageStart": 134,
+      "pdfPageEnd": 136
     },
     {
       "chapterNo": 10,
       "title": "Prophecy",
-      "wordCount": 4533,
+      "wordCount": 4507,
       "readMinutes": 26,
       "key": "books/gifts-of-the-holy-spirit/chapters/010.json",
-      "sizeBytes": 32136
+      "sizeBytes": 32376,
+      "pdfPageStart": 137,
+      "pdfPageEnd": 153
     },
     {
       "chapterNo": 11,
       "title": "Word Of Wisdom",
-      "wordCount": 1967,
+      "wordCount": 1954,
       "readMinutes": 11,
       "key": "books/gifts-of-the-holy-spirit/chapters/011.json",
-      "sizeBytes": 13424
+      "sizeBytes": 13581,
+      "pdfPageStart": 154,
+      "pdfPageEnd": 161
     },
     {
       "chapterNo": 12,
       "title": "Word Of Knowledge",
-      "wordCount": 2948,
+      "wordCount": 2939,
       "readMinutes": 17,
       "key": "books/gifts-of-the-holy-spirit/chapters/012.json",
-      "sizeBytes": 19068
+      "sizeBytes": 19117,
+      "pdfPageStart": 162,
+      "pdfPageEnd": 172
     },
     {
       "chapterNo": 13,
       "title": "Discerning Of Spirits",
-      "wordCount": 2424,
+      "wordCount": 2413,
       "readMinutes": 14,
       "key": "books/gifts-of-the-holy-spirit/chapters/013.json",
-      "sizeBytes": 16460
+      "sizeBytes": 16563,
+      "pdfPageStart": 173,
+      "pdfPageEnd": 181
     },
     {
       "chapterNo": 14,
       "title": "Gifts Of Healing",
-      "wordCount": 2196,
+      "wordCount": 2197,
       "readMinutes": 13,
       "key": "books/gifts-of-the-holy-spirit/chapters/014.json",
-      "sizeBytes": 15639
+      "sizeBytes": 15830,
+      "pdfPageStart": 182,
+      "pdfPageEnd": 189
     },
     {
       "chapterNo": 15,
       "title": "Working Of Miracles",
-      "wordCount": 1248,
+      "wordCount": 1212,
       "readMinutes": 7,
       "key": "books/gifts-of-the-holy-spirit/chapters/015.json",
-      "sizeBytes": 9998
+      "sizeBytes": 9100,
+      "pdfPageStart": 190,
+      "pdfPageEnd": 195
     },
     {
       "chapterNo": 16,
@@ -143,23 +177,29 @@
       "wordCount": 952,
       "readMinutes": 6,
       "key": "books/gifts-of-the-holy-spirit/chapters/016.json",
-      "sizeBytes": 6424
+      "sizeBytes": 6424,
+      "pdfPageStart": 196,
+      "pdfPageEnd": 199
     },
     {
       "chapterNo": 17,
       "title": "Developing In The Gifts Of The Spirit",
-      "wordCount": 1608,
-      "readMinutes": 9,
+      "wordCount": 1633,
+      "readMinutes": 10,
       "key": "books/gifts-of-the-holy-spirit/chapters/017.json",
-      "sizeBytes": 10603
+      "sizeBytes": 10699,
+      "pdfPageStart": 200,
+      "pdfPageEnd": 206
     },
     {
       "chapterNo": 18,
       "title": "Proper Foundation For Releasing The Gifts",
-      "wordCount": 1634,
+      "wordCount": 1645,
       "readMinutes": 10,
       "key": "books/gifts-of-the-holy-spirit/chapters/018.json",
-      "sizeBytes": 10919
+      "sizeBytes": 10874,
+      "pdfPageStart": 207,
+      "pdfPageEnd": 214
     },
     {
       "chapterNo": 19,
@@ -167,7 +207,18 @@
       "wordCount": 712,
       "readMinutes": 4,
       "key": "books/gifts-of-the-holy-spirit/chapters/019.json",
-      "sizeBytes": 4358
+      "sizeBytes": 4358,
+      "pdfPageStart": 215,
+      "pdfPageEnd": 216
     }
-  ]
+  ],
+  "coverUrl": "https://pub-35706ce3e7154f6fb8085550acb8986f.r2.dev/books/gifts-of-the-holy-spirit/cover.webp",
+  "thumbUrl": "https://pub-35706ce3e7154f6fb8085550acb8986f.r2.dev/books/gifts-of-the-holy-spirit/thumb.webp",
+  "manifestUrl": "https://pub-35706ce3e7154f6fb8085550acb8986f.r2.dev/books/gifts-of-the-holy-spirit/manifest.json",
+  "downloadKey": "books/gifts-of-the-holy-spirit/bundle.json.gz",
+  "downloadUrl": "https://pub-35706ce3e7154f6fb8085550acb8986f.r2.dev/books/gifts-of-the-holy-spirit/bundle.json.gz",
+  "compression": "gzip",
+  "downloadSizeBytes": 106490,
+  "uncompressedSizeBytes": 368481,
+  "checksum": "695bd5426472c743bd4c045d5681934b6f5a1ba0797f710b28c1b0f73ab1b3e5"
 }

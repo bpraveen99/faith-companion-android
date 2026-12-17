@@ -125,14 +125,18 @@ const DevotionalReader = ({
         return;
       }
       if (screen === 'calendar') {
-        setScreen(calendarSource || 'hub');
+        if (initialScreen === 'calendar') {
+          onClose?.();
+        } else {
+          setScreen(calendarSource || 'hub');
+        }
         return;
       }
       onClose?.();
     };
     window.addEventListener('app:back_requested', onBack);
     return () => window.removeEventListener('app:back_requested', onBack);
-  }, [isOpen, showShareCardModal, showDisplaySheet, screen, calendarSource, onClose]);
+  }, [isOpen, initialScreen, showShareCardModal, showDisplaySheet, screen, calendarSource, onClose]);
 
   if (!isOpen) return null;
 
@@ -473,7 +477,7 @@ const DevotionalReader = ({
             <div className="flex items-center gap-2.5 min-w-0">
               <button
                 type="button"
-                onClick={() => setScreen(calendarSource)}
+                onClick={() => (initialScreen === 'calendar' ? onClose?.() : setScreen(calendarSource))}
                 className="w-9 h-9 rounded-full bg-white/15 border border-white/20 flex items-center justify-center text-white shrink-0"
               >
                 <ArrowLeft size={17} />

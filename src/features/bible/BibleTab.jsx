@@ -15,6 +15,7 @@ import {
   Sun,
   Moon,
 } from 'lucide-react';
+import ChapterLoadingState from '../literature/ChapterLoadingState';
 import {
   BIBLE_BOOKS,
   BOOKS_BY_OSIS,
@@ -78,6 +79,7 @@ const BibleTab = ({
   const [primaryBookData, setPrimaryBookData] = useState(null);
   const [secondaryBookData, setSecondaryBookData] = useState(null);
   const [isLoadingChapter, setIsLoadingChapter] = useState(false);
+  const [bookRetryTick, setBookRetryTick] = useState(0);
 
   const [showAa, setShowAa] = useState(false);
   const [pickerTarget, setPickerTarget] = useState(null); // null | 'primary' | 'secondary'
@@ -231,7 +233,7 @@ const BibleTab = ({
     return () => {
       active = false;
     };
-  }, [prefs.translationId, prefs.secondaryTranslationId, prefs.compareEnabled, osis, registryTick]);
+  }, [prefs.translationId, prefs.secondaryTranslationId, prefs.compareEnabled, osis, registryTick, bookRetryTick]);
 
   useEffect(() => {
     isImmersiveRef.current = isImmersiveReading;
@@ -1025,18 +1027,21 @@ const BibleTab = ({
 
         {/* Reading Canvas */}
         <div ref={readerScrollRef} className="space-y-3 flex-1">
-          {isLoadingChapter ? (
-            <div className="py-12 text-center text-xs text-text-muted">Loading scripture...</div>
-          ) : verseEntries.length === 0 ? (
-            <div className="fc-card rounded-3xl p-6 text-center space-y-2 my-4">
-              <BookOpen size={28} className="mx-auto text-accent-violet/60" />
-              <p className="text-sm font-bold text-text-main">
-                Unable to open {displayBookName} {chapter}
-              </p>
-              <p className="text-xs text-text-muted">
-                Please pick another chapter or Bible translation.
-              </p>
-            </div>
+          {isLoadingChapter || verseEntries.length === 0 ? (
+            <ChapterLoadingState
+              chapterKey={`${prefs.translationId}:${osis}:${chapter}`}
+              loading={isLoadingChapter}
+              usePlanTokens={isEmbedded}
+              loadingTitle="Preparing scripture..."
+              loadingSubtitle="Retrieving the passage for your reading."
+              slowTitle="Still loading scripture..."
+              slowSubtitle="Your connection may be slow. This may take a little longer."
+              offlineSubtitle="Connect to the internet to read this passage."
+              offlineTip="Download this translation when you're online to read it anytime."
+              errorTitle={`Unable to open ${displayBookName} ${chapter}`}
+              errorSubtitle="Please check your connection, or pick another chapter or translation."
+              onRetry={() => setBookRetryTick((t) => t + 1)}
+            />
           ) : (
             <div
               className={`space-y-2 text-left transition-[padding] duration-200 ${prefs.useSerif || isEmbedded ? 'font-serif' : 'font-sans'
@@ -1179,7 +1184,7 @@ const BibleTab = ({
         </div>
 
         {/* End-of-Chapter Card & Previous Chapter Link (standalone Bible tab only) */}
-        {!isEmbedded && (
+        {!isEmbedded && !isLoadingChapter && verseEntries.length > 0 && (
           <div ref={endOfChapterRef} className="mt-6 pt-6 pb-2 border-t border-[var(--surface-border)] space-y-4">
             <div className="text-center space-y-1">
               <BookOpen size={18} className="mx-auto text-accent-violet/85 mb-1.5" />

@@ -45,15 +45,80 @@ export const saveHomeWidgets = (widgets) => {
 };
 
 const OURMANNA_VOTD_CACHE_KEY = 'fc_ourmanna_votd_v1';
+const VOTD_ARCHIVE_CACHE_KEY = 'fc_votd_archive_v1';
 const OURMANNA_VOTD_URL = 'https://beta.ourmanna.com/api/v1/get?format=json&order=daily';
 const ROLLOVER_RETRY_MS = 20 * 60 * 1000; // Re-check after 20 min on open when yesterday's ref is returned
 const FRESH_INSTALL_REVALIDATE_MS = 4 * 60 * 60 * 1000; // 4h safety net when yesterdayRef isn't known yet
+const MAX_LOCAL_ARCHIVE_DAYS = 365;
 
-const getLocalDateKey = (date = new Date()) => {
+export const getLocalDateKey = (date = new Date()) => {
     const y = date.getFullYear();
     const m = String(date.getMonth() + 1).padStart(2, '0');
     const d = String(date.getDate()).padStart(2, '0');
     return `${y}-${m}-${d}`;
+};
+
+const safeReadArchiveMap = () => {
+    try {
+        const parsed = JSON.parse(localStorage.getItem(VOTD_ARCHIVE_CACHE_KEY));
+        return parsed && typeof parsed === 'object' ? parsed : {};
+    } catch {
+        return {};
+    }
+};
+
+export const getVotdArchiveMap = () => {
+    const map = safeReadArchiveMap();
+    const latest = readRawCachedOurManna();
+    if (latest?.dateKey && latest?.ref && latest?.canonicalId && !map[latest.dateKey]) {
+        map[latest.dateKey] = latest;
+        try {
+            localStorage.setItem(VOTD_ARCHIVE_CACHE_KEY, JSON.stringify(map));
+        } catch {
+            // ignore quota error
+        }
+    }
+    return map;
+};
+
+export const saveVotdToArchive = (entry) => {
+    if (!entry?.dateKey || !entry?.ref || !entry?.canonicalId) return getVotdArchiveMap();
+    const map = getVotdArchiveMap();
+    map[entry.dateKey] = {
+        dateKey: entry.dateKey,
+        ref: entry.ref,
+        canonicalId: entry.canonicalId,
+        text: entry.text || '',
+        source: entry.source || 'ourmanna',
+        sourceTranslation: entry.sourceTranslation || null,
+        fetchedAt: entry.fetchedAt || Date.now(),
+    };
+    const keys = Object.keys(map).sort();
+    if (keys.length > MAX_LOCAL_ARCHIVE_DAYS) {
+        for (const oldKey of keys.slice(0, keys.length - MAX_LOCAL_ARCHIVE_DAYS)) {
+            delete map[oldKey];
+        }
+    }
+    try {
+        localStorage.setItem(VOTD_ARCHIVE_CACHE_KEY, JSON.stringify(map));
+    } catch {
+        // ignore quota error
+    }
+    return map;
+};
+
+export const getLatestArchivedVerseBefore = (dateKey = getLocalDateKey()) => {
+    const map = getVotdArchiveMap();
+    const olderKeys = Object.keys(map)
+        .filter((k) => k < dateKey && map[k]?.ref && map[k]?.canonicalId)
+        .sort()
+        .reverse();
+    if (olderKeys.length > 0) return map[olderKeys[0]];
+    const raw = readRawCachedOurManna();
+    if (raw?.dateKey && raw.dateKey !== dateKey && raw?.ref && raw?.canonicalId) {
+        return raw;
+    }
+    return null;
 };
 
 const readRawCachedOurManna = () => {
@@ -125,6 +190,7 @@ export const fetchDailyVerseFromOurManna = async (
             const json = await res.json();
             const reference = String(json?.verse?.details?.reference || '').trim();
             const fallbackText = String(json?.verse?.details?.text || '').trim();
+            const sourceTranslation = String(json?.verse?.details?.version || '').trim() || null;
             const parsed = parseBibleReference(reference);
             if (!parsed) return cached || null;
 
@@ -149,6 +215,7 @@ export const fetchDailyVerseFromOurManna = async (
                 canonicalId,
                 text: fallbackText,
                 source: 'ourmanna',
+                sourceTranslation,
                 fetchedAt: Date.now(),
                 yesterdayRef,
                 pendingRollover,
@@ -159,6 +226,7 @@ export const fetchDailyVerseFromOurManna = async (
             } catch {
                 // Quota guard
             }
+            saveVotdToArchive(entry);
             return entry;
         } catch {
             return cached || null;

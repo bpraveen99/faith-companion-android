@@ -1,0 +1,1482 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Faith Companion — Book Proofreading Studio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:ital,wght@0,400;0,500;0,600;0,700;1,400;1,600;1,700&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400;1,600&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; overflow: hidden; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; background: #0f1118; color: #e2e8f0; }
+
+    .app { display: flex; flex-direction: column; height: 100vh; }
+
+    /* Top Header */
+    .topbar {
+      height: 52px;
+      background: #161923;
+      border-bottom: 1px solid rgba(255,255,255,0.09);
+      padding: 0 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+    .brand { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .badge {
+      font-size: 11px; font-weight: 800; letter-spacing: 0.04em;
+      background: rgba(124,58,237,0.22); color: #c4b5fd;
+      padding: 4px 10px; border-radius: 999px; white-space: nowrap;
+    }
+    select {
+      background: #0d1017; color: #f8fafc;
+      border: 1px solid rgba(255,255,255,0.14);
+      border-radius: 10px; padding: 6px 10px;
+      font-family: inherit; font-size: 12.5px; font-weight: 600;
+      max-width: 230px; cursor: pointer;
+    }
+    .btn {
+      background: #1f2433; color: #e2e8f0;
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 9px; padding: 6px 11px;
+      font-family: inherit; font-size: 12px; font-weight: 700;
+      cursor: pointer; display: inline-flex; align-items: center; gap: 5px;
+      white-space: nowrap;
+    }
+    .btn:hover { background: #293044; }
+    .btn:disabled { opacity: 0.4; cursor: default; }
+    .btn.primary { background: #7c3aed; border-color: #7c3aed; color: #fff; }
+    .btn.primary:hover { background: #6d28d9; }
+    .btn.active { background: #7c3aed; border-color: #7c3aed; color: #fff; }
+
+    .actions { display: flex; align-items: center; gap: 8px; }
+    .status-pill {
+      font-size: 11px; font-weight: 700; padding: 4px 9px; border-radius: 999px;
+      background: rgba(16,185,129,0.15); color: #6ee7b7; white-space: nowrap;
+    }
+    .status-pill.dirty { background: rgba(245,158,11,0.18); color: #fcd34d; }
+
+    /* Split Workspace */
+    .workspace { flex: 1; display: grid; grid-template-columns: 46% 54%; min-height: 0; }
+    .pdf-pane {
+      border-right: 1px solid rgba(255,255,255,0.1);
+      display: flex; flex-direction: column; min-height: 0; background: #1c202c;
+    }
+    .pane-bar {
+      height: 38px; padding: 0 12px;
+      background: #13161f; border-bottom: 1px solid rgba(255,255,255,0.08);
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      font-size: 11.5px; color: #94a3b8; font-weight: 600; flex-shrink: 0;
+    }
+    .pdf-frame { flex: 1; width: 100%; border: none; background: #2a2f3d; }
+
+    /* Right Editor Pane */
+    .right-pane { display: flex; flex-direction: column; min-height: 0; }
+    .fmt-bar {
+      padding: 6px 10px;
+      background: #161923; border-bottom: 1px solid rgba(255,255,255,0.08);
+      display: flex; flex-wrap: wrap; align-items: center; gap: 5px;
+      flex-shrink: 0;
+    }
+    .fmt-btn {
+      background: #0f1118; color: #cbd5e1;
+      border: 1px solid rgba(255,255,255,0.11);
+      border-radius: 7px; padding: 4px 9px;
+      font-family: inherit; font-size: 11.5px; font-weight: 700;
+      cursor: pointer;
+    }
+    .fmt-btn:hover { background: #232838; color: #fff; border-color: rgba(167,139,250,0.45); }
+    .fmt-btn:disabled { opacity: 0.36; cursor: default; pointer-events: none; }
+    .fmt-accent-dot {
+      display: inline-block; width: 8px; height: 8px; border-radius: 50%;
+      background: #c4b5fd; margin-right: 4px; vertical-align: middle;
+    }
+    .fmt-sep { width: 1px; height: 18px; background: rgba(255,255,255,0.1); margin: 0 2px; }
+
+    .editor-stage { flex: 1; display: flex; flex-direction: column; min-height: 0; position: relative; }
+
+    /* Visual WYSIWYG Book Canvas */
+    .visual-scroll {
+      flex: 1; overflow-y: auto; padding: 26px 28px 72px;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+    .visual-scroll.p-paper { background: #f6efe2; color: #2a2118; --p-quote: #ece2ce; --p-border: rgba(42,33,24,0.13); --p-accent: #854d0e; --p-muted: #7d6b57; }
+    .visual-scroll.p-light { background: #ffffff; color: #1c1917; --p-quote: #f6f4ef; --p-border: rgba(28,25,23,0.11); --p-accent: #6d28d9; --p-muted: #78716c; }
+    .visual-scroll.p-dark  { background: #0c0d14; color: #ececf3; --p-quote: #141726; --p-border: rgba(255,255,255,0.09); --p-accent: #c4b5fd; --p-muted: #8b8fa6; }
+
+    .pv-article {
+      max-width: 580px; width: 100%; margin: 0 auto;
+      font-family: 'Crimson Pro', Georgia, serif;
+      font-size: 18px; line-height: 1.66;
+    }
+    .pv-opener {
+      text-align: center; padding: 4px 0 18px; margin-bottom: 20px;
+      border-bottom: 1px solid var(--p-border); user-select: none;
+    }
+    .pv-op-num {
+      font-family: 'Plus Jakarta Sans', sans-serif; font-size: 11px; font-weight: 800;
+      letter-spacing: 0.16em; text-transform: uppercase; color: var(--p-accent); margin-bottom: 4px;
+    }
+    .pv-op-title {
+      font-size: 25px; font-weight: 700; line-height: 1.2; outline: none;
+      border-radius: 8px; padding: 2px 6px; user-select: text;
+    }
+    .pv-op-title:focus { box-shadow: inset 0 0 0 1.5px var(--p-accent); }
+    .pv-op-meta { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 11px; color: var(--p-muted); margin-top: 6px; }
+
+    /* Editable WYSIWYG Document Body */
+    #visualDoc { outline: none; min-height: 360px; }
+    #visualDoc > p { margin-bottom: 13px; }
+    #visualDoc > p.indent { text-indent: 1.5em; }
+    #visualDoc > h2 { font-size: 20.5px; font-weight: 700; margin: 22px 0 7px; line-height: 1.25; }
+    #visualDoc > h3 { font-size: 19px; font-weight: 700; font-style: italic; margin: 19px 0 7px; line-height: 1.28; }
+
+    #visualDoc > blockquote.pv-quote {
+      background: var(--p-quote); border-left: 3px solid var(--p-accent);
+      border-radius: 0 12px 12px 0; padding: 12px 14px; margin: 14px 0 18px;
+      position: relative;
+    }
+    .pv-q-ref {
+      font-family: 'Plus Jakarta Sans', sans-serif; font-size: 12.5px; font-weight: 800;
+      color: var(--p-accent); margin-bottom: 6px; outline: none;
+    }
+    .pv-q-ref:empty::before { content: 'Scripture reference (optional)'; opacity: 0.45; }
+    .pv-q-body { font-size: 0.91em; line-height: 1.58; font-weight: 500; outline: none; }
+
+    #visualDoc > div.pv-center {
+      text-align: center; font-style: italic; color: var(--p-muted);
+      padding: 12px 14px; margin: 16px 0;
+      border-top: 1px solid var(--p-border); border-bottom: 1px solid var(--p-border);
+    }
+
+    #visualDoc > ul, #visualDoc > ol {
+      margin: 10px 0 16px; padding-left: 24px;
+    }
+    #visualDoc > ul li, #visualDoc > ol li {
+      margin-bottom: 8px; padding-left: 4px;
+    }
+    #visualDoc > ul li::marker { color: var(--p-accent); font-weight: 800; }
+    #visualDoc > ol li::marker { color: var(--p-accent); font-weight: 800; font-family: 'Plus Jakarta Sans', sans-serif; font-size: 0.88em; }
+
+    #visualDoc sup {
+      font-family: 'Plus Jakarta Sans', sans-serif; font-size: 0.68em; font-weight: 800;
+      color: var(--p-accent); vertical-align: super; line-height: 0; margin-right: 1px;
+    }
+    #visualDoc .pv-accent { color: var(--p-accent); }
+
+    .pv-table-wrap {
+      overflow-x: auto; border: 1px solid var(--p-border); border-radius: 12px; margin: 14px 0;
+      font-family: 'Plus Jakarta Sans', sans-serif; font-size: 13px;
+    }
+    .pv-table-wrap table { width: 100%; border-collapse: collapse; text-align: left; }
+    .pv-table-wrap th { background: var(--p-quote); font-weight: 800; padding: 7px 10px; border-bottom: 1px solid var(--p-border); min-width: 70px; }
+    .pv-table-wrap td { padding: 7px 10px; border-bottom: 1px solid var(--p-border); vertical-align: top; min-width: 70px; }
+    .pv-table-wrap tr:last-child td { border-bottom: none; }
+
+    figure.pv-fig { margin: 16px 0; text-align: center; position: relative; }
+    figure.pv-fig img { max-width: 100%; max-height: 320px; border-radius: 12px; border: 1px solid var(--p-border); background: #fff; }
+    figure.pv-fig figcaption { font-size: 12px; color: var(--p-muted); font-style: italic; margin-top: 5px; outline: none; }
+
+    /* Raw Markdown fallback mode */
+    textarea#mdInput {
+      flex: 1; width: 100%; resize: none; border: none; outline: none;
+      background: #0d1017; color: #e2e8f0; padding: 18px;
+      font-family: 'JetBrains Mono', ui-monospace, monospace;
+      font-size: 13px; line-height: 1.65; tab-size: 2;
+      display: none;
+    }
+    .raw-mode .visual-scroll { display: none; }
+    .raw-mode textarea#mdInput { display: block; }
+
+    .editor-tip {
+      padding: 6px 14px; font-size: 11px; color: #94a3b8;
+      background: #13161f; border-top: 1px solid rgba(255,255,255,0.08);
+      display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-shrink: 0;
+    }
+  </style>
+</head>
+<body>
+<div class="app">
+  <div class="topbar">
+    <div class="brand">
+      <span class="badge">Direct Book Editor</span>
+      <select id="bookSel" title="Select Book"></select>
+      <select id="chSel" title="Select Chapter"></select>
+      <button class="btn" id="prevChBtn">‹ Prev</button>
+      <button class="btn" id="nextChBtn">Next ›</button>
+    </div>
+    <div class="actions">
+      <span class="status-pill" id="saveStatus">Saved</span>
+      <button class="btn" id="modeBtn">Raw .md</button>
+      <button class="btn" id="pvThemeBtn">Paper</button>
+      <button class="btn primary" id="saveBtn">Save &amp; Build (Ctrl+S)</button>
+      <button class="btn" id="syncAndroidBtn" title="Run vite build + cap sync android">Sync Android</button>
+    </div>
+  </div>
+
+  <div class="workspace">
+    <!-- LEFT: PDF VIEWER -->
+    <div class="pdf-pane">
+      <div class="pane-bar">
+        <span id="pdfInfo">Original Book PDF</span>
+        <div style="display:flex; gap:6px; align-items:center;">
+          <button class="fmt-btn" id="pdfPrevBtn">− Page</button>
+          <span id="pdfPageLabel" style="color:#e2e8f0; min-width:56px; text-align:center;">p. 1</span>
+          <button class="fmt-btn" id="pdfNextBtn">+ Page</button>
+          <button class="fmt-btn" id="pdfSyncBtn">Sync Ch.</button>
+        </div>
+      </div>
+      <iframe id="pdfFrame" class="pdf-frame" title="Original PDF"></iframe>
+    </div>
+
+    <!-- RIGHT: TOOLBAR + DIRECT VISUAL EDITOR -->
+    <div class="right-pane">
+      <div class="fmt-bar">
+        <button class="fmt-btn" id="undoBtn" data-act="undo" title="Undo (Ctrl+Z)" disabled>↶ Undo</button>
+        <button class="fmt-btn" id="redoBtn" data-act="redo" title="Redo (Ctrl+Y)" disabled>↷ Redo</button>
+        <span class="fmt-sep"></span>
+        <button class="fmt-btn" data-act="bold" title="Bold (Ctrl+B)"><strong>B</strong></button>
+        <button class="fmt-btn" data-act="italic" title="Italic (Ctrl+I)"><em>I</em></button>
+        <button class="fmt-btn" data-act="sup" title="Superscript (verse numbers / 70th)">x²</button>
+        <button class="fmt-btn" id="themeColorBtn" data-act="accent" title="Toggle Theme Accent Colour on selected text (or H2/H3 heading)"><span class="fmt-accent-dot" id="themeColorDot"></span>Theme Color</button>
+        <button class="fmt-btn" data-act="clearFmt" title="Reset selected text / formatting back to plain normal text">✕ Clear Format</button>
+        <span class="fmt-sep"></span>
+        <button class="fmt-btn" data-act="para" title="Normal Paragraph">¶ Text</button>
+        <button class="fmt-btn" data-act="indent" title="Toggle First-Line Indent">⇥ Indent</button>
+        <button class="fmt-btn" data-act="h2" title="Section Heading">H2 Section</button>
+        <button class="fmt-btn" data-act="h3" title="Bold-Italic Point Heading"><em>H3 Point</em></button>
+        <span class="fmt-sep"></span>
+        <button class="fmt-btn" data-act="quote" title="Wrap selection in Scripture Card">❝ Scripture Card</button>
+        <button class="fmt-btn" data-act="center" title="Centered Prayer / Hymn">≡ Center Prayer</button>
+        <button class="fmt-btn" data-act="bullet" title="Bullet List">• Bullet</button>
+        <button class="fmt-btn" data-act="numbered" title="Numbered List">1) List</button>
+        <span class="fmt-sep"></span>
+        <button class="fmt-btn" data-act="table" title="Insert Table">⊞ Table</button>
+        <button class="fmt-btn" data-act="image" title="Upload or Paste Diagram">🖼 Image</button>
+        <button class="fmt-btn" data-act="lineBreak" title="Tight Line Break inside same paragraph (Shift+Enter)">↵ Tight Line</button>
+        <button class="fmt-btn" data-act="exitBlock" title="Insert Normal Paragraph Below">¶ New Para Below</button>
+        <input type="file" id="imgUploadInput" accept="image/*" style="display:none" />
+      </div>
+
+      <div class="editor-stage" id="editorStage">
+        <div class="visual-scroll p-paper" id="visualScroll">
+          <article class="pv-article">
+            <div class="pv-opener">
+              <div class="pv-op-num" id="opNum">Chapter 1</div>
+              <div class="pv-op-title" id="opTitle" contenteditable="true" spellcheck="true"></div>
+              <div class="pv-op-meta" id="opMeta">0 min read</div>
+            </div>
+            <div id="visualDoc" contenteditable="true" spellcheck="true"></div>
+          </article>
+        </div>
+
+        <textarea id="mdInput" spellcheck="true"></textarea>
+
+        <div class="editor-tip">
+          <span>Edit directly on page · <strong>Enter</strong> New para · <strong>Shift+Enter</strong> Tight line · <strong>Ctrl+Z/Y</strong> Undo/Redo · <strong>Ctrl+B/I</strong> Bold/Italic · <strong>Ctrl+S</strong> Save &amp; Build</span>
+          <span id="wordCountLabel">0 words</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const state = {
+    books: [],
+    bookId: '',
+    file: '',
+    meta: { chapterNo: 1, title: '', pdfPageStart: 1, pdfPageEnd: 1 },
+    rawMode: false,
+    pdfPage: 1,
+    dirty: false,
+    pvTheme: 0, // 0=paper, 1=light, 2=dark
+    history: [],
+    historyIdx: -1,
+    savedBaseline: null,
+    inputSnapshotTimer: null,
+  };
+
+  const bookSel = document.getElementById('bookSel');
+  const chSel = document.getElementById('chSel');
+  const pdfFrame = document.getElementById('pdfFrame');
+  const pdfPageLabel = document.getElementById('pdfPageLabel');
+  const pdfInfo = document.getElementById('pdfInfo');
+  const editorStage = document.getElementById('editorStage');
+  const visualScroll = document.getElementById('visualScroll');
+  const visualDoc = document.getElementById('visualDoc');
+  const mdInput = document.getElementById('mdInput');
+  const opNum = document.getElementById('opNum');
+  const opTitle = document.getElementById('opTitle');
+  const opMeta = document.getElementById('opMeta');
+  const saveStatus = document.getElementById('saveStatus');
+  const saveBtn = document.getElementById('saveBtn');
+  const modeBtn = document.getElementById('modeBtn');
+  const wordCountLabel = document.getElementById('wordCountLabel');
+  const imgUploadInput = document.getElementById('imgUploadInput');
+
+  function escHtml(s) {
+    return String(s || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function inlineMdToHtml(text, verseSup = false) {
+    let raw = String(text || '');
+    if (verseSup) raw = raw.replace(/(^|\n)(\d{1,3})\s+/g, '$1^$2^ ');
+    let out = escHtml(raw);
+    out = out.replace(/\[accent\]([\s\S]*?)\[\/accent\]/g, '<span class="pv-accent" data-accent="1">$1</span>');
+    out = out.replace(/\^([^^]+)\^/g, '<sup>$1</sup>');
+    out = out.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+    out = out.replace(/\*([^*]+)\*/g, '<em>$1</em>');
+    return out;
+  }
+
+  function renderVisualFromChapter(meta, chapter, totalChapters) {
+    state.meta = { ...meta };
+    const chNo = chapter?.chapterNo || meta?.chapterNo || 1;
+    const title = chapter?.title || meta?.title || '';
+    const mins = chapter?.readMinutes || 1;
+
+    opNum.textContent = `Chapter ${chNo}${totalChapters ? ` of ${totalChapters}` : ''}`;
+    opTitle.textContent = title;
+    opMeta.textContent = `${mins} min read`;
+    wordCountLabel.textContent = `${chapter?.wordCount || 0} words · ${mins} min`;
+
+    let html = '';
+    for (const b of (chapter?.blocks || [])) {
+      if (b.type === 'heading') {
+        const tag = b.level === 3 ? 'h3' : 'h2';
+        html += `<${tag}>${inlineMdToHtml(b.text)}</${tag}>`;
+      } else if (b.type === 'quote') {
+        const linesHtml = escHtml(b.text || '').replace(/\n/g, '<br>');
+        const bodyHtml = inlineMdToHtml(b.text || '', true).replace(/\n/g, '<br>');
+        html += `<blockquote class="pv-quote"><div class="pv-q-ref">${escHtml(b.ref || '')}</div><div class="pv-q-body">${bodyHtml}</div></blockquote>`;
+      } else if (b.type === 'center') {
+        const bodyHtml = inlineMdToHtml(b.text || '').replace(/\n/g, '<br>');
+        html += `<div class="pv-center">${bodyHtml}</div>`;
+      } else if (b.type === 'list') {
+        const tag = b.ordered ? 'ol' : 'ul';
+        const lis = (b.items || []).map((it) => `<li>${inlineMdToHtml(it)}</li>`).join('');
+        html += `<${tag}>${lis}</${tag}>`;
+      } else if (b.type === 'table') {
+        const ths = (b.headers || []).map((h) => `<th>${inlineMdToHtml(h)}</th>`).join('');
+        const trs = (b.rows || []).map((r) => `<tr>${r.map((c) => `<td>${inlineMdToHtml(c)}</td>`).join('')}</tr>`).join('');
+        html += `<div class="pv-table-wrap"><table><thead><tr>${ths}</tr></thead><tbody>${trs}</tbody></table></div>`;
+      } else if (b.type === 'image') {
+        const rawKey = String(b.key || '');
+        const relKey = rawKey.replace(/^books\/[^/]+\//, '');
+        const src = rawKey.startsWith('http') ? rawKey : `/${rawKey.replace(/^\/+/, '')}`;
+        html += `<figure class="pv-fig" data-key="${escHtml(relKey)}"><img src="${escHtml(src)}" alt="${escHtml(b.caption)}" /><figcaption>${escHtml(b.caption || '')}</figcaption></figure>`;
+      } else {
+        html += `<p${b.indent ? ' class="indent"' : ''}>${inlineMdToHtml(b.text).replace(/\n/g, '<br>')}</p>`;
+      }
+    }
+    if (!html) html = '<p><br></p>';
+    visualDoc.innerHTML = html;
+  }
+
+  /* ---- Serialize Live Editable DOM back to Canonical Markdown ---- */
+  function nodeToInlineMd(node, preserveBlockNewline = false) {
+    if (!node) return '';
+    if (node.nodeType === Node.TEXT_NODE) {
+      return node.nodeValue.replace(/\u00a0/g, ' ').replace(/\u200b/g, '');
+    }
+    if (node.nodeType !== Node.ELEMENT_NODE) return '';
+    const tag = node.tagName.toUpperCase();
+    if (tag === 'BR') return '\n';
+
+    let inner = '';
+    for (const child of node.childNodes) {
+      inner += nodeToInlineMd(child, preserveBlockNewline);
+    }
+    if (!inner && tag !== 'BR') return '';
+
+    const fw = node.style?.fontWeight;
+    const isBoldTag = tag === 'STRONG' || tag === 'B' || (tag === 'SPAN' && (fw === 'bold' || Number(fw) >= 600));
+    const isItalicTag = tag === 'EM' || tag === 'I' || (tag === 'SPAN' && node.style?.fontStyle === 'italic');
+    const isAccentTag = tag === 'SPAN' && (node.dataset?.accent === '1' || node.classList?.contains('pv-accent'));
+
+    if (tag === 'SUP') {
+      const trimmed = inner.trim();
+      return trimmed ? `^${trimmed}^` : '';
+    }
+    if (isBoldTag || isItalicTag || isAccentTag) {
+      const trimmed = inner.trim();
+      if (!trimmed) return inner;
+      const lead = inner.match(/^\s*/)[0];
+      const trail = inner.match(/\s*$/)[0];
+      let res = trimmed;
+      if (isAccentTag) {
+        res = res.includes('\n')
+          ? res.split('\n').map((l) => (l.trim() ? `[accent]${l}[/accent]` : l)).join('\n')
+          : `[accent]${res}[/accent]`;
+      }
+      if (isItalicTag) res = `*${res}*`;
+      if (isBoldTag) res = `**${res}**`;
+      return `${lead}${res}${trail}`;
+    }
+    if (preserveBlockNewline && (tag === 'DIV' || tag === 'P')) {
+      return inner.endsWith('\n') ? inner : `\n${inner}\n`;
+    }
+    return inner;
+  }
+
+  function cleanBlockInline(str) {
+    return String(str || '').replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+  }
+
+  function serializeBlockElement(el) {
+    if (!el) return '';
+    if (el.nodeType === Node.TEXT_NODE) {
+      const t = el.nodeValue.replace(/\u00a0/g, ' ').trim();
+      return t ? `${t}\n` : '';
+    }
+    if (el.nodeType !== Node.ELEMENT_NODE) return '';
+    const tag = el.tagName.toUpperCase();
+
+    if (tag === 'H2') {
+      const txt = cleanBlockInline(nodeToInlineMd(el)).replace(/\n+/g, ' ');
+      return txt ? `## ${txt}\n` : '';
+    }
+    if (tag === 'H3') {
+      const txt = cleanBlockInline(nodeToInlineMd(el)).replace(/\n+/g, ' ');
+      return txt ? `### ${txt}\n` : '';
+    }
+    if (tag === 'BLOCKQUOTE') {
+      const refEl = el.querySelector('.pv-q-ref');
+      const bodyEl = el.querySelector('.pv-q-body');
+      const ref = refEl ? refEl.textContent.replace(/\u00a0/g, ' ').trim() : '';
+      const rawBody = bodyEl ? nodeToInlineMd(bodyEl, true) : nodeToInlineMd(el, true);
+      const qLines = rawBody.split('\n').map((l) => l.trim()).filter(Boolean);
+      if (!ref && !qLines.length) return '';
+      const out = [ref ? `> [!quote] ${ref}` : '> [!quote]'];
+      qLines.forEach((l) => out.push(`> ${l}`));
+      return `${out.join('\n')}\n`;
+    }
+    if (tag === 'DIV' && el.classList.contains('pv-center')) {
+      const cLines = nodeToInlineMd(el, true).split('\n').map((l) => l.trim()).filter(Boolean);
+      if (!cLines.length) return '';
+      return `> [!center]\n${cLines.map((l) => `> ${l}`).join('\n')}\n`;
+    }
+    if (tag === 'UL' || tag === 'OL') {
+      const items = [];
+      let n = 1;
+      for (const li of el.querySelectorAll(':scope > li')) {
+        const txt = cleanBlockInline(nodeToInlineMd(li)).replace(/\n+/g, ' ');
+        if (!txt) continue;
+        items.push(tag === 'OL' ? `${n++}) ${txt}` : `- ${txt}`);
+      }
+      return items.length ? `${items.join('\n')}\n` : '';
+    }
+    if (tag === 'DIV' && el.classList.contains('pv-table-wrap')) {
+      const table = el.querySelector('table');
+      if (!table) return '';
+      const rows = Array.from(table.querySelectorAll('tr')).map((tr) =>
+        Array.from(tr.children).map((c) => cleanBlockInline(nodeToInlineMd(c)).replace(/\n+/g, ' ').replace(/\|/g, '/'))
+      );
+      if (!rows.length) return '';
+      const hdr = rows[0];
+      const out = [
+        `| ${hdr.join(' | ')} |`,
+        `| ${hdr.map(() => '---').join(' | ')} |`,
+        ...rows.slice(1).map((r) => `| ${r.join(' | ')} |`),
+      ];
+      return `${out.join('\n')}\n`;
+    }
+    if (tag === 'FIGURE') {
+      const key = el.getAttribute('data-key') || '';
+      const cap = (el.querySelector('figcaption')?.textContent || '').trim();
+      return key ? `![${cap}](${key})\n` : '';
+    }
+    // Paragraph / generic div — preserve intentional <br> tight line breaks as "  \n"
+    const pLines = cleanBlockInline(nodeToInlineMd(el, true))
+      .split('\n')
+      .map((l) => l.trim())
+      .filter(Boolean);
+    if (!pLines.length) return '';
+    const joined = pLines.join('  \n');
+    return el.classList.contains('indent') ? `-> ${joined}\n` : `${joined}\n`;
+  }
+
+  function visualDomToMarkdown() {
+    const curTitle = opTitle.textContent.replace(/\u00a0/g, ' ').trim() || state.meta.title || 'Chapter';
+    const parts = [
+      '---',
+      `chapterNo: ${state.meta.chapterNo || 1}`,
+      `title: ${curTitle}`,
+      `pdfPageStart: ${state.meta.pdfPageStart || 1}`,
+      `pdfPageEnd: ${state.meta.pdfPageEnd || state.meta.pdfPageStart || 1}`,
+      '---',
+      '',
+    ];
+    for (const child of visualDoc.childNodes) {
+      const blockMd = serializeBlockElement(child);
+      if (blockMd) parts.push(blockMd);
+    }
+    return `${parts.join('\n').trim()}\n`;
+  }
+
+  function updateLiveWordCount() {
+    const txt = (state.rawMode ? mdInput.value : visualDoc.innerText || '').trim();
+    const wc = txt ? txt.split(/\s+/).length : 0;
+    const mins = Math.max(1, Math.ceil(wc / 180));
+    wordCountLabel.textContent = `${wc} words · ${mins} min`;
+    opMeta.textContent = `${mins} min read`;
+  }
+
+  const undoBtn = document.getElementById('undoBtn');
+  const redoBtn = document.getElementById('redoBtn');
+  const themeColorDot = document.getElementById('themeColorDot');
+
+  function updateUndoButtons() {
+    if (undoBtn) undoBtn.disabled = state.rawMode || state.historyIdx <= 0;
+    if (redoBtn) redoBtn.disabled = state.rawMode || state.historyIdx < 0 || state.historyIdx >= state.history.length - 1;
+  }
+
+  function currentSnapshot() {
+    return { html: visualDoc.innerHTML, title: opTitle.textContent };
+  }
+
+  function resetHistory(markSaved = false) {
+    clearTimeout(state.inputSnapshotTimer);
+    state.inputSnapshotTimer = null;
+    const snap = currentSnapshot();
+    state.history = [snap];
+    state.historyIdx = 0;
+    if (markSaved) state.savedBaseline = JSON.stringify(snap);
+    updateUndoButtons();
+  }
+
+  function pushHistorySnapshot() {
+    if (state.rawMode) return;
+    clearTimeout(state.inputSnapshotTimer);
+    state.inputSnapshotTimer = null;
+    const snap = currentSnapshot();
+    const cur = state.history[state.historyIdx];
+    if (cur && cur.html === snap.html && cur.title === snap.title) {
+      updateUndoButtons();
+      return;
+    }
+    state.history = state.history.slice(0, state.historyIdx + 1);
+    state.history.push(snap);
+    if (state.history.length > 80) {
+      state.history.shift();
+    }
+    state.historyIdx = state.history.length - 1;
+    setDirty(JSON.stringify(snap) !== state.savedBaseline);
+    updateUndoButtons();
+  }
+
+  function scheduleInputSnapshot() {
+    clearTimeout(state.inputSnapshotTimer);
+    state.inputSnapshotTimer = setTimeout(() => {
+      pushHistorySnapshot();
+    }, 450);
+  }
+
+  function applyHistory(step) {
+    if (state.rawMode) return;
+    // Capture any pending typed edits before stepping back so the latest edit can be redone too
+    if (state.inputSnapshotTimer) {
+      pushHistorySnapshot();
+    }
+    const nextIdx = state.historyIdx + step;
+    if (nextIdx < 0 || nextIdx >= state.history.length) return;
+    const snap = state.history[nextIdx];
+    state.historyIdx = nextIdx;
+    visualDoc.innerHTML = snap.html || '<p><br></p>';
+    opTitle.textContent = snap.title || '';
+    setDirty(JSON.stringify(snap) !== state.savedBaseline);
+    updateLiveWordCount();
+    updateUndoButtons();
+    visualDoc.focus();
+  }
+
+  function setDirty(flag) {
+    state.dirty = flag;
+    saveStatus.textContent = flag ? 'Unsaved edits' : 'Saved';
+    saveStatus.classList.toggle('dirty', flag);
+  }
+
+  function setPdfPage(pageNo) {
+    const curBook = state.books.find((b) => b.id === state.bookId);
+    const maxP = curBook?.pageCount || 999;
+    state.pdfPage = Math.max(1, Math.min(maxP, Number(pageNo) || 1));
+    pdfPageLabel.textContent = `p. ${state.pdfPage}`;
+    pdfFrame.src = `/api/pdf/${encodeURIComponent(state.bookId)}#page=${state.pdfPage}&view=FitH`;
+  }
+
+  async function loadBooks() {
+    const res = await fetch('/api/books');
+    const data = await res.json();
+    state.books = data.books || [];
+    bookSel.innerHTML = state.books.map((b) => `<option value="${b.id}">${b.title}</option>`).join('');
+    if (state.books.length) await selectBook(state.books[0].id);
+  }
+
+  async function selectBook(bookId) {
+    if (state.dirty && !confirm('You have unsaved changes. Discard and switch book?')) {
+      bookSel.value = state.bookId;
+      return;
+    }
+    state.bookId = bookId;
+    bookSel.value = bookId;
+    const book = state.books.find((b) => b.id === bookId);
+    pdfInfo.textContent = book?.pdfFile || book?.title || 'PDF';
+    const chapters = book?.chapters || [];
+    chSel.innerHTML = chapters
+      .map((c) => `<option value="${c.file}">${c.chapterNo}. ${c.title} (p.${c.pdfPageStart})</option>`)
+      .join('');
+    if (chapters.length) await selectChapter(chapters[0].file, true);
+  }
+
+  async function selectChapter(file, skipConfirm = false) {
+    if (!skipConfirm && state.dirty && !confirm('You have unsaved changes. Discard and switch chapter?')) {
+      chSel.value = state.file;
+      return;
+    }
+    state.file = file;
+    chSel.value = file;
+    const res = await fetch(`/api/chapter?bookId=${encodeURIComponent(state.bookId)}&file=${encodeURIComponent(file)}`);
+    const data = await res.json();
+    mdInput.value = data.raw || '';
+    const book = state.books.find((b) => b.id === state.bookId);
+    renderVisualFromChapter(data.meta, data.chapter, book?.chapters?.length || 0);
+    setDirty(false);
+    resetHistory(true);
+    setPdfPage(data.meta?.pdfPageStart || 1);
+    visualScroll.scrollTop = 0;
+    updateStepButtons();
+  }
+
+  function updateStepButtons() {
+    const chs = state.books.find((b) => b.id === state.bookId)?.chapters || [];
+    const idx = chs.findIndex((c) => c.file === state.file);
+    document.getElementById('prevChBtn').disabled = idx <= 0;
+    document.getElementById('nextChBtn').disabled = idx < 0 || idx >= chs.length - 1;
+  }
+
+  async function saveChapter() {
+    if (!state.bookId || !state.file) return;
+    const mdRaw = state.rawMode ? mdInput.value : visualDomToMarkdown();
+    mdInput.value = mdRaw;
+
+    saveBtn.disabled = true;
+    saveBtn.textContent = 'Building JSON...';
+    try {
+      const res = await fetch('/api/chapter', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ bookId: state.bookId, file: state.file, raw: mdRaw }),
+      });
+      const data = await res.json();
+      if (data.saved) {
+        state.savedBaseline = JSON.stringify(currentSnapshot());
+        setDirty(false);
+        saveStatus.textContent = 'Saved & Built JSON ✓';
+        if (data.chapter) {
+          wordCountLabel.textContent = `${data.chapter.wordCount} words · ${data.chapter.readMinutes} min`;
+          opMeta.textContent = `${data.chapter.readMinutes} min read`;
+        }
+      }
+    } finally {
+      saveBtn.disabled = false;
+      saveBtn.textContent = 'Save & Build (Ctrl+S)';
+    }
+  }
+
+  /* ---- Visual WYSIWYG Block Formatting Helpers ---- */
+  function getTopBlock(node) {
+    let cur = node;
+    while (cur && cur.parentNode !== visualDoc) {
+      cur = cur.parentNode;
+    }
+    return cur && cur.parentNode === visualDoc ? cur : null;
+  }
+
+  function getSelectedBlocks() {
+    const sel = window.getSelection();
+    if (!sel || !sel.rangeCount) return [];
+    const r = sel.getRangeAt(0);
+    if (!visualDoc.contains(r.commonAncestorContainer)) return [];
+    const first = getTopBlock(r.startContainer);
+    const last = getTopBlock(r.endContainer);
+    if (!first) return [];
+    if (!last || first === last) return [first];
+    const blocks = [];
+    let cur = first;
+    while (cur) {
+      blocks.push(cur);
+      if (cur === last) break;
+      cur = cur.nextSibling;
+    }
+    return blocks;
+  }
+
+  function focusEnd(el) {
+    const sel = window.getSelection();
+    const r = document.createRange();
+    r.selectNodeContents(el);
+    r.collapse(false);
+    sel.removeAllRanges();
+    sel.addRange(r);
+  }
+
+  function convertTopBlock(targetType, ordered = false) {
+    const blocks = getSelectedBlocks();
+    if (!blocks.length) return;
+    pushHistorySnapshot();
+    visualDoc.focus();
+
+    if (targetType === 'quote') {
+      const combinedLines = [];
+      for (const b of blocks) {
+        const md = b.classList?.contains('pv-quote')
+          ? (b.querySelector('.pv-q-body')?.innerHTML || '')
+          : b.innerHTML;
+        combinedLines.push(md);
+      }
+      const bq = document.createElement('blockquote');
+      bq.className = 'pv-quote';
+      const firstText = blocks[0].textContent.trim();
+      const hasRef = blocks.length > 1 && /\d+:\d+/.test(firstText) && firstText.length < 48;
+      const refDiv = document.createElement('div');
+      refDiv.className = 'pv-q-ref';
+      refDiv.textContent = hasRef ? firstText : '';
+      const bodyDiv = document.createElement('div');
+      bodyDiv.className = 'pv-q-body';
+      bodyDiv.innerHTML = (hasRef ? combinedLines.slice(1) : combinedLines).join('<br>') || 'Scripture text...';
+      bq.appendChild(refDiv);
+      bq.appendChild(bodyDiv);
+      blocks[0].replaceWith(bq);
+      blocks.slice(1).forEach((b) => b.remove());
+      focusEnd(hasRef ? bodyDiv : refDiv);
+    } else if (targetType === 'center') {
+      const div = document.createElement('div');
+      div.className = 'pv-center';
+      div.innerHTML = blocks.map((b) => b.innerHTML).join('<br>');
+      blocks[0].replaceWith(div);
+      blocks.slice(1).forEach((b) => b.remove());
+      focusEnd(div);
+    } else if (targetType === 'list') {
+      const list = document.createElement(ordered ? 'ol' : 'ul');
+      for (const b of blocks) {
+        if (b.tagName === 'UL' || b.tagName === 'OL') {
+          Array.from(b.children).forEach((li) => list.appendChild(li));
+        } else {
+          const li = document.createElement('li');
+          li.innerHTML = b.innerHTML.replace(/^(?:[-*•]|\d+[.)])\s*/, '');
+          list.appendChild(li);
+        }
+      }
+      blocks[0].replaceWith(list);
+      blocks.slice(1).forEach((b) => b.remove());
+      if (list.lastElementChild) focusEnd(list.lastElementChild);
+    } else if (targetType === 'indent') {
+      blocks.forEach((b) => { if (b.tagName === 'P') b.classList.toggle('indent'); });
+    } else {
+      // p, h2, h3
+      const created = [];
+      for (const b of blocks) {
+        if (b.tagName === 'UL' || b.tagName === 'OL') {
+          for (const li of b.children) {
+            const p = document.createElement(targetType);
+            p.innerHTML = li.innerHTML;
+            created.push(p);
+          }
+          b.replaceWith(...created);
+        } else {
+          const el = document.createElement(targetType);
+          if (b.classList?.contains('pv-quote')) {
+            const ref = b.querySelector('.pv-q-ref')?.textContent?.trim();
+            const body = b.querySelector('.pv-q-body')?.innerHTML || '';
+            el.innerHTML = ref ? `${escHtml(ref)}<br>${body}` : body;
+          } else {
+            el.innerHTML = b.innerHTML;
+          }
+          b.replaceWith(el);
+          created.push(el);
+        }
+      }
+      if (created[0]) focusEnd(created[0]);
+    }
+    setDirty(true);
+    updateLiveWordCount();
+    pushHistorySnapshot();
+  }
+
+  /* ---- Inline Theme Accent & Clear Formatting Helpers ---- */
+  const INLINE_FORMAT_TAGS = new Set(['STRONG', 'B', 'EM', 'I', 'SUP', 'SUB', 'U', 'SPAN', 'FONT']);
+
+  function isAccentSpan(el) {
+    return el?.nodeType === Node.ELEMENT_NODE &&
+      el.tagName === 'SPAN' &&
+      (el.dataset?.accent === '1' || el.classList?.contains('pv-accent'));
+  }
+
+  function unwrapNode(el) {
+    if (!el || !el.parentNode) return;
+    const parent = el.parentNode;
+    while (el.firstChild) {
+      parent.insertBefore(el.firstChild, el);
+    }
+    el.remove();
+  }
+
+  function pruneEmptyFormatting(root) {
+    if (!root) return;
+    const walk = (container) => {
+      for (const ch of Array.from(container.childNodes)) {
+        if (ch.nodeType === Node.ELEMENT_NODE && INLINE_FORMAT_TAGS.has(ch.tagName)) {
+          walk(ch);
+          const hasText = ch.textContent.replace(/\u200b/g, '').length > 0;
+          const hasBr = ch.querySelector('br');
+          if (!hasText && !hasBr) ch.remove();
+        }
+      }
+    };
+    walk(root);
+  }
+
+  function unwrapMatchingInFragment(frag, predicate) {
+    const walk = (container) => {
+      for (const ch of Array.from(container.childNodes)) {
+        if (ch.nodeType === Node.ELEMENT_NODE) {
+          walk(ch);
+          if (predicate(ch)) unwrapNode(ch);
+        }
+      }
+    };
+    walk(frag);
+  }
+
+  function wrapAccentRunsInFragment(frag) {
+    const out = document.createDocumentFragment();
+    let curSpan = null;
+    const flushSpan = () => {
+      if (curSpan) {
+        if (curSpan.textContent.trim()) out.appendChild(curSpan);
+        else {
+          while (curSpan.firstChild) out.appendChild(curSpan.firstChild);
+        }
+        curSpan = null;
+      }
+    };
+    for (const node of Array.from(frag.childNodes)) {
+      if (node.nodeType === Node.ELEMENT_NODE && node.tagName === 'BR') {
+        flushSpan();
+        out.appendChild(node);
+      } else {
+        if (!curSpan) {
+          curSpan = document.createElement('span');
+          curSpan.className = 'pv-accent';
+          curSpan.dataset.accent = '1';
+        }
+        curSpan.appendChild(node);
+      }
+    }
+    flushSpan();
+    frag.appendChild(out);
+  }
+
+  function getEditableInlineRootsIntersectingRange(range) {
+    const blocks = getSelectedBlocks();
+    const roots = [];
+    const seen = new Set();
+    const addIfHit = (el) => {
+      if (!el || seen.has(el)) return;
+      try {
+        if (range.intersectsNode(el)) {
+          seen.add(el);
+          roots.push(el);
+        }
+      } catch { /* ignore */ }
+    };
+    for (const b of blocks) {
+      if (b.tagName === 'UL' || b.tagName === 'OL') {
+        b.querySelectorAll(':scope > li').forEach(addIfHit);
+      } else if (b.classList?.contains('pv-quote')) {
+        addIfHit(b.querySelector('.pv-q-ref'));
+        addIfHit(b.querySelector('.pv-q-body'));
+      } else if (b.classList?.contains('pv-table-wrap')) {
+        b.querySelectorAll('th, td').forEach(addIfHit);
+      } else if (!b.matches('figure')) {
+        addIfHit(b);
+      }
+    }
+    return roots;
+  }
+
+  function clampRangeToRoot(range, root) {
+    const sr = document.createRange();
+    sr.selectNodeContents(root);
+    if (range.compareBoundaryPoints(Range.START_TO_START, sr) > 0) {
+      sr.setStart(range.startContainer, range.startOffset);
+    }
+    if (range.compareBoundaryPoints(Range.END_TO_END, sr) < 0) {
+      sr.setEnd(range.endContainer, range.endOffset);
+    }
+    return sr;
+  }
+
+  function applyInlineTransformOnRoot(root, subRange, mode) {
+    if (!root || !subRange || subRange.collapsed) return null;
+
+    // 3-way split [post -> pre -> mid] guarantees balanced extraction even when
+    // start & end sit inside the same nested formatting element
+    const postRange = document.createRange();
+    postRange.setStart(subRange.endContainer, subRange.endOffset);
+    postRange.setEnd(root, root.childNodes.length);
+    const postFrag = postRange.extractContents();
+
+    const preRange = document.createRange();
+    preRange.setStart(root, 0);
+    preRange.setEnd(subRange.startContainer, subRange.startOffset);
+    const preFrag = preRange.extractContents();
+
+    const midRange = document.createRange();
+    midRange.selectNodeContents(root);
+    const midFrag = midRange.extractContents();
+
+    pruneEmptyFormatting(preFrag);
+    pruneEmptyFormatting(midFrag);
+    pruneEmptyFormatting(postFrag);
+
+    if (mode === 'clear-inline') {
+      unwrapMatchingInFragment(midFrag, (el) => INLINE_FORMAT_TAGS.has(el.tagName));
+    } else if (mode === 'accent-remove') {
+      unwrapMatchingInFragment(midFrag, isAccentSpan);
+    } else if (mode === 'accent-add') {
+      unwrapMatchingInFragment(midFrag, isAccentSpan);
+      wrapAccentRunsInFragment(midFrag);
+    }
+
+    const midNodes = Array.from(midFrag.childNodes);
+    root.appendChild(preFrag);
+    root.appendChild(midFrag);
+    root.appendChild(postFrag);
+    root.normalize();
+
+    const firstAlive = midNodes.find((n) => n.isConnected);
+    const lastAlive = [...midNodes].reverse().find((n) => n.isConnected);
+    return firstAlive && lastAlive ? { first: firstAlive, last: lastAlive } : null;
+  }
+
+  function selectionIsAllAccented(range, roots) {
+    let sawText = false;
+    for (const root of roots) {
+      const sr = clampRangeToRoot(range, root);
+      if (sr.collapsed) continue;
+      const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+      let node;
+      while ((node = walker.nextNode())) {
+        if (!node.nodeValue.trim()) continue;
+        try {
+          if (!sr.intersectsNode(node)) continue;
+        } catch { continue; }
+        sawText = true;
+        if (!node.parentElement?.closest('.pv-accent, [data-accent="1"]')) {
+          return false;
+        }
+      }
+    }
+    return sawText;
+  }
+
+  function toggleThemeColor() {
+    const sel = window.getSelection();
+    if (!sel || !sel.rangeCount) return;
+    const range = sel.getRangeAt(0);
+    if (!visualDoc.contains(range.commonAncestorContainer)) return;
+
+    pushHistorySnapshot();
+    visualDoc.focus();
+
+    if (range.collapsed) {
+      // If caret sits inside an accented span, unwrap it
+      const anchorEl = range.startContainer.nodeType === Node.ELEMENT_NODE
+        ? range.startContainer
+        : range.startContainer.parentElement;
+      const existingAccent = anchorEl?.closest('.pv-accent, [data-accent="1"]');
+      if (existingAccent && visualDoc.contains(existingAccent)) {
+        const parent = existingAccent.parentNode;
+        unwrapNode(existingAccent);
+        parent?.normalize();
+        setDirty(true);
+        pushHistorySnapshot();
+        return;
+      }
+
+      // If caret sits inside H2 / H3 (e.g. Apostles), toggle Theme Color across that whole heading
+      const heading = anchorEl?.closest('h2, h3');
+      if (heading && visualDoc.contains(heading)) {
+        const hRange = document.createRange();
+        hRange.selectNodeContents(heading);
+        const allAccented = selectionIsAllAccented(hRange, [heading]);
+        applyInlineTransformOnRoot(heading, hRange, allAccented ? 'accent-remove' : 'accent-add');
+        focusEnd(heading);
+        setDirty(true);
+        pushHistorySnapshot();
+        return;
+      }
+
+      // Otherwise apply to the word under the caret if inside a text node
+      if (range.startContainer.nodeType === Node.TEXT_NODE) {
+        const txt = range.startContainer.nodeValue || '';
+        let s = range.startOffset;
+        let e = range.startOffset;
+        while (s > 0 && /\S/.test(txt[s - 1])) s--;
+        while (e < txt.length && /\S/.test(txt[e])) e++;
+        if (e > s) {
+          range.setStart(range.startContainer, s);
+          range.setEnd(range.startContainer, e);
+        }
+      }
+    }
+
+    if (range.collapsed) return;
+    const roots = getEditableInlineRootsIntersectingRange(range);
+    if (!roots.length) return;
+    const allAccented = selectionIsAllAccented(range, roots);
+    const mode = allAccented ? 'accent-remove' : 'accent-add';
+    const bounds = [];
+    for (const root of roots) {
+      const sr = clampRangeToRoot(range, root);
+      const res = applyInlineTransformOnRoot(root, sr, mode);
+      if (res) bounds.push(res);
+    }
+    if (bounds.length) {
+      const nextR = document.createRange();
+      nextR.setStartBefore(bounds[0].first);
+      nextR.setEndAfter(bounds[bounds.length - 1].last);
+      sel.removeAllRanges();
+      sel.addRange(nextR);
+    }
+    setDirty(true);
+    pushHistorySnapshot();
+  }
+
+  function clearSelectedFormatting() {
+    const sel = window.getSelection();
+    if (!sel || !sel.rangeCount) return;
+    const range = sel.getRangeAt(0);
+    if (!visualDoc.contains(range.commonAncestorContainer)) return;
+
+    pushHistorySnapshot();
+    visualDoc.focus();
+
+    if (range.collapsed) {
+      const anchorEl = range.startContainer.nodeType === Node.ELEMENT_NODE
+        ? range.startContainer
+        : range.startContainer.parentElement;
+      const top = getTopBlock(anchorEl);
+      if (!top) return;
+
+      // If caret is inside H2, H3, Center Prayer, or indented paragraph: reset block & inline formatting back to normal <p>
+      const isStyledTextBlock =
+        top.tagName === 'H2' ||
+        top.tagName === 'H3' ||
+        top.classList?.contains('pv-center') ||
+        (top.tagName === 'P' && top.classList?.contains('indent'));
+
+      if (isStyledTextBlock) {
+        const cleanP = document.createElement('p');
+        cleanP.innerHTML = top.innerHTML;
+        unwrapMatchingInFragment(cleanP, (el) => INLINE_FORMAT_TAGS.has(el.tagName));
+        cleanP.normalize();
+        top.replaceWith(cleanP);
+        focusEnd(cleanP);
+      } else {
+        // Inside normal P / List item / Quote body: unwrap any formatting wrapper tags around caret
+        const inlineRoot = anchorEl?.closest('p, li, .pv-q-ref, .pv-q-body, th, td') || top;
+        let cur = anchorEl;
+        const toUnwrap = [];
+        while (cur && cur !== inlineRoot && visualDoc.contains(cur)) {
+          if (INLINE_FORMAT_TAGS.has(cur.tagName)) toUnwrap.push(cur);
+          cur = cur.parentElement;
+        }
+        toUnwrap.forEach(unwrapNode);
+        inlineRoot.normalize();
+      }
+      setDirty(true);
+      updateLiveWordCount();
+      pushHistorySnapshot();
+      return;
+    }
+
+    // Non-collapsed highlighted selection
+    const blocks = getSelectedBlocks();
+    const fullTextBlocks = new Set();
+    for (const b of blocks) {
+      const isStyledTextBlock =
+        b.tagName === 'H2' ||
+        b.tagName === 'H3' ||
+        b.classList?.contains('pv-center') ||
+        (b.tagName === 'P' && b.classList?.contains('indent'));
+      if (!isStyledTextBlock) continue;
+      const sr = clampRangeToRoot(range, b);
+      const selNorm = sr.toString().replace(/\s+/g, '');
+      const fullNorm = b.textContent.replace(/\s+/g, '');
+      if (selNorm && selNorm === fullNorm) fullTextBlocks.add(b);
+    }
+
+    const roots = getEditableInlineRootsIntersectingRange(range);
+    const bounds = [];
+    for (const root of roots) {
+      const sr = clampRangeToRoot(range, root);
+      const res = applyInlineTransformOnRoot(root, sr, 'clear-inline');
+      if (res) bounds.push({ root, ...res });
+    }
+
+    let firstSelectNode = bounds[0]?.first || null;
+    let lastSelectNode = bounds[bounds.length - 1]?.last || null;
+    for (const b of fullTextBlocks) {
+      const cleanP = document.createElement('p');
+      while (b.firstChild) cleanP.appendChild(b.firstChild);
+      b.replaceWith(cleanP);
+      if (bounds[0]?.root === b) firstSelectNode = cleanP.firstChild || cleanP;
+      if (bounds[bounds.length - 1]?.root === b) lastSelectNode = cleanP.lastChild || cleanP;
+    }
+
+    if (firstSelectNode && lastSelectNode && firstSelectNode.isConnected && lastSelectNode.isConnected) {
+      const nextR = document.createRange();
+      nextR.setStartBefore(firstSelectNode);
+      nextR.setEndAfter(lastSelectNode);
+      sel.removeAllRanges();
+      sel.addRange(nextR);
+    }
+
+    setDirty(true);
+    updateLiveWordCount();
+    pushHistorySnapshot();
+  }
+
+  async function uploadAssetFile(fileObj) {
+    const ext = (fileObj.name && fileObj.name.split('.').pop()) || 'png';
+    const fname = `ch${state.meta.chapterNo || 1}-${Date.now()}.${ext}`;
+    const res = await fetch(`/api/upload-asset?bookId=${encodeURIComponent(state.bookId)}&filename=${encodeURIComponent(fname)}`, {
+      method: 'POST',
+      body: fileObj,
+    });
+    const data = await res.json();
+    if (!data.relPath) return;
+
+    if (state.rawMode) {
+      const s = mdInput.selectionStart;
+      mdInput.setRangeText(`\n![Book Diagram](${data.relPath})\n`, s, mdInput.selectionEnd, 'end');
+    } else {
+      const fig = document.createElement('figure');
+      fig.className = 'pv-fig';
+      fig.setAttribute('data-key', data.relPath);
+      fig.innerHTML = `<img src="/books/${encodeURIComponent(state.bookId)}/${escHtml(data.relPath)}" alt="Book Diagram" /><figcaption>Book Diagram</figcaption>`;
+      const blocks = getSelectedBlocks();
+      if (blocks.length) blocks[blocks.length - 1].after(fig);
+      else visualDoc.appendChild(fig);
+      pushHistorySnapshot();
+    }
+    setDirty(true);
+  }
+
+  function insertTightLineBreak() {
+    const sel = window.getSelection();
+    if (!sel || !sel.rangeCount) return;
+    pushHistorySnapshot();
+    const range = sel.getRangeAt(0);
+    const curBlock = getTopBlock(range.startContainer);
+
+    // If cursor is right at the start of a split paragraph (e.g. "|Ashish Raichur" after "God Bless!"),
+    // pull it up into the previous paragraph with a tight <br> instead of keeping a paragraph gap
+    if (curBlock && curBlock.tagName === 'P' && curBlock.previousElementSibling?.tagName === 'P') {
+      const preRange = range.cloneRange();
+      preRange.selectNodeContents(curBlock);
+      preRange.setEnd(range.startContainer, range.startOffset);
+      if (!preRange.toString().replace(/\u200b/g, '').trim()) {
+        const prevP = curBlock.previousElementSibling;
+        const br = document.createElement('br');
+        prevP.appendChild(br);
+        const firstNewChild = curBlock.firstChild;
+        while (curBlock.firstChild) {
+          prevP.appendChild(curBlock.firstChild);
+        }
+        curBlock.remove();
+        const r = document.createRange();
+        if (firstNewChild) r.setStart(firstNewChild, 0);
+        else r.setStartAfter(br);
+        r.collapse(true);
+        sel.removeAllRanges();
+        sel.addRange(r);
+        setDirty(true);
+        pushHistorySnapshot();
+        return;
+      }
+    }
+
+    range.deleteContents();
+    const br = document.createElement('br');
+    range.insertNode(br);
+    const nextR = document.createRange();
+    if (!br.nextSibling) {
+      const trail = document.createTextNode('\u200b');
+      br.after(trail);
+      nextR.setStart(trail, 1);
+    } else {
+      nextR.setStartAfter(br);
+    }
+    nextR.collapse(true);
+    sel.removeAllRanges();
+    sel.addRange(nextR);
+    setDirty(true);
+    pushHistorySnapshot();
+  }
+
+  document.querySelectorAll('.fmt-btn[data-act]').forEach((btn) => {
+    btn.addEventListener('mousedown', (e) => e.preventDefault()); // Keep text selection active!
+    btn.addEventListener('click', () => {
+      const act = btn.dataset.act;
+      if (state.rawMode) {
+        if (act === 'undo' || act === 'redo') return;
+        const s = mdInput.selectionStart;
+        const e = mdInput.selectionEnd;
+        const sel = mdInput.value.slice(s, e);
+        if (act === 'bold') mdInput.setRangeText(`**${sel || 'bold'}**`, s, e, 'select');
+        else if (act === 'italic') mdInput.setRangeText(`*${sel || 'italic'}*`, s, e, 'select');
+        else if (act === 'sup') mdInput.setRangeText(`^${sel || '1'}^`, s, e, 'select');
+        else if (act === 'accent') {
+          if (/^\[accent\][\s\S]*\[\/accent\]$/i.test(sel)) {
+            mdInput.setRangeText(sel.replace(/^\[accent\]|\[\/accent\]$/gi, ''), s, e, 'select');
+          } else {
+            mdInput.setRangeText(`[accent]${sel || 'text'}[/accent]`, s, e, 'select');
+          }
+        } else if (act === 'clearFmt' && sel) {
+          const plain = sel
+            .replace(/\[\/?accent\]/gi, '')
+            .replace(/\^([^^]+)\^/g, '$1')
+            .replace(/\*\*([^*]+)\*\*/g, '$1')
+            .replace(/\*([^*]+)\*/g, '$1')
+            .replace(/^(#{1,3}|->|[-*•]|\d+[.)]|>\s*(?:\[!quote\]|\[!center\])?)\s+/gm, '');
+          mdInput.setRangeText(plain, s, e, 'select');
+        }
+        setDirty(true);
+        updateLiveWordCount();
+        return;
+      }
+
+      if (act === 'undo') { applyHistory(-1); return; }
+      if (act === 'redo') { applyHistory(1); return; }
+
+      if (act === 'bold') {
+        pushHistorySnapshot();
+        document.execCommand('bold');
+        setDirty(true);
+        pushHistorySnapshot();
+      } else if (act === 'italic') {
+        pushHistorySnapshot();
+        document.execCommand('italic');
+        setDirty(true);
+        pushHistorySnapshot();
+      } else if (act === 'sup') {
+        pushHistorySnapshot();
+        document.execCommand('superscript');
+        setDirty(true);
+        pushHistorySnapshot();
+      } else if (act === 'accent') {
+        toggleThemeColor();
+      } else if (act === 'clearFmt') {
+        clearSelectedFormatting();
+      } else if (act === 'para') convertTopBlock('p');
+      else if (act === 'indent') convertTopBlock('indent');
+      else if (act === 'h2') convertTopBlock('h2');
+      else if (act === 'h3') convertTopBlock('h3');
+      else if (act === 'quote') convertTopBlock('quote');
+      else if (act === 'center') convertTopBlock('center');
+      else if (act === 'bullet') convertTopBlock('list', false);
+      else if (act === 'numbered') convertTopBlock('list', true);
+      else if (act === 'table') {
+        pushHistorySnapshot();
+        const wrap = document.createElement('div');
+        wrap.className = 'pv-table-wrap';
+        wrap.innerHTML = `<table><thead><tr><th>Column 1</th><th>Column 2</th><th>Column 3</th></tr></thead><tbody><tr><td>Item A</td><td>Detail</td><td>Note</td></tr></tbody></table>`;
+        const blocks = getSelectedBlocks();
+        if (blocks.length) blocks[blocks.length - 1].after(wrap);
+        else visualDoc.appendChild(wrap);
+        setDirty(true);
+        pushHistorySnapshot();
+      } else if (act === 'image') {
+        imgUploadInput.click();
+      } else if (act === 'lineBreak') {
+        insertTightLineBreak();
+      } else if (act === 'exitBlock') {
+        pushHistorySnapshot();
+        const blocks = getSelectedBlocks();
+        const p = document.createElement('p');
+        p.innerHTML = '<br>';
+        if (blocks.length) blocks[blocks.length - 1].after(p);
+        else visualDoc.appendChild(p);
+        focusEnd(p);
+        setDirty(true);
+        pushHistorySnapshot();
+      }
+    });
+  });
+
+  visualDoc.addEventListener('input', () => {
+    setDirty(true);
+    updateLiveWordCount();
+    scheduleInputSnapshot();
+  });
+  opTitle.addEventListener('input', () => {
+    setDirty(true);
+    scheduleInputSnapshot();
+  });
+  mdInput.addEventListener('input', () => {
+    setDirty(true);
+    updateLiveWordCount();
+  });
+
+  // Clean paste: images upload immediately, text pastes cleanly without foreign CSS clutter
+  visualDoc.addEventListener('paste', (e) => {
+    const imgItem = Array.from(e.clipboardData?.items || []).find((it) => it.type.startsWith('image/'));
+    if (imgItem) {
+      e.preventDefault();
+      const f = imgItem.getAsFile();
+      if (f) uploadAssetFile(f);
+      return;
+    }
+    const plain = e.clipboardData?.getData('text/plain');
+    if (plain !== undefined) {
+      e.preventDefault();
+      pushHistorySnapshot();
+      document.execCommand('insertText', false, plain);
+      setDirty(true);
+      updateLiveWordCount();
+      pushHistorySnapshot();
+    }
+  });
+
+  imgUploadInput.addEventListener('change', (e) => {
+    const f = e.target.files?.[0];
+    if (f) uploadAssetFile(f);
+    imgUploadInput.value = '';
+  });
+
+  // Toggle between Direct Visual Book Editor and Raw Markdown Source
+  modeBtn.addEventListener('click', async () => {
+    if (!state.rawMode) {
+      mdInput.value = visualDomToMarkdown();
+      state.rawMode = true;
+      editorStage.classList.add('raw-mode');
+      modeBtn.textContent = 'Visual Editor';
+      updateUndoButtons();
+    } else {
+      const res = await fetch('/api/preview', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ bookId: state.bookId, raw: mdInput.value }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        const book = state.books.find((b) => b.id === state.bookId);
+        renderVisualFromChapter(data.meta, data.chapter, book?.chapters?.length || 0);
+      }
+      state.rawMode = false;
+      editorStage.classList.remove('raw-mode');
+      modeBtn.textContent = 'Raw .md';
+      pushHistorySnapshot();
+      updateUndoButtons();
+    }
+  });
+
+  visualDoc.addEventListener('keydown', (e) => {
+    if (e.shiftKey && e.key === 'Enter') {
+      e.preventDefault();
+      insertTightLineBreak();
+    }
+  });
+
+  document.addEventListener('keydown', (e) => {
+    const mod = e.ctrlKey || e.metaKey;
+    if (!mod) return;
+    const k = e.key.toLowerCase();
+    if (k === 's') {
+      e.preventDefault();
+      saveChapter();
+    } else if (!state.rawMode && k === 'z') {
+      e.preventDefault();
+      applyHistory(e.shiftKey ? 1 : -1);
+    } else if (!state.rawMode && k === 'y') {
+      e.preventDefault();
+      applyHistory(1);
+    }
+  });
+
+  bookSel.addEventListener('change', (e) => selectBook(e.target.value));
+  chSel.addEventListener('change', (e) => selectChapter(e.target.value));
+  document.getElementById('prevChBtn').addEventListener('click', () => {
+    const chs = state.books.find((b) => b.id === state.bookId)?.chapters || [];
+    const i = chs.findIndex((c) => c.file === state.file);
+    if (i > 0) selectChapter(chs[i - 1].file);
+  });
+  document.getElementById('nextChBtn').addEventListener('click', () => {
+    const chs = state.books.find((b) => b.id === state.bookId)?.chapters || [];
+    const i = chs.findIndex((c) => c.file === state.file);
+    if (i >= 0 && i < chs.length - 1) selectChapter(chs[i + 1].file);
+  });
+
+  document.getElementById('pdfPrevBtn').addEventListener('click', () => setPdfPage(state.pdfPage - 1));
+  document.getElementById('pdfNextBtn').addEventListener('click', () => setPdfPage(state.pdfPage + 1));
+  document.getElementById('pdfSyncBtn').addEventListener('click', () => setPdfPage(state.meta?.pdfPageStart || 1));
+
+  function updateThemeColorDot() {
+    if (!themeColorDot) return;
+    themeColorDot.style.background = state.pvTheme === 0 ? '#854d0e' : state.pvTheme === 1 ? '#6d28d9' : '#c4b5fd';
+  }
+  updateThemeColorDot();
+
+  document.getElementById('pvThemeBtn').addEventListener('click', (e) => {
+    state.pvTheme = (state.pvTheme + 1) % 3;
+    visualScroll.classList.remove('p-paper', 'p-light', 'p-dark');
+    if (state.pvTheme === 0) { visualScroll.classList.add('p-paper'); e.target.textContent = 'Paper'; }
+    else if (state.pvTheme === 1) { visualScroll.classList.add('p-light'); e.target.textContent = 'Light'; }
+    else { visualScroll.classList.add('p-dark'); e.target.textContent = 'Dark'; }
+    updateThemeColorDot();
+  });
+
+  saveBtn.addEventListener('click', saveChapter);
+  const syncAndroidBtn = document.getElementById('syncAndroidBtn');
+  syncAndroidBtn.addEventListener('click', async () => {
+    if (state.dirty) await saveChapter();
+    syncAndroidBtn.disabled = true;
+    syncAndroidBtn.textContent = 'Syncing Android...';
+    saveStatus.textContent = 'Building APK assets...';
+    try {
+      const res = await fetch('/api/sync-android', { method: 'POST' });
+      const data = await res.json();
+      if (data.synced) {
+        saveStatus.textContent = 'Android Synced ✓';
+      } else {
+        alert('Sync failed: ' + (data.error || 'Unknown error'));
+      }
+    } catch (err) {
+      alert('Sync failed: ' + err.message);
+    } finally {
+      syncAndroidBtn.disabled = false;
+      syncAndroidBtn.textContent = 'Sync Android';
+    }
+  });
+  window.addEventListener('beforeunload', (e) => {
+    if (state.dirty) {
+      e.preventDefault();
+      e.returnValue = '';
+    }
+  });
+
+  loadBooks();
+</script>
+</body>
+</html>

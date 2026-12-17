@@ -58,11 +58,16 @@ function AppShell() {
     const onBibleDockState = (e) => {
       setBibleDockState(e?.detail || null);
     };
+    const onNavigateTab = (e) => {
+      if (e?.detail?.tab) handleNavigateTab(e.detail.tab, e.detail.opts || {});
+    };
     window.addEventListener('app:reader_immersive', onReaderImmersive);
     window.addEventListener('app:bible_dock_state', onBibleDockState);
+    window.addEventListener('app:navigate_tab', onNavigateTab);
     return () => {
       window.removeEventListener('app:reader_immersive', onReaderImmersive);
       window.removeEventListener('app:bible_dock_state', onBibleDockState);
+      window.removeEventListener('app:navigate_tab', onNavigateTab);
     };
   }, []);
 

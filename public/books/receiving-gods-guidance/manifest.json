@@ -1,61 +1,75 @@
 {
   "id": "receiving-gods-guidance",
+  "workId": "receiving-gods-guidance",
   "title": "Receiving God’s Guidance",
   "author": "Ashish Raichur",
   "category": "Christian Living",
+  "featured": false,
   "ageGroup": null,
   "language": "en",
+  "languageLabel": "English",
   "summary": "Learn how God leads and guides His people through His Word, the indwelling Spirit, the voice and gifts of the Holy Spirit, dreams and visions, godly counsel, and divine orchestrations.",
   "pageCount": 156,
   "chapterCount": 16,
   "totalReadMinutes": 229,
-  "sizeBytes": 247092,
+  "sizeBytes": 250243,
   "coverKey": "books/receiving-gods-guidance/cover.webp",
   "thumbKey": "books/receiving-gods-guidance/thumb.webp",
   "manifestKey": "books/receiving-gods-guidance/manifest.json",
   "linkedAudioTrackId": null,
   "fallbackPdfKey": null,
   "published": true,
+  "builtAt": "2026-12-16T14:04:30.355Z",
   "chapters": [
     {
       "chapterNo": 1,
       "title": "Introduction",
-      "wordCount": 495,
+      "wordCount": 484,
       "readMinutes": 3,
       "key": "books/receiving-gods-guidance/chapters/001.json",
-      "sizeBytes": 3462
+      "sizeBytes": 3759,
+      "pdfPageStart": 9,
+      "pdfPageEnd": 10
     },
     {
       "chapterNo": 2,
       "title": "God, Our Guide",
-      "wordCount": 4043,
+      "wordCount": 4062,
       "readMinutes": 23,
       "key": "books/receiving-gods-guidance/chapters/002.json",
-      "sizeBytes": 26055
+      "sizeBytes": 26071,
+      "pdfPageStart": 11,
+      "pdfPageEnd": 25
     },
     {
       "chapterNo": 3,
       "title": "David Inquired Of God",
-      "wordCount": 2613,
+      "wordCount": 2625,
       "readMinutes": 15,
       "key": "books/receiving-gods-guidance/chapters/003.json",
-      "sizeBytes": 15867
+      "sizeBytes": 16054,
+      "pdfPageStart": 26,
+      "pdfPageEnd": 34
     },
     {
       "chapterNo": 4,
       "title": "The Word",
-      "wordCount": 3326,
+      "wordCount": 3338,
       "readMinutes": 19,
       "key": "books/receiving-gods-guidance/chapters/004.json",
-      "sizeBytes": 20107
+      "sizeBytes": 20231,
+      "pdfPageStart": 35,
+      "pdfPageEnd": 45
     },
     {
       "chapterNo": 5,
       "title": "The Inner Witness Of The Holy Spirit",
-      "wordCount": 7424,
+      "wordCount": 7430,
       "readMinutes": 42,
       "key": "books/receiving-gods-guidance/chapters/005.json",
-      "sizeBytes": 45087
+      "sizeBytes": 45824,
+      "pdfPageStart": 46,
+      "pdfPageEnd": 69
     },
     {
       "chapterNo": 6,
@@ -63,79 +77,99 @@
       "wordCount": 3518,
       "readMinutes": 20,
       "key": "books/receiving-gods-guidance/chapters/006.json",
-      "sizeBytes": 21032
+      "sizeBytes": 21396,
+      "pdfPageStart": 70,
+      "pdfPageEnd": 81
     },
     {
       "chapterNo": 7,
       "title": "Gifts Of The Holy Spirit",
-      "wordCount": 1852,
+      "wordCount": 1859,
       "readMinutes": 11,
       "key": "books/receiving-gods-guidance/chapters/007.json",
-      "sizeBytes": 11073
+      "sizeBytes": 11159,
+      "pdfPageStart": 82,
+      "pdfPageEnd": 87
     },
     {
       "chapterNo": 8,
       "title": "Dreams And Visions",
-      "wordCount": 2449,
+      "wordCount": 2455,
       "readMinutes": 14,
       "key": "books/receiving-gods-guidance/chapters/008.json",
-      "sizeBytes": 15823
+      "sizeBytes": 16157,
+      "pdfPageStart": 88,
+      "pdfPageEnd": 96
     },
     {
       "chapterNo": 9,
       "title": "Prophecies",
-      "wordCount": 1006,
+      "wordCount": 1011,
       "readMinutes": 6,
       "key": "books/receiving-gods-guidance/chapters/009.json",
-      "sizeBytes": 6300
+      "sizeBytes": 6331,
+      "pdfPageStart": 97,
+      "pdfPageEnd": 100
     },
     {
       "chapterNo": 10,
       "title": "Angels",
-      "wordCount": 652,
+      "wordCount": 641,
       "readMinutes": 4,
       "key": "books/receiving-gods-guidance/chapters/010.json",
-      "sizeBytes": 4371
+      "sizeBytes": 4157,
+      "pdfPageStart": 101,
+      "pdfPageEnd": 103
     },
     {
       "chapterNo": 11,
       "title": "Godly Counsel",
-      "wordCount": 1274,
+      "wordCount": 1290,
       "readMinutes": 8,
       "key": "books/receiving-gods-guidance/chapters/011.json",
-      "sizeBytes": 8359
+      "sizeBytes": 8647,
+      "pdfPageStart": 104,
+      "pdfPageEnd": 108
     },
     {
       "chapterNo": 12,
       "title": "The Renewed Mind",
-      "wordCount": 1448,
+      "wordCount": 1451,
       "readMinutes": 9,
       "key": "books/receiving-gods-guidance/chapters/012.json",
-      "sizeBytes": 9602
+      "sizeBytes": 9619,
+      "pdfPageStart": 109,
+      "pdfPageEnd": 114
     },
     {
       "chapterNo": 13,
       "title": "Times And Seasons",
-      "wordCount": 2028,
+      "wordCount": 2045,
       "readMinutes": 12,
       "key": "books/receiving-gods-guidance/chapters/013.json",
-      "sizeBytes": 12837
+      "sizeBytes": 13043,
+      "pdfPageStart": 115,
+      "pdfPageEnd": 122
     },
     {
       "chapterNo": 14,
       "title": "Circumstances And Divine Orchestrations",
-      "wordCount": 2937,
+      "wordCount": 2948,
       "readMinutes": 17,
       "key": "books/receiving-gods-guidance/chapters/014.json",
-      "sizeBytes": 18296
+      "sizeBytes": 18523,
+      "pdfPageStart": 123,
+      "pdfPageEnd": 132
     },
     {
       "chapterNo": 15,
       "title": "Putting It All Together",
-      "wordCount": 3912,
+      "wordCount": 3938,
       "readMinutes": 22,
       "key": "books/receiving-gods-guidance/chapters/015.json",
-      "sizeBytes": 24468
+      "sizeBytes": 24919,
+      "pdfPageStart": 133,
+      "pdfPageEnd": 146
     },
     {
       "chapterNo": 16,
@@ -143,7 +177,18 @@
       "wordCount": 711,
       "readMinutes": 4,
       "key": "books/receiving-gods-guidance/chapters/016.json",
-      "sizeBytes": 4353
+      "sizeBytes": 4353,
+      "pdfPageStart": 147,
+      "pdfPageEnd": 148
     }
-  ]
+  ],
+  "coverUrl": "https://pub-35706ce3e7154f6fb8085550acb8986f.r2.dev/books/receiving-gods-guidance/cover.webp",
+  "thumbUrl": "https://pub-35706ce3e7154f6fb8085550acb8986f.r2.dev/books/receiving-gods-guidance/thumb.webp",
+  "manifestUrl": "https://pub-35706ce3e7154f6fb8085550acb8986f.r2.dev/books/receiving-gods-guidance/manifest.json",
+  "downloadKey": "books/receiving-gods-guidance/bundle.json.gz",
+  "downloadUrl": "https://pub-35706ce3e7154f6fb8085550acb8986f.r2.dev/books/receiving-gods-guidance/bundle.json.gz",
+  "compression": "gzip",
+  "downloadSizeBytes": 79327,
+  "uncompressedSizeBytes": 254750,
+  "checksum": "e7b1558d1bf41b12a8d9af69c39bd36d03e9a1aaa228e81c4779bd580ca6946b"
 }

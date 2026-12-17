@@ -630,6 +630,10 @@ body {
    Reading Plans Design Tokens (Alabaster/Olive & Slate/AmberGold)
    ========================================================= */
 .fc-plans-scope {
+    --lit-shelf-panel: #242923;
+    --lit-shelf-halo: #28362b;
+    --lit-shelf-ring: #43553e;
+    --lit-shelf-shadow: #202720;
     --plan-canvas: #121314;
     --plan-card: #191b1d;
     --plan-tint: #212427;
@@ -657,6 +661,10 @@ body {
 html[data-mode="light"] .fc-plans-scope,
 html .fc-plans-scope[data-paper="light"],
 html[data-mode] .fc-plans-scope[data-paper="light"] {
+    --lit-shelf-panel: #efeee7;
+    --lit-shelf-halo: #e9ede2;
+    --lit-shelf-ring: #cfd8c5;
+    --lit-shelf-shadow: #dde1d5;
     --plan-canvas: #f9f8f6;
     --plan-card: #ffffff;
     --plan-tint: #f4f6f1;
@@ -757,4 +765,187 @@ html[data-mode] .fc-plans-scope[data-paper="midnight"] {
     --plan-footer: rgba(22, 33, 54, 0.96);
     background-color: var(--plan-canvas);
     color: var(--plan-text);
+}
+
+/* My Books Empty State One-Time Restrained Illustration Animation */
+.fc-lit-shelf-anim .fc-lit-book-in {
+    animation: fc-lit-book-enter 700ms cubic-bezier(.2, .7, .3, 1) both;
+    transform-box: fill-box;
+    transform-origin: bottom center;
+}
+.fc-lit-shelf-anim .fc-lit-b2 { animation-delay: 120ms; }
+.fc-lit-shelf-anim .fc-lit-b3 { animation-delay: 240ms; }
+.fc-lit-shelf-anim .fc-lit-b4 { animation-delay: 360ms; }
+.fc-lit-shelf-anim .fc-lit-plant {
+    transform-box: fill-box;
+    transform-origin: bottom center;
+    animation: fc-lit-plant-sway 1.5s 350ms ease-in-out 1 both;
+}
+.fc-lit-shelf-anim .fc-lit-spark {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: fc-lit-spark-in 900ms 500ms ease-out 1 both;
+}
+@keyframes fc-lit-book-enter {
+    from { opacity: 0; transform: translateY(-9px) rotate(-4deg); }
+    to { opacity: 1; transform: translateY(0) rotate(0); }
+}
+@keyframes fc-lit-plant-sway {
+    0%, 100% { transform: rotate(0); }
+    45% { transform: rotate(3deg); }
+    75% { transform: rotate(-2deg); }
+}
+@keyframes fc-lit-spark-in {
+    from { opacity: 0; transform: scale(.75); }
+    to { opacity: 1; transform: scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+    .fc-lit-shelf-anim .fc-lit-book-in,
+    .fc-lit-shelf-anim .fc-lit-plant,
+    .fc-lit-shelf-anim .fc-lit-spark,
+    .fc-lit-saved-anim *,
+    .fc-lit-finished-anim * {
+        animation: none !important;
+    }
+}
+
+/* Finished Empty State One-Time Entrance Animation */
+.fc-lit-finished-anim .fc-lit-fin-book {
+    animation: fc-lit-fin-rise 550ms cubic-bezier(.2, .8, .3, 1) both;
+}
+.fc-lit-finished-anim .fc-lit-fin-mid { animation-delay: 180ms; }
+.fc-lit-finished-anim .fc-lit-fin-top { animation-delay: 360ms; }
+.fc-lit-finished-anim .fc-lit-fin-plant {
+    transform-box: fill-box;
+    transform-origin: bottom center;
+    animation: fc-lit-fin-grow 750ms 650ms ease-out both;
+}
+.fc-lit-finished-anim .fc-lit-fin-medal {
+    animation: fc-lit-fin-rise 500ms 1050ms cubic-bezier(.2, .8, .3, 1) both;
+}
+.fc-lit-finished-anim .fc-lit-fin-check {
+    stroke-dasharray: 42;
+    animation: fc-lit-fin-draw 400ms 1450ms ease-out both;
+}
+.fc-lit-finished-anim .fc-lit-fin-sparkles {
+    animation: fc-lit-appear 450ms 1650ms both;
+}
+.fc-lit-finished-settled * {
+    animation: none !important;
+    stroke-dashoffset: 0;
+}
+@keyframes fc-lit-fin-rise {
+    from { opacity: 0; transform: translateY(18px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+@keyframes fc-lit-fin-grow {
+    from { opacity: 0; transform: scaleY(.15); }
+    to { opacity: 1; transform: scaleY(1); }
+}
+@keyframes fc-lit-fin-draw {
+    from { stroke-dashoffset: 42; }
+    to { stroke-dashoffset: 0; }
+}
+
+/* Saved Empty State One-Time Entrance Animation */
+.fc-lit-saved-anim .fc-lit-saved-enter {
+    animation: fc-lit-saved-enter 650ms cubic-bezier(.2, .8, .3, 1) both;
+}
+.fc-lit-saved-anim .fc-lit-note-enter {
+    animation-delay: 250ms;
+}
+.fc-lit-saved-anim .fc-lit-pen-in {
+    animation: fc-lit-saved-enter 600ms 400ms cubic-bezier(.2, .8, .3, 1) both;
+}
+.fc-lit-saved-anim .fc-lit-ribbon-in {
+    transform-box: fill-box;
+    transform-origin: top;
+    animation: fc-lit-reveal-y 400ms 800ms both;
+}
+.fc-lit-saved-anim .fc-lit-hl-in {
+    transform-box: fill-box;
+    transform-origin: left center;
+    animation: fc-lit-reveal-x 450ms 1150ms both;
+}
+.fc-lit-saved-anim .fc-lit-hl-second {
+    animation-delay: 1300ms;
+}
+.fc-lit-saved-anim .fc-lit-saved-spark {
+    animation: fc-lit-appear 500ms 1500ms both;
+}
+.fc-lit-saved-settled * {
+    animation: none !important;
+}
+@keyframes fc-lit-saved-enter {
+    from { opacity: 0; transform: translateY(18px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+@keyframes fc-lit-reveal-y {
+    from { transform: scaleY(0); }
+    to { transform: scaleY(1); }
+}
+@keyframes fc-lit-reveal-x {
+    from { transform: scaleX(0); }
+    to { transform: scaleX(1); }
+}
+@keyframes fc-lit-appear {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+.fc-shimmer-card {
+    position: relative;
+    overflow: hidden;
+}
+.fc-shimmer-card::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    transform: translateX(-100%);
+    background: linear-gradient(
+        90deg,
+        transparent 0%,
+        rgba(255, 255, 255, 0.08) 50%,
+        transparent 100%
+    );
+    animation: fc-shimmer-sweep 1.35s ease-in-out infinite;
+    pointer-events: none;
+}
+html[data-mode="light"] .fc-shimmer-card::after,
+html .fc-plans-scope[data-paper="light"] .fc-shimmer-card::after,
+html .fc-plans-scope[data-paper="parchment"] .fc-shimmer-card::after {
+    background: linear-gradient(
+        90deg,
+        transparent 0%,
+        rgba(255, 255, 255, 0.72) 50%,
+        transparent 100%
+    );
+}
+@keyframes fc-shimmer-sweep {
+    0% { transform: translateX(-100%); }
+    100% { transform: translateX(100%); }
+}
+
+.fc-indeterminate-bar {
+    animation: fc-progress-sweep 1.6s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+@keyframes fc-progress-sweep {
+    0% { transform: translateX(-60%); width: 45%; }
+    50% { transform: translateX(65%); width: 55%; }
+    100% { transform: translateX(180%); width: 45%; }
+}
+
+.fc-lit-pen-surface {
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    cursor: crosshair;
+}
+.fc-lit-marker {
+    border-radius: 3px;
+    padding: 1px 0;
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
+    transition: background-color 120ms ease;
 }

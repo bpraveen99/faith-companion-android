@@ -58,6 +58,7 @@ Release `2.0.0` transforms Faith Companion from a songbook-first app into a cohe
 ## 4. Post-2.0.0 Backlog (`2.0.x`)
 
 - [ ] **Admin-Curated Daily Verse (Replacing OurManna):** Replace the temporary OurManna daily verse feed with a custom Firestore/Admin scheduler (`dailyVerses` / `Admin → Bible OTA` or Devotionals) so the church can publish/curate its own daily or monthly Verse of the Day schedule (pre-synced for consistent offline + online reading across NKJV/KJV/తెలుగు).
+- [ ] **Immersive Daily Scripture Experience (Today's Walk Story Cards):** Upgrade the 3-step `Today's Walk` modal into a scenic 4-page full-screen story experience (`01 · Read` with **"Listen to Scripture"** audio playback → `02 · Understand` short devotional insight/meaning for the day's verse → `03 · Reflect` personal reflection prompt & private journal entry → `04 · Pray` guided verse-tailored prayer & completion), with distinct scenic photography and color moods per page.
 - [ ] **Reading Plan Streaks & Encouragement Milestones:** Add streak tracking for daily Reading Plan completion inside the `Plans` tab and completion screen (`fc_reading_plans_progress` consecutive-day tracker).
 - [ ] **Games** plugging cleanly into `Discover` & Streaks: Bible Quiz / `"Who Am I?"`, Verse Builder, Daily Bible Word, Bible Crossword
 - [ ] **Paid Audio Albums** (`/protected/...` R2 signed URLs via Worker + Firestore entitlements + Google Play Billing)

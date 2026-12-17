@@ -78,6 +78,11 @@ const Admin = ({ onBack }) => {
     const [topicsR2UrlInput, setTopicsR2UrlInput] = useState('');
     const [topicsCatalogLoading, setTopicsCatalogLoading] = useState(false);
 
+    // Books (Literature) Catalog OTA Publisher
+    const [booksCatalogJson, setBooksCatalogJson] = useState('');
+    const [booksR2UrlInput, setBooksR2UrlInput] = useState('');
+    const [booksCatalogLoading, setBooksCatalogLoading] = useState(false);
+
     const loadCurrentBibleCatalog = async () => {
         setBibleCatalogLoading(true);
         try {
@@ -256,6 +261,65 @@ const Admin = ({ onBack }) => {
             setMessage(`Publish failed: ${err.message}`);
         } finally {
             setTopicsCatalogLoading(false);
+        }
+    };
+
+    const loadCurrentBooksCatalog = async () => {
+        setBooksCatalogLoading(true);
+        try {
+            const snap = await getDoc(doc(db, 'booksConfig', 'catalog'));
+            if (snap.exists()) {
+                setBooksCatalogJson(JSON.stringify(snap.data(), null, 2));
+                setMessage('Loaded existing booksConfig/catalog from Firestore.');
+            } else {
+                setMessage('booksConfig/catalog does not exist yet — import books-catalog-seed.json below.');
+            }
+        } catch (err) {
+            setMessage(`Error loading Books catalog: ${err.message}`);
+        } finally {
+            setBooksCatalogLoading(false);
+        }
+    };
+
+    const handleApplyR2BaseToBooksCatalog = () => {
+        const cleanBase = booksR2UrlInput.trim().replace(/\/+$/, '');
+        if (!cleanBase || !booksCatalogJson.trim()) return;
+        try {
+            const parsed = JSON.parse(booksCatalogJson);
+            if (Array.isArray(parsed?.books)) {
+                parsed.books.forEach((book) => {
+                    if (book?.coverKey) book.coverUrl = `${cleanBase}/${book.coverKey.replace(/^\/+/, '')}`;
+                    if (book?.thumbKey) book.thumbUrl = `${cleanBase}/${book.thumbKey.replace(/^\/+/, '')}`;
+                    if (book?.manifestKey) book.manifestUrl = `${cleanBase}/${book.manifestKey.replace(/^\/+/, '')}`;
+                    if (book?.downloadKey) book.downloadUrl = `${cleanBase}/${book.downloadKey.replace(/^\/+/, '')}`;
+                });
+                setBooksCatalogJson(JSON.stringify(parsed, null, 2));
+                setMessage(`Applied ${cleanBase} to all Literature book assets.`);
+            }
+        } catch (err) {
+            setMessage(`Invalid JSON: ${err.message}`);
+        }
+    };
+
+    const handlePublishBooksCatalog = async (e) => {
+        e.preventDefault();
+        if (!booksCatalogJson.trim()) return;
+        setBooksCatalogLoading(true);
+        try {
+            const parsed = JSON.parse(booksCatalogJson);
+            if (!Array.isArray(parsed.books)) {
+                throw new Error('JSON must contain a "books" array.');
+            }
+            await setDoc(doc(db, 'booksConfig', 'catalog'), {
+                ...parsed,
+                catalogVersion: Number(parsed.catalogVersion || 1),
+                updatedAt: serverTimestamp(),
+            });
+            setMessage('Published booksConfig/catalog to Firestore!');
+        } catch (err) {
+            setMessage(`Publish failed: ${err.message}`);
+        } finally {
+            setBooksCatalogLoading(false);
         }
     };
 
@@ -558,7 +622,7 @@ const Admin = ({ onBack }) => {
 
 
             {/* Toggle Tabs */}
-            <div className="grid grid-cols-4 sm:grid-cols-8 gap-1 bg-white/5 p-1 rounded-xl mb-8">
+            <div className="grid grid-cols-3 sm:grid-cols-9 gap-1 bg-white/5 p-1 rounded-xl mb-8">
                 <button onClick={() => setActiveTab('song')} className={`py-2 rounded-lg font-medium text-[11px] flex flex-col items-center justify-center gap-1 transition-all ${activeTab === 'song' ? 'bg-accent-violet text-text-on-accent shadow-lg' : 'text-muted hover:bg-white/5 hover:text-white'}`}>
                     <Music size={14} /> Song
                 </button>
@@ -582,6 +646,9 @@ const Admin = ({ onBack }) => {
                 </button>
                 <button onClick={() => setActiveTab('topics')} className={`py-2 rounded-lg font-medium text-[11px] flex flex-col items-center justify-center gap-1 transition-all ${activeTab === 'topics' ? 'bg-purple-600 text-white shadow-lg' : 'text-muted hover:bg-white/5 hover:text-white'}`}>
                     <Bookmark size={14} /> Topics OTA
+                </button>
+                <button onClick={() => setActiveTab('books')} className={`py-2 rounded-lg font-medium text-[11px] flex flex-col items-center justify-center gap-1 transition-all ${activeTab === 'books' ? 'bg-amber-700 text-white shadow-lg' : 'text-muted hover:bg-white/5 hover:text-white'}`}>
+                    <BookOpen size={14} /> Books OTA
                 </button>
             </div>
 
@@ -1329,6 +1396,80 @@ const Admin = ({ onBack }) => {
                         className="w-full py-3 rounded-xl bg-purple-600 hover:bg-purple-500 disabled:opacity-50 text-white font-bold text-sm"
                     >
                         {topicsCatalogLoading ? 'Publishing...' : 'Publish topicsConfig/catalog'}
+                    </button>
+                </form>
+            )}
+
+            {activeTab === 'books' && (
+                <form onSubmit={handlePublishBooksCatalog} className="space-y-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                        <h2 className="text-lg font-bold text-white">Literature Books Catalog (Firestore)</h2>
+                        <div className="flex items-center gap-2">
+                            <button
+                                type="button"
+                                onClick={loadCurrentBooksCatalog}
+                                disabled={booksCatalogLoading}
+                                className="px-3 py-1.5 rounded-lg bg-white/10 text-xs font-bold text-white"
+                            >
+                                Load Existing
+                            </button>
+                            <label className="px-3 py-1.5 rounded-lg bg-amber-700/35 border border-amber-500/40 text-xs font-bold text-amber-200 cursor-pointer">
+                                Import Seed JSON
+                                <input
+                                    type="file"
+                                    accept=".json,application/json"
+                                    className="hidden"
+                                    onChange={(e) => {
+                                        const file = e.target.files?.[0];
+                                        if (!file) return;
+                                        const reader = new FileReader();
+                                        reader.onload = () => {
+                                            setBooksCatalogJson(String(reader.result || ''));
+                                            setMessage(`Loaded ${file.name} — verify R2 URLs & click Publish.`);
+                                        };
+                                        reader.readAsText(file);
+                                    }}
+                                />
+                            </label>
+                        </div>
+                    </div>
+
+                    <div className="flex gap-2">
+                        <input
+                            type="url"
+                            value={booksR2UrlInput}
+                            onChange={(e) => setBooksR2UrlInput(e.target.value)}
+                            placeholder="https://pub-xxxx.r2.dev"
+                            className="flex-1 bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-xs text-white"
+                        />
+                        <button
+                            type="button"
+                            onClick={handleApplyR2BaseToBooksCatalog}
+                            className="px-3 py-2 rounded-xl bg-white/10 text-xs font-bold text-white shrink-0"
+                        >
+                            Apply R2 URL
+                        </button>
+                    </div>
+
+                    <div>
+                        <label className="block text-xs font-bold text-muted uppercase tracking-wider mb-2">
+                            booksConfig/catalog JSON
+                        </label>
+                        <textarea
+                            rows={12}
+                            value={booksCatalogJson}
+                            onChange={(e) => setBooksCatalogJson(e.target.value)}
+                            placeholder="Import ../LiteratureBuild/r2/books-catalog-seed.json or click Load Existing"
+                            className="w-full bg-white/5 border border-white/10 rounded-xl p-3 text-white font-mono text-xs focus:outline-none focus:border-amber-400"
+                        />
+                    </div>
+
+                    <button
+                        type="submit"
+                        disabled={booksCatalogLoading || !booksCatalogJson.trim()}
+                        className="w-full py-3 rounded-xl bg-amber-700 hover:bg-amber-600 disabled:opacity-50 text-white font-bold text-sm"
+                    >
+                        {booksCatalogLoading ? 'Publishing...' : 'Publish booksConfig/catalog'}
                     </button>
                 </form>
             )}

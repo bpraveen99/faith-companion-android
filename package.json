@@ -7,7 +7,11 @@
     "dev": "vite",
     "build": "vite build",
     "lint": "eslint .",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "books:export": "node scripts/prepare-books.mjs --export-source",
+    "books:build": "node scripts/prepare-books.mjs --sync-starter --sync-public",
+    "books:seed": "node scripts/seed-books-firestore.mjs",
+    "literature:studio": "node scripts/literature-studio.mjs"
   },
   "dependencies": {
     "@capacitor-community/fcm": "^6.0.0",

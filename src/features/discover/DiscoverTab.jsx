@@ -407,6 +407,10 @@ const DiscoverTab = ({
       <LiteratureHub
         isOpen={activeHub === 'literature'}
         onClose={() => setActiveHub(null)}
+        onReadVerseInBible={(ref) => {
+          setActiveHub(null);
+          onNavigateBibleRef?.(ref);
+        }}
       />
 
       <KidsZone

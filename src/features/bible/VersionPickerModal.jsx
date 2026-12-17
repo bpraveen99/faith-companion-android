@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import {
   X,
   Download,
@@ -350,7 +351,7 @@ const VersionPickerModal = ({
     );
   };
 
-  return (
+  const modalUi = (
     <div className="fixed inset-0 z-[1650] bg-black/70 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4 animate-fade-in">
       <div className="w-full max-w-md fc-solid rounded-t-[28px] sm:rounded-[28px] max-h-[86vh] flex flex-col overflow-hidden shadow-2xl">
         <div className="px-5 py-4 border-b border-[var(--surface-border)] flex items-center justify-between gap-2">
@@ -408,6 +409,8 @@ const VersionPickerModal = ({
       </div>
     </div>
   );
+
+  return typeof document !== 'undefined' ? createPortal(modalUi, document.body) : modalUi;
 };
 
 export default VersionPickerModal;
