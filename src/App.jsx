@@ -776,6 +776,16 @@ function AppShell() {
       setActiveTab('discover');
       return;
     }
+    if (tab === 'discover' && opts?.section === 'literature') {
+      setPendingDiscoverTarget({
+        section: 'literature',
+        bookId: opts?.bookId || null,
+        chapterNo: opts?.chapterNo || null,
+        nonce: Date.now(),
+      });
+      setActiveTab('discover');
+      return;
+    }
     if (tab === 'bible' && opts?.ref) {
       setPendingBibleRef(opts.ref);
     }

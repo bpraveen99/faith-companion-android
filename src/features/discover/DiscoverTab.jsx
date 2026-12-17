@@ -41,6 +41,7 @@ const DiscoverTab = ({
   const [devotionalScreen, setDevotionalScreen] = useState('hub'); // 'hub' | 'streams' | 'bread'
   const [selectedTopicId, setSelectedTopicId] = useState(null);
   const [initialPlanId, setInitialPlanId] = useState(null);
+  const [initialBookTarget, setInitialBookTarget] = useState(null);
   const [streamsLang, setStreamsLang] = useState(() => localStorage.getItem('streams_lang') || 'en');
   const [topicsCatalog, setTopicsCatalog] = useState(() => getCachedTopicsCatalogSnapshot());
 
@@ -58,6 +59,14 @@ const DiscoverTab = ({
     if (initialTarget?.section === 'plans') {
       setInitialPlanId(initialTarget.planId || null);
       setActiveHub('plans');
+      onConsumeTarget?.();
+    } else if (initialTarget?.section === 'literature') {
+      setInitialBookTarget(
+        initialTarget.bookId
+          ? { bookId: initialTarget.bookId, chapterNo: initialTarget.chapterNo || 1 }
+          : null
+      );
+      setActiveHub('literature');
       onConsumeTarget?.();
     }
   }, [initialTarget, onConsumeTarget]);
@@ -406,9 +415,15 @@ const DiscoverTab = ({
 
       <LiteratureHub
         isOpen={activeHub === 'literature'}
-        onClose={() => setActiveHub(null)}
+        initialTarget={initialBookTarget}
+        onConsumeTarget={() => setInitialBookTarget(null)}
+        onClose={() => {
+          setActiveHub(null);
+          setInitialBookTarget(null);
+        }}
         onReadVerseInBible={(ref) => {
           setActiveHub(null);
+          setInitialBookTarget(null);
           onNavigateBibleRef?.(ref);
         }}
       />

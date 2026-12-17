@@ -467,7 +467,7 @@ const fetchBookChapter = async (manifest, chMeta) => {
 /**
  * Christian Literature Shelf, Book Intro / TOC & Shared JSON Chapter Reader.
  */
-const LiteratureHub = ({ isOpen, onClose, onReadVerseInBible }) => {
+const LiteratureHub = ({ isOpen, onClose, onReadVerseInBible, initialTarget = null, onConsumeTarget }) => {
   const { tracksById, playTrack } = useAudioPlayer();
 
   const initialSnapshot = useMemo(() => getCachedBooksCatalogSnapshot(), []);
@@ -576,6 +576,20 @@ const LiteratureHub = ({ isOpen, onClose, onReadVerseInBible }) => {
       if (snap?.featuredWorkIds?.length) setFeaturedWorkIds(snap.featuredWorkIds);
     });
   }, [isOpen]);
+
+  useEffect(() => {
+    if (!isOpen || !initialTarget?.bookId) return;
+    const bookId = initialTarget.bookId;
+    const chapterNo = Number(initialTarget.chapterNo) || 1;
+    const matched =
+      books.find((b) => b.id === bookId) ||
+      (bookId === starterManifest.id
+        ? { ...starterManifest, _fromLocal: true }
+        : { id: bookId });
+    onConsumeTarget?.();
+    openBookAtChapter(matched, chapterNo, { resumeFromSaved: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen, initialTarget]);
 
   // Keep screen awake & sync Android immersive system bars while chapter reader is active
   const inReader = Boolean(isOpen && selectedManifest && activeChapterNo !== null);

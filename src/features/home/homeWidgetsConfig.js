@@ -3,8 +3,7 @@ import { parseBibleReference } from '../bible/bibleStorage';
 export const DEFAULT_HOME_WIDGETS = [
     { id: 'votd', label: 'Verse of the Day', desc: 'Daily Scripture card with Read, Save & Share', enabled: true },
     { id: 'devotionals', label: "Today's Devotionals", desc: 'Streams in the Desert (EN/TE) & Daily Bread', enabled: true },
-    { id: 'resume', label: 'Continue Your Journey', desc: 'Quick jump back into Song, Bible or Book', enabled: true },
-    { id: 'plan', label: 'Active Reading Plan', desc: 'Daily Scripture checklist & progress', enabled: true },
+    { id: 'resume', label: 'Continue Your Journey', desc: 'Resume Bible, Literature, active Plan, or Song', enabled: true },
     { id: 'prayer', label: 'Prayer Wall Community', desc: 'Praying count & quick Share Prayer button', enabled: false },
 ];
 

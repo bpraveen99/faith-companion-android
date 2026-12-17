@@ -31,8 +31,11 @@ import TodaysWalkModal from '../features/home/TodaysWalkModal';
 import VerseArchiveModal from '../features/home/VerseArchiveModal';
 import { loadPlansState } from '../features/plans/plansStorage';
 import { getCachedPlansCatalogSnapshot, resolvePlanLocale } from '../features/plans/plansCatalogService';
-import { getBookProgressMap, normalizeBookProgress } from '../features/literature/literatureStudyStorage';
+import { getBookProgressMap, normalizeBookProgress, computeBookProgressPct } from '../features/literature/literatureStudyStorage';
 import { getCachedBooksCatalogSnapshot } from '../features/literature/booksCatalogService';
+import BookCover from '../features/literature/BookCover';
+import starterManifest from '../features/literature/starterManifest.json';
+import { PlanCoverImage } from '../features/plans/planUiUtils';
 import { getStreakData, getCurrentBadge, clearJustEarnedBadge } from '../utils/streakStorage';
 import Toast from '../components/Toast';
 
@@ -710,6 +713,7 @@ const Home = ({ onSongClick, userName, onProfileClick, onSongSelect, lastReadSon
     const [bibleCatalog, setBibleCatalog] = useState(
         () => getCachedCatalogSnapshot()?.translations || DEFAULT_TRANSLATIONS
     );
+    const [showAllJourney, setShowAllJourney] = useState(false);
     const [installedBiblesVersion, setInstalledBiblesVersion] = useState(0);
     const votdMenuRef = useRef(null);
 
@@ -1983,6 +1987,11 @@ const Home = ({ onSongClick, userName, onProfileClick, onSongSelect, lastReadSon
                 const biblePrefs = hasVisitedBible ? getBiblePrefs() : null;
                 const lastPos = biblePrefs?.lastPosition;
                 const bibleBookName = lastPos?.osis ? (BOOKS_BY_OSIS[lastPos.osis]?.name || lastPos.osis) : null;
+                const activeTranslationId = biblePrefs?.translationId || 'nkjv';
+                const activeTranslationObj = [...bibleCatalog, ...DEFAULT_TRANSLATIONS].find(
+                    (t) => t.id === activeTranslationId
+                );
+                const bibleShort = activeTranslationObj?.shortName || activeTranslationId.toUpperCase();
 
                 let lastBookResume = null;
                 try {
@@ -1994,163 +2003,250 @@ const Home = ({ onSongClick, userName, onProfileClick, onSongSelect, lastReadSon
                     const picked = candidates[0];
                     if (picked) {
                         const catalogBooks = getCachedBooksCatalogSnapshot().books || [];
-                        const matchedBook = catalogBooks.find((b) => b.id === picked.id);
+                        const matchedBook =
+                            catalogBooks.find((b) => b.id === picked.id) ||
+                            (picked.id === starterManifest.id ? { ...starterManifest, _fromLocal: true } : null);
+                        const ch = Number(picked.prog.chapterNo) || 1;
+                        const totalChapters = Number(
+                            matchedBook?.totalChapters || matchedBook?.chapters?.length || 0
+                        );
+                        const rawPct = totalChapters > 0 ? computeBookProgressPct(picked.prog, totalChapters) : null;
+                        const safePct = rawPct !== null ? Math.min(99, Math.max(0, rawPct)) : null;
+
                         lastBookResume = {
                             id: picked.id,
+                            bookObj: matchedBook || { id: picked.id, title: picked.id.replace(/[-_]+/g, ' ') },
                             title: matchedBook?.title || picked.id.replace(/[-_]+/g, ' '),
-                            ch: Number(picked.prog.chapterNo) || 1,
+                            ch,
+                            pct: totalChapters > 1 ? safePct : null,
                         };
                     }
                 } catch { }
 
-                const hasAnyResume = Boolean(
-                    (showContinueReading && displayedSong) ||
-                    (bibleBookName && lastPos?.chapter) ||
-                    lastBookResume
-                );
+                let activePlanResume = null;
+                try {
+                    const plansData = loadPlansState();
+                    const plansCatalog = getCachedPlansCatalogSnapshot();
+                    const plansListAll = plansCatalog?.plansList || [];
+                    const activeEntries = Object.entries(plansData.activePlans || {})
+                        .map(([pid, entry]) => {
+                            const meta = plansListAll.find((p) => p.id === pid);
+                            return { pid, entry, meta };
+                        })
+                        .filter(({ entry, meta }) => {
+                            if (!entry?.started || !meta) return false;
+                            return (entry.completedDays || []).length < Number(meta.daysTotal || 1);
+                        })
+                        .sort(
+                            (a, b) =>
+                                (b.entry.lastOpenedAt || b.entry.startedAt || 0) -
+                                (a.entry.lastOpenedAt || a.entry.startedAt || 0)
+                        );
+                    const pickedPlan = activeEntries[0];
+                    if (pickedPlan) {
+                        const { entry, meta } = pickedPlan;
+                        const resolvedPlan = {
+                            ...meta,
+                            ...resolvePlanLocale(meta, entry.preferredLanguage),
+                        };
+                        const daysTotal = Math.max(1, Number(resolvedPlan.daysTotal || 1));
+                        const daysDone = (entry.completedDays || []).length;
+                        const pctDone = Math.min(99, Math.max(0, Math.round((daysDone / daysTotal) * 100)));
+                        activePlanResume = {
+                            id: resolvedPlan.id,
+                            title: resolvedPlan.title,
+                            currentDay: Number(entry.currentDay) || 1,
+                            daysDone,
+                            daysTotal,
+                            pctDone,
+                            coverUrl: resolvedPlan.coverUrl,
+                            localCoverFallback: resolvedPlan.localCoverFallback,
+                        };
+                    }
+                } catch { }
 
-                if (!hasAnyResume) return null;
+                const journeyItems = [];
 
-                return (
-                    <div key="resume" className="space-y-2">
-                        <div className="text-xs font-bold uppercase tracking-wide text-text-muted px-0.5">
-                            Continue your journey
-                        </div>
-                        <div className="fc-card rounded-2xl overflow-hidden divide-y divide-[var(--surface-border)]">
-                            {showContinueReading && displayedSong && (
-                                <button
-                                    type="button"
-                                    onClick={openDisplayedSong}
-                                    className="w-full px-3.5 py-3 flex items-center justify-between gap-3 text-left transition hover:bg-[var(--surface-elevated)] active:bg-[var(--surface-elevated)] focus:outline-none"
-                                >
-                                    <div className="flex items-center gap-3 min-w-0">
-                                        <span className="w-9 h-9 rounded-xl fc-accent-soft flex items-center justify-center shrink-0">
-                                            <Music size={16} />
-                                        </span>
-                                        <div className="min-w-0">
-                                            <div className="text-sm font-extrabold text-text-main truncate">
-                                                {currentDisplayTitle}
-                                            </div>
-                                            <div className="text-xs text-text-muted truncate">
-                                                {displayedSong.category || 'Song'} {displayedSong.number ? `· #${displayedSong.number}` : ''}
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <ChevronRight size={16} className="text-text-muted shrink-0" />
-                                </button>
-                            )}
-                            {bibleBookName && lastPos?.chapter && (
-                                <button
-                                    type="button"
-                                    onClick={() => onNavigateTab?.('bible')}
-                                    className="w-full px-3.5 py-3 flex items-center justify-between gap-3 text-left transition hover:bg-[var(--surface-elevated)] active:bg-[var(--surface-elevated)] focus:outline-none"
-                                >
-                                    <div className="flex items-center gap-3 min-w-0">
-                                        <span
-                                            className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0"
-                                            style={{ background: 'var(--gold-soft)', color: 'var(--gold-ink)' }}
-                                        >
-                                            <BookOpen size={16} />
-                                        </span>
-                                        <div className="min-w-0">
-                                            <div className="text-sm font-extrabold text-text-main truncate">
-                                                {bibleBookName} {lastPos.chapter}
-                                            </div>
-                                            <div className="text-xs text-text-muted truncate">Continue reading · Holy Bible</div>
-                                        </div>
-                                    </div>
-                                    <ChevronRight size={16} className="text-text-muted shrink-0" />
-                                </button>
-                            )}
-                            {lastBookResume && (
-                                <button
-                                    type="button"
-                                    onClick={() => onNavigateTab?.('discover')}
-                                    className="w-full px-3.5 py-3 flex items-center justify-between gap-3 text-left transition hover:bg-[var(--surface-elevated)] active:bg-[var(--surface-elevated)] focus:outline-none"
-                                >
-                                    <div className="flex items-center gap-3 min-w-0">
-                                        <span className="w-9 h-9 rounded-xl fc-accent-soft flex items-center justify-center shrink-0">
-                                            <Book size={16} />
-                                        </span>
-                                        <div className="min-w-0">
-                                            <div className="text-sm font-extrabold text-text-main truncate">
-                                                {lastBookResume.title}
-                                            </div>
-                                            <div className="text-xs text-text-muted truncate">
-                                                Chapter {lastBookResume.ch}
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <ChevronRight size={16} className="text-text-muted shrink-0" />
-                                </button>
-                            )}
-                        </div>
-                    </div>
-                );
-            }
-
-            case 'plan': {
-                const plansData = loadPlansState();
-                const plansCatalog = getCachedPlansCatalogSnapshot();
-                const plansListAll = plansCatalog?.plansList || [];
-                const activeEntries = Object.entries(plansData.activePlans || {}).filter(([pid, e]) => {
-                    if (!e?.started) return false;
-                    const meta = plansListAll.find((p) => p.id === pid);
-                    return meta && (e.completedDays || []).length < Number(meta.daysTotal || 1);
-                });
-                const firstActive = activeEntries[0];
-                const activeRaw = firstActive
-                    ? plansListAll.find((p) => p.id === firstActive[0])
-                    : null;
-                const featuredRaw = plansListAll.find((p) =>
-                    (plansCatalog?.featuredPlanIds || []).includes(p.id)
-                ) || plansListAll[0];
-
-                const resolvedPlan = activeRaw
-                    ? { ...activeRaw, ...resolvePlanLocale(activeRaw, firstActive[1]?.preferredLanguage) }
-                    : featuredRaw
-                        ? { ...featuredRaw, ...resolvePlanLocale(featuredRaw) }
-                        : null;
-
-                const isUserActive = Boolean(activeRaw && firstActive);
-                const daysDone = isUserActive ? (firstActive[1].completedDays || []).length : 0;
-                const pctDone = isUserActive && resolvedPlan
-                    ? Math.min(100, Math.round((daysDone / Math.max(1, resolvedPlan.daysTotal)) * 100))
-                    : 0;
-
-                return (
-                    <button
-                        key="plan"
-                        type="button"
-                        onClick={() => onNavigateTab?.('discover', { section: 'plans', planId: resolvedPlan?.id || null })}
-                        className="w-full text-left fc-card rounded-2xl p-3.5 space-y-2 transition active:scale-[0.99] focus:outline-none"
-                    >
-                        <div className="flex items-center justify-between gap-2 text-xs">
-                            <span className="inline-flex items-center gap-1.5 font-bold" style={{ color: 'var(--mint-ink)' }}>
-                                <Calendar size={13} />
-                                <span>
-                                    {isUserActive
-                                        ? `Reading Plan · Day ${firstActive[1].currentDay || 1} of ${resolvedPlan.daysTotal}`
-                                        : 'Reading Plan · Featured'}
-                                </span>
+                if (bibleBookName && lastPos?.chapter) {
+                    journeyItems.push({
+                        id: 'bible',
+                        category: 'Holy Bible',
+                        categoryColor: 'var(--gold-ink)',
+                        title: `${bibleBookName} ${lastPos.chapter}`,
+                        meta: `${bibleShort} · Continue reading`,
+                        progressPct: null,
+                        progressColor: 'var(--gold-ink)',
+                        thumbnail: (
+                            <span
+                                className="w-12 h-12 rounded-xl flex items-center justify-center shrink-0"
+                                style={{ background: 'var(--gold-soft)', color: 'var(--gold-ink)' }}
+                                aria-hidden="true"
+                            >
+                                <BookOpen size={20} />
                             </span>
-                            <span className="font-bold" style={{ color: 'var(--accent-primary)' }}>
-                                {isUserActive ? 'Continue →' : 'Explore →'}
-                            </span>
-                        </div>
-                        <div className="flex items-center justify-between gap-3">
-                            <div className="min-w-0 flex-1">
-                                <div className="text-sm font-extrabold text-text-main truncate">
-                                    {resolvedPlan ? resolvedPlan.title : '30 Days of Prayer · Guided Plan'}
-                                </div>
-                                <div className="text-xs text-text-muted truncate">
-                                    {isUserActive
-                                        ? `${pctDone}% completed · Tap to read today`
-                                        : (resolvedPlan?.tagline || 'Daily Scripture readings & reflections')}
-                                </div>
+                        ),
+                        onClick: () => onNavigateTab?.('bible'),
+                    });
+                }
+
+                if (lastBookResume) {
+                    journeyItems.push({
+                        id: `lit-${lastBookResume.id}`,
+                        category: 'Literature',
+                        categoryColor: 'var(--accent-primary)',
+                        title: lastBookResume.title,
+                        meta:
+                            lastBookResume.pct !== null
+                                ? `Chapter ${lastBookResume.ch} · ${lastBookResume.pct}% read`
+                                : `Chapter ${lastBookResume.ch}`,
+                        progressPct: lastBookResume.pct,
+                        progressColor: 'var(--accent-primary)',
+                        thumbnail: (
+                            <div className="w-11 h-14 rounded-lg overflow-hidden shrink-0 shadow-sm border border-[var(--surface-border)]">
+                                <BookCover
+                                    book={lastBookResume.bookObj}
+                                    useThumb
+                                    className="w-full h-full object-cover"
+                                    iconSize={16}
+                                />
                             </div>
+                        ),
+                        onClick: () =>
+                            onNavigateTab?.('discover', {
+                                section: 'literature',
+                                bookId: lastBookResume.id,
+                                chapterNo: lastBookResume.ch,
+                            }),
+                    });
+                }
+
+                if (activePlanResume) {
+                    journeyItems.push({
+                        id: `plan-${activePlanResume.id}`,
+                        category: 'Reading Plan',
+                        categoryColor: 'var(--mint-ink)',
+                        title: activePlanResume.title,
+                        meta: `Day ${activePlanResume.currentDay} · ${activePlanResume.daysDone} of ${activePlanResume.daysTotal} days completed`,
+                        progressPct: activePlanResume.pctDone,
+                        progressColor: 'var(--mint-ink)',
+                        thumbnail:
+                            activePlanResume.coverUrl || activePlanResume.localCoverFallback ? (
+                                <PlanCoverImage
+                                    coverUrl={activePlanResume.coverUrl}
+                                    localCoverFallback={activePlanResume.localCoverFallback}
+                                    className="w-12 h-12 rounded-xl object-cover shrink-0 shadow-sm border border-[var(--surface-border)]"
+                                />
+                            ) : (
+                                <span
+                                    className="w-12 h-12 rounded-xl flex items-center justify-center shrink-0"
+                                    style={{ background: 'var(--mint-soft)', color: 'var(--mint-ink)' }}
+                                    aria-hidden="true"
+                                >
+                                    <Calendar size={20} />
+                                </span>
+                            ),
+                        onClick: () =>
+                            onNavigateTab?.('discover', {
+                                section: 'plans',
+                                planId: activePlanResume.id,
+                            }),
+                    });
+                }
+
+                if (showContinueReading && displayedSong) {
+                    journeyItems.push({
+                        id: `song-${displayedSong.id || displayedSong.number || 'last'}`,
+                        category: 'Songbook',
+                        categoryColor: 'var(--accent-primary)',
+                        title: currentDisplayTitle,
+                        meta: `${displayedSong.category || 'Song'}${displayedSong.number ? ` · #${displayedSong.number}` : ''}`,
+                        progressPct: null,
+                        progressColor: 'var(--accent-primary)',
+                        thumbnail: (
+                            <span
+                                className="w-12 h-12 rounded-xl fc-accent-soft flex items-center justify-center shrink-0"
+                                aria-hidden="true"
+                            >
+                                <Music size={19} />
+                            </span>
+                        ),
+                        onClick: openDisplayedSong,
+                    });
+                }
+
+                if (journeyItems.length === 0) return null;
+
+                const hasHiddenItems = journeyItems.length > 3;
+                const visibleItems = showAllJourney ? journeyItems : journeyItems.slice(0, 3);
+
+                return (
+                    <section key="resume" className="space-y-3">
+                        <div className="flex items-center justify-between gap-3">
+                            <div className="min-w-0">
+                                <h2 className="text-xl font-extrabold text-text-main tracking-tight leading-tight">
+                                    Continue Your Journey
+                                </h2>
+                                <p className="text-xs font-medium text-text-muted mt-0.5">
+                                    Pick up where you left off
+                                </p>
+                            </div>
+                            {hasHiddenItems && (
+                                <button
+                                    type="button"
+                                    onClick={() => setShowAllJourney((v) => !v)}
+                                    className="min-h-[36px] px-3 py-1 rounded-full fc-card border border-[var(--surface-border)] text-xs font-bold shrink-0 active:scale-95 transition focus:outline-none"
+                                    style={{ color: 'var(--accent-primary)' }}
+                                >
+                                    {showAllJourney ? 'Show less' : 'View all'}
+                                </button>
+                            )}
                         </div>
-                    </button>
+
+                        <div className="fc-card border border-[var(--surface-border)] rounded-[20px] overflow-hidden divide-y divide-[var(--surface-border)] shadow-sm">
+                            {visibleItems.map((item) => (
+                                <button
+                                    key={item.id}
+                                    type="button"
+                                    onClick={item.onClick}
+                                    aria-label={`${item.category}: ${item.title}, ${item.meta}`}
+                                    className="w-full px-3.5 py-3.5 flex items-center justify-between gap-3 text-left transition hover:bg-[var(--surface-elevated)] active:bg-[var(--surface-elevated)] focus:outline-none"
+                                >
+                                    <div className="flex items-center gap-3.5 min-w-0 flex-1">
+                                        {item.thumbnail}
+                                        <div className="min-w-0 flex-1">
+                                            <p
+                                                className="text-[11px] font-bold uppercase tracking-wider leading-tight"
+                                                style={{ color: item.categoryColor }}
+                                            >
+                                                {item.category}
+                                            </p>
+                                            <h3 className="text-[15.5px] font-extrabold text-text-main leading-snug mt-0.5">
+                                                {item.title}
+                                            </h3>
+                                            <p className="text-[12.5px] text-text-muted mt-0.5 leading-snug">
+                                                {item.meta}
+                                            </p>
+                                            {item.progressPct !== null && (
+                                                <div
+                                                    className="mt-2 h-1 w-full max-w-[200px] rounded-full bg-black/10 dark:bg-white/10 overflow-hidden"
+                                                    aria-hidden="true"
+                                                >
+                                                    <div
+                                                        className="h-full rounded-full transition-all"
+                                                        style={{
+                                                            width: `${item.progressPct}%`,
+                                                            backgroundColor: item.progressColor,
+                                                        }}
+                                                    />
+                                                </div>
+                                            )}
+                                        </div>
+                                    </div>
+                                    <ChevronRight size={17} className="text-text-muted shrink-0" aria-hidden="true" />
+                                </button>
+                            ))}
+                        </div>
+                    </section>
                 );
             }
 
