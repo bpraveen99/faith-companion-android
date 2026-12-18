@@ -58,6 +58,7 @@ const DevotionalReader = ({
   isOpen,
   initialScreen = 'streams',
   initialLang = 'en',
+  initialDate = null,
   onLangChange,
   onClose,
   onReadVerseInBible,
@@ -90,6 +91,7 @@ const DevotionalReader = ({
     if (isOpen) {
       setScreen(initialScreen || 'streams');
       if (initialLang) setStreamsLang(initialLang);
+      setActiveDate(initialDate || todayKey);
       setCalendarSource(initialScreen === 'bread' ? 'bread' : 'streams');
       setShowDisplaySheet(false);
       setShowShareCardModal(false);
@@ -100,7 +102,7 @@ const DevotionalReader = ({
     return () => {
       document.body.style.overflow = 'unset';
     };
-  }, [isOpen, initialScreen, initialLang]);
+  }, [isOpen, initialScreen, initialLang, initialDate]);
 
   useEffect(() => {
     saveDevotionalReaderPrefs(prefs);

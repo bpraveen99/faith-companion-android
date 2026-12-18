@@ -578,16 +578,30 @@ const LiteratureHub = ({ isOpen, onClose, onReadVerseInBible, initialTarget = nu
   }, [isOpen]);
 
   useEffect(() => {
-    if (!isOpen || !initialTarget?.bookId) return;
-    const bookId = initialTarget.bookId;
-    const chapterNo = Number(initialTarget.chapterNo) || 1;
-    const matched =
-      books.find((b) => b.id === bookId) ||
-      (bookId === starterManifest.id
-        ? { ...starterManifest, _fromLocal: true }
-        : { id: bookId });
-    onConsumeTarget?.();
-    openBookAtChapter(matched, chapterNo, { resumeFromSaved: true });
+    if (!isOpen || !initialTarget) return;
+    if (initialTarget.bookId) {
+      const bookId = initialTarget.bookId;
+      const chapterNo = Number(initialTarget.chapterNo) || 1;
+      const matched =
+        books.find((b) => b.id === bookId) ||
+        (bookId === starterManifest.id
+          ? { ...starterManifest, _fromLocal: true }
+          : { id: bookId });
+      onConsumeTarget?.();
+      if (initialTarget.openDetailsOnly) {
+        setActiveChapterNo(null);
+        setChapterData(null);
+        openBook(matched);
+      } else {
+        openBookAtChapter(matched, chapterNo, { resumeFromSaved: true });
+      }
+    } else if (initialTarget.tab) {
+      onConsumeTarget?.();
+      setActiveChapterNo(null);
+      setChapterData(null);
+      setSelectedManifest(null);
+      handleTabChange(initialTarget.tab);
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen, initialTarget]);
 

@@ -14,6 +14,7 @@ import {
   ArrowRight,
   Sun,
   Moon,
+  Check,
 } from 'lucide-react';
 import ChapterLoadingState from '../literature/ChapterLoadingState';
 import {
@@ -180,7 +181,9 @@ const BibleTab = ({
   // Handle incoming cross-feature verse navigation ("Read in Bible ->" / Plans deep-link)
   useEffect(() => {
     if (!externalRefJump) return;
-    if (typeof externalRefJump === 'object' && externalRefJump.osis && externalRefJump.chapter) {
+    if (typeof externalRefJump === 'object' && externalRefJump.openCollections) {
+      setShowCollections(true);
+    } else if (typeof externalRefJump === 'object' && externalRefJump.osis && externalRefJump.chapter) {
       const startV = externalRefJump.verse ? Number(externalRefJump.verse) : null;
       const endV = externalRefJump.endVerse ? Number(externalRefJump.endVerse) : startV;
       navigateToPassage(externalRefJump.osis, Number(externalRefJump.chapter), startV, endV);
@@ -577,13 +580,90 @@ const BibleTab = ({
   const isFirstChapterOfBible = osis === 'GEN' && chapter === 1;
   stepChapterRef.current = stepChapter;
 
+  const activeBiblePaper = isDarkTheme
+    ? prefs.darkPaper || 'default'
+    : prefs.lightPaper || 'default';
+
+  // Apply selected paperback reading theme on root while standalone Bible Reader is active
+  useEffect(() => {
+    if (isEmbedded || typeof document === 'undefined') return undefined;
+    if (activeBiblePaper && activeBiblePaper !== 'default') {
+      document.documentElement.setAttribute('data-bible-paper', activeBiblePaper);
+    } else {
+      document.documentElement.removeAttribute('data-bible-paper');
+    }
+    return () => {
+      document.documentElement.removeAttribute('data-bible-paper');
+    };
+  }, [isEmbedded, activeBiblePaper]);
+
   // Close floating Aa popover automatically if entering immersive reading
   useEffect(() => {
     if (isImmersiveReading) setShowAa(false);
   }, [isImmersiveReading]);
 
+  const paperStyleOptions = !isDarkTheme
+    ? [
+        {
+          id: 'default',
+          label: 'Default',
+          bg: '#ffffff',
+          border: '#dcd7ec',
+          line: '#23243b',
+          accent: '#7c3aed',
+          checkText: '#ffffff',
+        },
+        {
+          id: 'light',
+          label: 'Alabaster',
+          bg: '#f9f8f6',
+          border: '#dad4ca',
+          line: '#2d312c',
+          accent: '#3d4f32',
+          checkText: '#ffffff',
+        },
+        {
+          id: 'parchment',
+          label: 'Parchment',
+          bg: '#f6efe2',
+          border: '#dccbb2',
+          line: '#3d3022',
+          accent: '#8b5a19',
+          checkText: '#ffffff',
+        },
+      ]
+    : [
+        {
+          id: 'default',
+          label: 'Divine',
+          bg: '#151128',
+          border: '#2e274d',
+          line: '#e8e5f5',
+          accent: '#a78bfa',
+          checkText: '#151128',
+        },
+        {
+          id: 'dark',
+          label: 'Slate Gold',
+          bg: '#141618',
+          border: '#2f3339',
+          line: '#d6d4ce',
+          accent: '#e2a84b',
+          checkText: '#121314',
+        },
+        {
+          id: 'midnight',
+          label: 'Midnight',
+          bg: '#10192b',
+          border: '#293c5e',
+          line: '#dbe6f7',
+          accent: '#60a5fa',
+          checkText: '#0b1424',
+        },
+      ];
+
   const renderAaControls = (showHeaderClose = false) => (
-    <div className="space-y-2.5">
+    <div className="space-y-3">
       {showHeaderClose && (
         <div className="flex items-center justify-between text-[11px] font-extrabold uppercase tracking-wider text-text-muted pb-1 border-b border-[var(--surface-border)]">
           <span>Reading Display</span>
@@ -637,6 +717,71 @@ const BibleTab = ({
           </button>
         </div>
       </div>
+
+      {!isEmbedded && (
+        <div className="pt-2 border-t border-[var(--surface-border)] space-y-2">
+          <span className="block text-[10px] font-extrabold uppercase tracking-wider text-text-muted">
+            {!isDarkTheme ? 'Light Paper Style' : 'Dark Paper Style'}
+          </span>
+          <div className="grid grid-cols-3 gap-2">
+            {paperStyleOptions.map((tone) => {
+              const active = activeBiblePaper === tone.id;
+              return (
+                <button
+                  key={tone.id}
+                  type="button"
+                  onClick={() =>
+                    setPrefs((p) =>
+                      !isDarkTheme ? { ...p, lightPaper: tone.id } : { ...p, darkPaper: tone.id }
+                    )
+                  }
+                  aria-pressed={active}
+                  className="flex flex-col items-center gap-1.5 focus:outline-none active:scale-95 transition"
+                >
+                  <div
+                    className="w-full rounded-2xl px-2.5 pt-2.5 pb-2 flex flex-col items-center gap-2.5 transition"
+                    style={{
+                      backgroundColor: tone.bg,
+                      border: active ? `2px solid ${tone.accent}` : `1px solid ${tone.border}`,
+                    }}
+                  >
+                    <div className="w-full space-y-1">
+                      <span
+                        className="block h-[2.5px] w-full rounded-full"
+                        style={{ backgroundColor: tone.accent }}
+                      />
+                      <span
+                        className="block h-[2px] w-4/5 rounded-full opacity-75"
+                        style={{ backgroundColor: tone.line }}
+                      />
+                      <span
+                        className="block h-[2px] w-3/5 rounded-full opacity-60"
+                        style={{ backgroundColor: tone.line }}
+                      />
+                    </div>
+                    <span
+                      className="w-5 h-5 rounded-full flex items-center justify-center transition"
+                      style={
+                        active
+                          ? { backgroundColor: tone.accent, color: tone.checkText }
+                          : { border: `1.5px solid ${tone.border}` }
+                      }
+                    >
+                      {active && <Check size={11} strokeWidth={3} />}
+                    </span>
+                  </div>
+                  <span
+                    className="text-[11px] font-semibold leading-none"
+                    style={{ color: active ? 'var(--accent-violet)' : 'var(--text-muted)' }}
+                  >
+                    {tone.label}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
     </div>
   );
 
@@ -711,25 +856,13 @@ const BibleTab = ({
           aria-label="Compare two Bible versions"
           className={`h-8 px-2.5 rounded-full border text-xs font-bold inline-flex items-center gap-1 active:scale-95 transition shrink-0 ${
             prefs.compareEnabled
-              ? 'bg-amber-400 text-slate-950 border-amber-300'
+              ? 'fc-accent-bg border-transparent'
               : 'bg-[var(--surface-elevated)] border-[var(--surface-border)] text-text-main'
           }`}
         >
           <Columns2 size={13} className="shrink-0" />
           <span>Compare</span>
         </button>
-
-        {prefs.compareEnabled && (
-          <button
-            type="button"
-            onClick={() => setPickerTarget('secondary')}
-            aria-label="Change compare translation"
-            className="h-8 px-2 rounded-full bg-[var(--surface-elevated)] border border-[var(--surface-border)] text-accent-violet text-[11px] font-extrabold inline-flex items-center gap-0.5 active:scale-95 transition max-w-[78px]"
-          >
-            <span className="truncate">{secondaryTrans.shortName}</span>
-            <ChevronDown size={11} className="opacity-70 shrink-0" />
-          </button>
-        )}
       </div>
 
       <div className="flex items-center gap-1 shrink-0">
@@ -1044,11 +1177,11 @@ const BibleTab = ({
             />
           ) : (
             <div
-              className={`space-y-2 text-left transition-[padding] duration-200 ${prefs.useSerif || isEmbedded ? 'font-serif' : 'font-sans'
+              className={`${prefs.compareEnabled ? 'space-y-1.5' : 'space-y-0.5'} text-left transition-[padding] duration-200 ${prefs.useSerif || isEmbedded ? 'font-serif' : 'font-sans'
                 } ${isSheetOpen && !isSheetExpanded ? 'pb-36' : ''}`}
               style={{
                 fontSize: `${isEmbedded ? embeddedPixelSize : prefs.fontSize}px`,
-                lineHeight: primaryTrans.language === 'te' ? 1.62 : 1.55,
+                lineHeight: primaryTrans.language === 'te' ? 1.62 : 1.5,
               }}
             >
               {verseEntries.map((item) => {
@@ -1116,7 +1249,7 @@ const BibleTab = ({
                         : {}),
                     }}
                     onClick={handleTapVerse}
-                    className={`block w-full text-left py-1.5 px-2.5 border-l-2 transition-[background-color,border-color] duration-500 rounded-xl ${hlStyle
+                    className={`block w-full text-left ${prefs.compareEnabled ? 'py-1' : 'py-[3px]'} px-2.5 border-l-2 transition-[background-color,border-color] duration-500 rounded-xl ${hlStyle
                       ? 'rounded-r-xl'
                       : isSpotlight
                         ? 'bg-amber-400/15 border-amber-400/80 rounded-r-xl'

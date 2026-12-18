@@ -23,9 +23,10 @@ import { BOOKS_BY_OSIS, DEFAULT_TRANSLATIONS, fetchBibleManifest, getBiblePrefs,
 import VersionPickerModal from '../features/bible/VersionPickerModal';
 import CustomizeHomeModal from '../features/home/CustomizeHomeModal';
 import VerseImageStudioModal from '../features/bible/VerseImageStudioModal';
-import { getDailyScenicBackdrop } from '../features/bible/verseBackdrops';
+import { getDailyScenicBackdrop, SCENIC_BACKDROPS } from '../features/bible/verseBackdrops';
 import { buildVerseCardFileName, renderVotdCardDataUrl, sharePngDataUrl } from '../features/bible/verseCardShare';
 import { loadHomeWidgets, saveHomeWidgets, getCachedOurMannaVerse, fetchDailyVerseFromOurManna, shouldRevalidateOurMannaVerse, getLocalDateKey, getLatestArchivedVerseBefore } from '../features/home/homeWidgetsConfig';
+import { getHomeTimeCopy, computeLivingSkyState } from '../features/home/livingSky';
 import { classifyWalkStatus, getWalkProgress } from '../features/home/todaysWalkStorage';
 import TodaysWalkModal from '../features/home/TodaysWalkModal';
 import VerseArchiveModal from '../features/home/VerseArchiveModal';
@@ -679,7 +680,7 @@ const UpdateModal = ({ info, onClose, onConfirm }) => {
     );
 };
 
-const Home = ({ onSongClick, userName, onProfileClick, onSongSelect, lastReadSong, showContinueReading = true, layout = 'default', forceOpenSermon = false, onSermonOpened, lowPowerMode = false, hasUnreadUpdates = false, onOpenWhatsNew, onAddCustomBook, onNavigateTab }) => {
+const Home = ({ onSongClick, userName, onProfileClick, onSongSelect, lastReadSong, showContinueReading = true, layout = 'default', forceOpenSermon = false, onSermonOpened, lowPowerMode = false, effectiveThemeMode = 'dark', hasUnreadUpdates = false, onOpenWhatsNew, onAddCustomBook, onNavigateTab }) => {
     const [dailySermon, setDailySermon] = useState(null);
     const [isSermonOpen, setIsSermonOpen] = useState(false);
     const [bookUpdates, setBookUpdates] = useState({});
@@ -697,7 +698,64 @@ const Home = ({ onSongClick, userName, onProfileClick, onSongSelect, lastReadSon
     const [archivedWalkEntry, setArchivedWalkEntry] = useState(null);
     const [archivedWalkDisplay, setArchivedWalkDisplay] = useState(null);
     const [walkProgressTick, setWalkProgressTick] = useState(0);
-    const dailyVotdBackdrop = getDailyScenicBackdrop();
+    const [clockNow, setClockNow] = useState(() => new Date());
+
+    useEffect(() => {
+        const refreshClock = () => setClockNow(new Date());
+        const intervalId = window.setInterval(refreshClock, 60_000);
+        const onVisible = () => {
+            if (!document.hidden) refreshClock();
+        };
+        document.addEventListener('visibilitychange', onVisible);
+        return () => {
+            window.clearInterval(intervalId);
+            document.removeEventListener('visibilitychange', onVisible);
+        };
+    }, []);
+
+    const [customBackdropId, setCustomBackdropId] = useState(() => {
+        try {
+            const raw = localStorage.getItem('fc_votd_daily_backdrop_override');
+            if (!raw) return null;
+            const parsed = JSON.parse(raw);
+            if (parsed?.dateKey === getLocalDateKey() && parsed?.id) return parsed.id;
+        } catch {
+            // ignore malformed storage
+        }
+        return null;
+    });
+    const [backdropHint, setBackdropHint] = useState('');
+    const backdropHintTimerRef = useRef(null);
+    const dailyVotdBackdrop = useMemo(() => {
+        if (customBackdropId) {
+            const found = SCENIC_BACKDROPS.find((b) => b.id === customBackdropId);
+            if (found) return found;
+        }
+        return getDailyScenicBackdrop(clockNow);
+    }, [customBackdropId, clockNow]);
+
+    useEffect(() => () => {
+        if (backdropHintTimerRef.current) clearTimeout(backdropHintTimerRef.current);
+    }, []);
+
+    const handleCycleVotdBackdrop = (e) => {
+        e.stopPropagation();
+        const currentIdx = SCENIC_BACKDROPS.findIndex((b) => b.id === dailyVotdBackdrop.id);
+        const nextIdx = (currentIdx + 1) % SCENIC_BACKDROPS.length;
+        const next = SCENIC_BACKDROPS[nextIdx];
+        setCustomBackdropId(next.id);
+        try {
+            localStorage.setItem(
+                'fc_votd_daily_backdrop_override',
+                JSON.stringify({ dateKey: getLocalDateKey(clockNow), id: next.id })
+            );
+        } catch {
+            // ignore storage errors
+        }
+        setBackdropHint(`${next.label} · ${nextIdx + 1}/${SCENIC_BACKDROPS.length}`);
+        if (backdropHintTimerRef.current) clearTimeout(backdropHintTimerRef.current);
+        backdropHintTimerRef.current = setTimeout(() => setBackdropHint(''), 1800);
+    };
     const [bibleBookmarks, setBibleBookmarks] = useState(() => getVerseBookmarks());
     const [savedVotdRefs, setSavedVotdRefs] = useState(() => {
         try { return JSON.parse(localStorage.getItem('fc_saved_votd_refs') || '[]'); } catch { return []; }
@@ -1007,68 +1065,22 @@ const Home = ({ onSongClick, userName, onProfileClick, onSongSelect, lastReadSon
         return () => window.removeEventListener('app:back_requested', handleBack);
     }, [isTodaysWalkOpen, isVerseArchiveOpen, isSermonOpen, isStreamsOpen, isDevotionalCalOpen, updateModalInfo, showAddBookOptions, isStreakModalOpen, celebrationBadge]);
 
-    const [clockNow, setClockNow] = useState(() => new Date());
-
-    useEffect(() => {
-        const refreshClock = () => setClockNow(new Date());
-        const intervalId = window.setInterval(refreshClock, 60_000);
-        const onVisible = () => {
-            if (!document.hidden) refreshClock();
-        };
-        document.addEventListener('visibilitychange', onVisible);
-        return () => {
-            window.clearInterval(intervalId);
-            document.removeEventListener('visibilitychange', onVisible);
-        };
-    }, []);
-
-    const getGreeting = (now = clockNow) => {
-        const hour = now.getHours();
-        if (hour >= 5 && hour < 12) return 'Good Morning';
-        if (hour >= 12 && hour < 17) return 'Good Afternoon';
-        if (hour >= 17 && hour < 21) return 'Good Evening';
-        return 'Peaceful Night';
-    };
-    const greeting = getGreeting(clockNow);
+    const isLightMode = !lowPowerMode && effectiveThemeMode === 'light';
+    const { greeting, subtitle } = getHomeTimeCopy(clockNow);
     const displayName = userName ? `, ${userName}` : '';
 
-    const celestialSky = useMemo(() => {
-        const h24 = clockNow.getHours() + clockNow.getMinutes() / 60;
-        const isDay = h24 >= 5.5 && h24 <= 18.5;
-        let sunOpacity = 0;
-        let sunX = 100;
-        let sunY = 82;
-        let moonOpacity = 0;
-        let moonX = 100;
-        let moonY = 82;
-        let starsOpacity = 0;
+    const celestialSky = useMemo(
+        () => computeLivingSkyState(clockNow, { isLightMode, lowPowerMode }),
+        [clockNow, isLightMode, lowPowerMode]
+    );
 
-        if (isDay) {
-            const p = (h24 - 5.5) / 13.0;
-            const arc = Math.sin(p * Math.PI);
-            sunX = 182 + p * 92;
-            sunY = 84 - arc * 50;
-            sunOpacity = Math.min(1, arc * 3.2);
-            if (h24 < 6.2) starsOpacity = ((6.2 - h24) / 0.7) * 0.65;
-            else if (h24 > 17.6) starsOpacity = ((h24 - 17.6) / 0.9) * 0.75;
-        } else {
-            const wrapped = h24 < 5.5 ? h24 + 24 : h24;
-            const np = (wrapped - 18.5) / 11.0;
-            const arc = Math.sin(np * Math.PI);
-            moonX = 182 + np * 92;
-            moonY = 84 - arc * 50;
-            moonOpacity = Math.min(1, arc * 2.8);
-            starsOpacity = Math.min(1, 0.55 + arc * 0.45);
-        }
-
-        return {
-            sunOpacity: Number(sunOpacity.toFixed(2)),
-            sunTransform: `translate(${sunX.toFixed(1)}, ${sunY.toFixed(1)})`,
-            moonOpacity: Number(moonOpacity.toFixed(2)),
-            moonTransform: `translate(${moonX.toFixed(1)}, ${moonY.toFixed(1)})`,
-            starsOpacity: Number(starsOpacity.toFixed(2)),
+    useEffect(() => {
+        if (typeof document === 'undefined') return undefined;
+        document.documentElement.style.setProperty('--fc-home-sky-top', celestialSky.topSky);
+        return () => {
+            document.documentElement.style.removeProperty('--fc-home-sky-top');
         };
-    }, [clockNow]);
+    }, [celestialSky.topSky]);
 
     // Determine what to show in the "Continue Reading" slot
     const displayedSong = lastReadSong;
@@ -1461,9 +1473,10 @@ const Home = ({ onSongClick, userName, onProfileClick, onSongSelect, lastReadSon
                             style={{ background: dailyVotdBackdrop.fallbackGradient }}
                         >
                             <img
+                                key={dailyVotdBackdrop.id}
                                 src={dailyVotdBackdrop.imageUrl}
                                 alt={dailyVotdBackdrop.label}
-                                className="absolute inset-0 w-full h-full object-cover pointer-events-none"
+                                className="absolute inset-0 w-full h-full object-cover pointer-events-none animate-fade-in"
                                 style={{ objectPosition: dailyVotdBackdrop.focalPosition || 'center' }}
                             />
                             {dailyVotdBackdrop.tintColor && (
@@ -1482,15 +1495,22 @@ const Home = ({ onSongClick, userName, onProfileClick, onSongSelect, lastReadSon
                             <div className="relative z-10 p-5 sm:p-6 flex flex-col justify-between gap-4">
                                 {/* Top Meta Row: Restrained Label + Translation Picker */}
                                 <div className="flex items-center justify-between gap-2">
-                                    <span
-                                        className="text-[11px] font-bold uppercase tracking-[0.14em]"
-                                        style={{ color: 'rgba(255, 249, 238, 0.88)' }}
-                                    >
-                                        Verse of the Day
-                                    </span>
+                                    <div className="flex items-center gap-2 min-w-0">
+                                        <span
+                                            className="text-[11px] font-bold uppercase tracking-[0.14em] shrink-0"
+                                            style={{ color: 'rgba(255, 249, 238, 0.88)' }}
+                                        >
+                                            Verse of the Day
+                                        </span>
+                                        {backdropHint && (
+                                            <span className="px-2 py-0.5 rounded-full bg-black/45 backdrop-blur-md border border-white/20 text-[10px] font-semibold text-white/95 truncate animate-fade-in">
+                                                {backdropHint}
+                                            </span>
+                                        )}
+                                    </div>
 
                                     {votdPrimaryShort && (
-                                        <div ref={votdMenuRef} className="relative">
+                                        <div ref={votdMenuRef} className="relative shrink-0">
                                             <button
                                                 type="button"
                                                 onClick={(e) => {
@@ -1671,7 +1691,7 @@ const Home = ({ onSongClick, userName, onProfileClick, onSongSelect, lastReadSon
                                         {/* Quiet Glass Action Strip Inside Scenic Card */}
                                         <div
                                             onClick={(e) => e.stopPropagation()}
-                                            className="grid grid-cols-4 gap-1 pt-3 mt-0.5 border-t border-white/15"
+                                            className="grid grid-cols-5 items-center gap-1 pt-3 mt-0.5 border-t border-white/15"
                                         >
                                             <button
                                                 type="button"
@@ -1706,6 +1726,48 @@ const Home = ({ onSongClick, userName, onProfileClick, onSongSelect, lastReadSon
                                                 <Bookmark size={17} fill={isVotdSaved ? 'currentColor' : 'none'} aria-hidden="true" />
                                                 <span className="text-[11.5px] font-semibold leading-tight">
                                                     {isVotdSaved ? 'Saved' : 'Save'}
+                                                </span>
+                                            </button>
+
+                                            <button
+                                                type="button"
+                                                onClick={handleCycleVotdBackdrop}
+                                                aria-label="Switch verse background"
+                                                title={`Switch background (${dailyVotdBackdrop.label})`}
+                                                className="min-h-[44px] py-1 rounded-2xl flex items-center justify-center hover:bg-white/10 active:scale-90 transition focus:outline-none"
+                                            >
+                                                <span className="w-10 h-10 rounded-full bg-white/15 border border-white/25 backdrop-blur-sm flex items-center justify-center text-white shadow-sm">
+                                                    <svg width="21" height="21" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                                                        <rect
+                                                            x="3.5"
+                                                            y="5.5"
+                                                            width="11"
+                                                            height="14.5"
+                                                            rx="2.4"
+                                                            transform="rotate(-11 3.5 5.5)"
+                                                            stroke="currentColor"
+                                                            strokeWidth="1.75"
+                                                            opacity="0.72"
+                                                        />
+                                                        <rect
+                                                            x="9"
+                                                            y="4"
+                                                            width="11.5"
+                                                            height="15.5"
+                                                            rx="2.4"
+                                                            fill="currentColor"
+                                                            fillOpacity="0.18"
+                                                            stroke="currentColor"
+                                                            strokeWidth="1.85"
+                                                        />
+                                                        <path
+                                                            d="M12 10.5H17.5M12 13.5H16"
+                                                            stroke="currentColor"
+                                                            strokeWidth="1.6"
+                                                            strokeLinecap="round"
+                                                            opacity="0.92"
+                                                        />
+                                                    </svg>
                                                 </span>
                                             </button>
 
@@ -2423,7 +2485,7 @@ const Home = ({ onSongClick, userName, onProfileClick, onSongSelect, lastReadSon
                           return y && m && d ? new Date(y, m - 1, d, 12, 0, 0, 0) : new Date();
                       })()
                     : new Date();
-                const walkBackdrop = getDailyScenicBackdrop(walkDateObj);
+                const walkBackdrop = archivedWalkEntry ? getDailyScenicBackdrop(walkDateObj) : dailyVotdBackdrop;
                 const walkDateFmt = walkDateObj.toLocaleDateString(undefined, { day: 'numeric', month: 'long' });
                 const ctxBookName = parsedWalkRef?.osis
                     ? `${BOOKS_BY_OSIS[parsedWalkRef.osis]?.name || parsedWalkRef.osis} ${parsedWalkRef.chapter}`
@@ -2523,13 +2585,16 @@ const Home = ({ onSongClick, userName, onProfileClick, onSongSelect, lastReadSon
             <div className="min-h-screen flex flex-col animate-fade-in">
                 {/* Atmospheric Living Celestial Sky Hero */}
                 <div
-                    className="fc-hero relative overflow-hidden pb-10 px-5"
-                    style={{ paddingTop: 'calc(1.25rem + env(safe-area-inset-top, 0px))' }}
+                    className="fc-hero relative overflow-hidden pb-10 px-5 transition-[background] duration-700"
+                    style={{
+                        paddingTop: 'calc(1.25rem + env(safe-area-inset-top, 0px))',
+                        background: celestialSky.skyBackground,
+                    }}
                 >
-                    {/* Full-bleed Living Celestial Sky Watermark (Sun arc / Moon arc / Stars / Layered Hills) */}
+                    {/* Full-bleed Painterly Living Sky (Sun/Moon radiant bloom, twinkling stars & 3 mountain ridges) */}
                     <svg
                         aria-hidden="true"
-                        className="fc-header-watermark absolute inset-x-0 bottom-0 w-full pointer-events-none"
+                        className="absolute inset-x-0 bottom-0 w-full pointer-events-none"
                         style={{
                             top: 'env(safe-area-inset-top, 0px)',
                             height: 'calc(100% - env(safe-area-inset-top, 0px))',
@@ -2540,45 +2605,80 @@ const Home = ({ onSongClick, userName, onProfileClick, onSongSelect, lastReadSon
                     >
                         <defs>
                             <clipPath id="fcHomeSkyClip">
-                                <rect x="0" y="0" width="400" height="118" />
+                                <rect x="0" y="0" width="400" height="124" />
                             </clipPath>
+                            <radialGradient id="fcSunBloom" cx="50%" cy="50%" r="50%">
+                                <stop offset="0%" stopColor={celestialSky.celestialCore} stopOpacity={isLightMode ? '0.92' : '0.96'} />
+                                <stop offset="28%" stopColor={celestialSky.celestialAura} stopOpacity={isLightMode ? '0.38' : '0.62'} />
+                                <stop offset="62%" stopColor={celestialSky.celestialAura} stopOpacity={isLightMode ? '0.10' : '0.18'} />
+                                <stop offset="100%" stopColor={celestialSky.celestialAura} stopOpacity="0" />
+                            </radialGradient>
+                            <radialGradient id="fcMoonBloom" cx="50%" cy="50%" r="50%">
+                                <stop offset="0%" stopColor={celestialSky.celestialAura} stopOpacity={isLightMode ? '0.26' : '0.52'} />
+                                <stop offset="45%" stopColor={celestialSky.celestialAura} stopOpacity={isLightMode ? '0.08' : '0.18'} />
+                                <stop offset="100%" stopColor={celestialSky.celestialAura} stopOpacity="0" />
+                            </radialGradient>
                         </defs>
 
-                        {/* Pinpoint stars positioned cleanly in open sky and below top-right controls */}
-                        <g opacity={celestialSky.starsOpacity}>
-                            <circle className="fc-star-twinkle" cx="196" cy="24" r="1.7" fill="currentColor" />
-                            <circle className="fc-star-twinkle-slow" cx="232" cy="18" r="1.4" fill="currentColor" />
-                            <path className="fc-star-twinkle-slow" d="M254 21 L255.5 24.5 L259 26 L255.5 27.5 L254 31 L252.5 27.5 L249 26 L252.5 24.5 Z" fill="currentColor" />
-                            <circle className="fc-star-twinkle" cx="202" cy="62" r="1.4" fill="currentColor" />
-                            <circle className="fc-star-twinkle-slow" cx="276" cy="68" r="1.6" fill="currentColor" />
-                            <circle className="fc-star-twinkle" cx="322" cy="82" r="1.5" fill="currentColor" />
-                            <circle className="fc-star-twinkle-slow" cx="362" cy="76" r="1.3" fill="currentColor" />
-                            <circle className="fc-star-twinkle" cx="248" cy="88" r="1.3" fill="currentColor" />
+                        {/* Delicate stars across upper night/twilight sky */}
+                        <g
+                            opacity={celestialSky.starsOpacity}
+                            color={isLightMode ? '#FFFFFF' : '#FEF9C3'}
+                        >
+                            <circle className="fc-star-twinkle" cx="192" cy="22" r="1.4" fill="currentColor" opacity="0.85" />
+                            <circle className="fc-star-twinkle-slow" cx="226" cy="16" r="1.2" fill="currentColor" opacity="0.7" />
+                            <path className="fc-star-twinkle-slow" d="M254 18 L255.6 22 L259.6 23.6 L255.6 25.2 L254 29.2 L252.4 25.2 L248.4 23.6 L252.4 22 Z" fill="currentColor" opacity="0.9" />
+                            <circle className="fc-star-twinkle" cx="212" cy="54" r="1.2" fill="currentColor" opacity="0.65" />
+                            <circle className="fc-star-twinkle-slow" cx="268" cy="48" r="1.5" fill="currentColor" opacity="0.8" />
+                            <path className="fc-star-twinkle" d="M356 64 L357.2 67 L360.2 68.2 L357.2 69.4 L356 72.4 L354.8 69.4 L351.8 68.2 L354.8 67 Z" fill="currentColor" opacity="0.75" />
+                            <circle className="fc-star-twinkle" cx="316" cy="84" r="1.3" fill="currentColor" opacity="0.7" />
+                            <circle className="fc-star-twinkle-slow" cx="242" cy="88" r="1.1" fill="currentColor" opacity="0.6" />
                         </g>
 
-                        {/* Moving Sun & Crescent Moon */}
+                        {/* Moving Sun & Crescent Moon tucked naturally behind the far ridge */}
                         <g clipPath="url(#fcHomeSkyClip)">
                             <g transform={celestialSky.sunTransform} opacity={celestialSky.sunOpacity}>
-                                <circle cx="0" cy="0" r="24" fill="currentColor" opacity="0.16" />
-                                <circle cx="0" cy="0" r="14" fill="currentColor" opacity="0.46" />
-                                <g stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" opacity="0.46">
-                                    <line x1="0" y1="-22" x2="0" y2="-18" />
-                                    <line x1="0" y1="18" x2="0" y2="22" />
-                                    <line x1="-22" y1="0" x2="-18" y2="0" />
-                                    <line x1="18" y1="0" x2="22" y2="0" />
-                                    <line x1="-15" y1="-15" x2="-12" y2="-12" />
-                                    <line x1="12" y1="-12" x2="15" y2="-15" />
+                                <circle cx="0" cy="0" r={isLightMode ? 30 : 46} fill="url(#fcSunBloom)" />
+                                <g
+                                    stroke={celestialSky.celestialCore}
+                                    strokeWidth="1.6"
+                                    strokeLinecap="round"
+                                    opacity={(isLightMode ? 0.55 : 0.42) * celestialSky.sunElevation}
+                                >
+                                    <line x1="0" y1="-24" x2="0" y2="-16" />
+                                    <line x1="0" y1="16" x2="0" y2="24" />
+                                    <line x1="-24" y1="0" x2="-16" y2="0" />
+                                    <line x1="16" y1="0" x2="24" y2="0" />
+                                    <line x1="-17" y1="-17" x2="-11.5" y2="-11.5" />
+                                    <line x1="11.5" y1="-11.5" x2="17" y2="-17" />
+                                    <line x1="-17" y1="17" x2="-11.5" y2="11.5" />
+                                    <line x1="11.5" y1="11.5" x2="17" y2="17" />
                                 </g>
+                                <circle cx="0" cy="0" r="11" fill={celestialSky.celestialCore} />
                             </g>
 
                             <g transform={celestialSky.moonTransform} opacity={celestialSky.moonOpacity}>
-                                <path d="M5 -14 A14.5 14.5 0 1 0 15 9.5 A11.5 11.5 0 1 1 5 -14 Z" fill="currentColor" opacity="0.68" />
+                                <circle cx="0" cy="0" r={isLightMode ? 22 : 34} fill="url(#fcMoonBloom)" />
+                                <path
+                                    d="M5 -13 A13.5 13.5 0 1 0 14 9 A10.5 10.5 0 1 1 5 -13 Z"
+                                    fill={celestialSky.celestialCore}
+                                />
                             </g>
                         </g>
 
-                        {/* Full-bleed layered rolling hills */}
-                        <path d="M0 132 Q95 96 205 120 T400 100 L400 180 H0 Z" fill="currentColor" opacity="0.14" />
-                        <path d="M0 148 Q120 116 235 132 T400 114 L400 180 H0 Z" fill="currentColor" opacity="0.22" />
+                        {/* 3 Layered Mountain Ridges */}
+                        <path
+                            d="M0 124 Q55 104 115 118 T235 122 Q305 128 350 112 L400 120 L400 180 H0 Z"
+                            fill={celestialSky.ridgeFar}
+                        />
+                        <path
+                            d="M0 138 Q78 122 156 134 T292 132 Q348 120 400 128 L400 180 H0 Z"
+                            fill={celestialSky.ridgeMid}
+                        />
+                        <path
+                            d="M0 152 Q105 132 210 146 T400 136 L400 180 H0 Z"
+                            fill={celestialSky.ridgeNear}
+                        />
                     </svg>
                     {appUpdateInfo && (
                         <div
@@ -2619,7 +2719,7 @@ const Home = ({ onSongClick, userName, onProfileClick, onSongSelect, lastReadSon
                             <h1 className="text-lg font-extrabold leading-snug text-white break-words">
                                 {greeting}{displayName}
                             </h1>
-                            <p className="text-xs fc-hero-subtitle mt-0.5">Walk in peace today</p>
+                            <p className="text-xs fc-hero-subtitle mt-0.5">{subtitle}</p>
 
                             <div className="mt-2 flex flex-wrap items-center gap-2">
                                 <button

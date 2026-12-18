@@ -100,6 +100,17 @@
     --accent-violet: var(--accent-ink);
     --gold-text: var(--gold-ink);
     --mint-text: var(--mint-ink);
+    --picker-pill-bg: #433863;
+    --picker-pill-border: rgba(196, 181, 253, 0.32);
+    --picker-pill-text: #F3EEFF;
+    --picker-book-bg: #2E2546;
+    --picker-book-text: #C4B5FD;
+    --picker-tab-bg: #C4B5FD;
+    --picker-tab-text: #171326;
+    --picker-active-bg: #C4B5FD;
+    --picker-active-text: #171326;
+    --picker-tile-bg: #241F36;
+    --picker-tile-text: #E7E4F3;
 }
 
 /* Option 1 — Light Mode preserves active [data-theme] accent palette */
@@ -146,8 +157,20 @@ html[data-mode="light"][data-theme] {
     --rose-soft: #ffe4e6;
     --accent-ink: color-mix(in srgb, var(--accent-primary) 58%, #0f172a);
     --accent-violet: var(--accent-ink);
+    --accent-solid: #7c3aed;
     --gold-text: var(--gold-ink);
     --mint-text: var(--mint-ink);
+    --picker-pill-bg: #DDD0FA;
+    --picker-pill-border: #C4B5FD;
+    --picker-pill-text: #3B0764;
+    --picker-book-bg: #EAE2FB;
+    --picker-book-text: #4C1D95;
+    --picker-tab-bg: #DDD0FA;
+    --picker-tab-text: #3B0764;
+    --picker-active-bg: #7C3AED;
+    --picker-active-text: #FFFFFF;
+    --picker-tile-bg: #EFEBF8;
+    --picker-tile-text: #1E1B4B;
 }
 
 /* Shared 2.0.0 Shell Helpers */
@@ -279,7 +302,7 @@ html[data-mode="light"] .fc-card {
     backdrop-filter: blur(18px);
 }
 .fc-accent-bg {
-    background: linear-gradient(135deg, var(--accent-primary) 0%, var(--accent-secondary) 100%);
+    background: var(--accent-solid, var(--accent-primary));
     color: var(--text-on-accent, #ffffff);
 }
 .fc-accent-soft {
@@ -604,6 +627,193 @@ html[data-mode] .fc-plans-scope[data-paper="midnight"] {
     --plan-footer: rgba(22, 33, 54, 0.96);
     background-color: var(--plan-canvas);
     color: var(--plan-text);
+}
+
+/* =========================================================
+   Bible Reader Paperback Themes (matches Literature & Plans)
+   ========================================================= */
+html[data-mode][data-bible-paper="light"] {
+    --bg-dark: #f9f8f6;
+    --bg-card: #ffffff;
+    --bg-glass: rgba(255, 255, 255, 0.94);
+    --bg-gradient-a: transparent;
+    --bg-gradient-b: transparent;
+    --surface-canvas: #f9f8f6;
+    --surface-card: #ffffff;
+    --surface-solid: #ffffff;
+    --surface-elevated: #f4f6f1;
+    --surface-border: #ece8e1;
+    --glass-border: 1px solid #ece8e1;
+    --text-main: #1c1b19;
+    --text-muted: #6b655e;
+    --accent-primary: #3d4f32;
+    --accent-secondary: #3d4f32;
+    --accent-glow: #3d4f32;
+    --accent-ink: #3d4f32;
+    --accent-violet: #3d4f32;
+    --accent-solid: #3d4f32;
+    --accent-soft: #eef3ea;
+    --text-on-accent: #ffffff;
+    --nav-surface: rgba(249, 248, 246, 0.94);
+    --fc-header-base: #F9F8F6;
+    --fc-header-indigo: #EEF1EA;
+    --fc-header-glow: rgba(61, 79, 50, 0.14);
+    --fc-header-glow-mid: rgba(61, 79, 50, 0.06);
+    --fc-header-text: #1C1B19;
+    --fc-header-muted: #6B655E;
+    --fc-header-control-fill: rgba(255, 255, 255, 0.92);
+    --fc-header-control-outline: rgba(61, 79, 50, 0.18);
+    --fc-header-control-pressed: #FFFFFF;
+    --fc-header-switch-fill: rgba(61, 79, 50, 0.08);
+    --picker-pill-bg: #E5ECD9;
+    --picker-pill-border: #C8D4B8;
+    --picker-pill-text: #2B3922;
+    --picker-book-bg: #E9EFE2;
+    --picker-book-text: #2F4025;
+    --picker-tab-bg: #E5ECD9;
+    --picker-tab-text: #2B3922;
+    --picker-active-bg: #3D4F32;
+    --picker-active-text: #FFFFFF;
+    --picker-tile-bg: #EFEEE7;
+    --picker-tile-text: #1C1B19;
+}
+
+html[data-mode][data-bible-paper="parchment"] {
+    --bg-dark: #f6efe2;
+    --bg-card: #fbf6ec;
+    --bg-glass: rgba(251, 246, 236, 0.94);
+    --bg-gradient-a: transparent;
+    --bg-gradient-b: transparent;
+    --surface-canvas: #f6efe2;
+    --surface-card: #fbf6ec;
+    --surface-solid: #fbf6ec;
+    --surface-elevated: #efe6d5;
+    --surface-border: #e3d7c3;
+    --glass-border: 1px solid #e3d7c3;
+    --text-main: #2a2117;
+    --text-muted: #70604c;
+    --accent-primary: #8b5a19;
+    --accent-secondary: #8b5a19;
+    --accent-glow: #8b5a19;
+    --accent-ink: #8b5a19;
+    --accent-violet: #8b5a19;
+    --accent-solid: #8b5a19;
+    --accent-soft: #efe3cc;
+    --text-on-accent: #ffffff;
+    --nav-surface: rgba(246, 239, 226, 0.94);
+    --fc-header-base: #F6EFE2;
+    --fc-header-indigo: #EFE2CA;
+    --fc-header-glow: rgba(139, 90, 25, 0.14);
+    --fc-header-glow-mid: rgba(139, 90, 25, 0.06);
+    --fc-header-text: #2A2117;
+    --fc-header-muted: #70604C;
+    --fc-header-control-fill: rgba(251, 246, 236, 0.94);
+    --fc-header-control-outline: rgba(139, 90, 25, 0.22);
+    --fc-header-control-pressed: #FBF6EC;
+    --fc-header-switch-fill: rgba(139, 90, 25, 0.09);
+    --picker-pill-bg: #EBDCBE;
+    --picker-pill-border: #D7BE94;
+    --picker-pill-text: #5A380C;
+    --picker-book-bg: #EFE3CC;
+    --picker-book-text: #6B4411;
+    --picker-tab-bg: #EBDCBE;
+    --picker-tab-text: #5A380C;
+    --picker-active-bg: #8B5A19;
+    --picker-active-text: #FFFFFF;
+    --picker-tile-bg: #EFE6D5;
+    --picker-tile-text: #2A2117;
+}
+
+html[data-mode][data-bible-paper="dark"] {
+    --bg-dark: #121314;
+    --bg-card: #191b1d;
+    --bg-glass: rgba(25, 27, 29, 0.88);
+    --bg-gradient-a: transparent;
+    --bg-gradient-b: transparent;
+    --surface-canvas: #121314;
+    --surface-card: #191b1d;
+    --surface-solid: #191b1d;
+    --surface-elevated: #212427;
+    --surface-border: #2b2f33;
+    --glass-border: 1px solid #2b2f33;
+    --text-main: #f3f1ed;
+    --text-muted: #9a968e;
+    --accent-primary: #e2a84b;
+    --accent-secondary: #e2a84b;
+    --accent-glow: #e2a84b;
+    --accent-ink: #e2a84b;
+    --accent-violet: #e2a84b;
+    --accent-solid: #e2a84b;
+    --accent-soft: rgba(226, 168, 75, 0.14);
+    --text-on-accent: #121314;
+    --nav-surface: rgba(18, 19, 20, 0.94);
+    --fc-header-base: #121314;
+    --fc-header-indigo: #1E2023;
+    --fc-header-glow: rgba(226, 168, 75, 0.16);
+    --fc-header-glow-mid: rgba(226, 168, 75, 0.07);
+    --fc-header-text: #F3F1ED;
+    --fc-header-muted: #9A968E;
+    --fc-header-control-fill: rgba(33, 36, 39, 0.88);
+    --fc-header-control-outline: rgba(255, 255, 255, 0.12);
+    --fc-header-control-pressed: #2B2F33;
+    --fc-header-switch-fill: rgba(255, 255, 255, 0.06);
+    --picker-pill-bg: rgba(226, 168, 75, 0.18);
+    --picker-pill-border: rgba(226, 168, 75, 0.36);
+    --picker-pill-text: #F6D28B;
+    --picker-book-bg: #2A2418;
+    --picker-book-text: #F6D28B;
+    --picker-tab-bg: #E2A84B;
+    --picker-tab-text: #121314;
+    --picker-active-bg: #E2A84B;
+    --picker-active-text: #121314;
+    --picker-tile-bg: #212427;
+    --picker-tile-text: #EDE9E0;
+}
+
+html[data-mode][data-bible-paper="midnight"] {
+    --bg-dark: #0f1726;
+    --bg-card: #162136;
+    --bg-glass: rgba(22, 33, 54, 0.88);
+    --bg-gradient-a: transparent;
+    --bg-gradient-b: transparent;
+    --surface-canvas: #0f1726;
+    --surface-card: #162136;
+    --surface-solid: #162136;
+    --surface-elevated: #1d2b44;
+    --surface-border: #283a59;
+    --glass-border: 1px solid #283a59;
+    --text-main: #eef3fb;
+    --text-muted: #93a6c4;
+    --accent-primary: #60a5fa;
+    --accent-secondary: #60a5fa;
+    --accent-glow: #60a5fa;
+    --accent-ink: #60a5fa;
+    --accent-violet: #60a5fa;
+    --accent-solid: #60a5fa;
+    --accent-soft: rgba(96, 165, 250, 0.16);
+    --text-on-accent: #0b1424;
+    --nav-surface: rgba(15, 23, 38, 0.94);
+    --fc-header-base: #0F1726;
+    --fc-header-indigo: #1A2740;
+    --fc-header-glow: rgba(96, 165, 250, 0.20);
+    --fc-header-glow-mid: rgba(96, 165, 250, 0.08);
+    --fc-header-text: #EEF3FB;
+    --fc-header-muted: #93A6C4;
+    --fc-header-control-fill: rgba(29, 43, 68, 0.88);
+    --fc-header-control-outline: rgba(147, 166, 196, 0.20);
+    --fc-header-control-pressed: #243656;
+    --fc-header-switch-fill: rgba(255, 255, 255, 0.06);
+    --picker-pill-bg: rgba(96, 165, 250, 0.20);
+    --picker-pill-border: rgba(96, 165, 250, 0.38);
+    --picker-pill-text: #DBEAFE;
+    --picker-book-bg: #1E3254;
+    --picker-book-text: #DBEAFE;
+    --picker-tab-bg: #60A5FA;
+    --picker-tab-text: #0B1424;
+    --picker-active-bg: #60A5FA;
+    --picker-active-text: #0B1424;
+    --picker-tile-bg: #1D2B44;
+    --picker-tile-text: #EEF3FB;
 }
 
 /* My Books Empty State One-Time Restrained Illustration Animation */

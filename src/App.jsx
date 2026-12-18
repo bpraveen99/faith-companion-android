@@ -830,6 +830,7 @@ function AppShell() {
           forceOpenSermon={triggerSermonOpen}
           onSermonOpened={() => setTriggerSermonOpen(false)}
           lowPowerMode={lowPowerMode}
+          effectiveThemeMode={effectiveThemeMode}
           hasUnreadUpdates={hasUnreadUpdates}
           onOpenWhatsNew={() => setShowWhatsNew(true)}
           onAddCustomBook={() => setActiveTab('add-custom-book')}
@@ -841,6 +842,7 @@ function AppShell() {
             onNavigateBibleRef={(ref) => handleNavigateTab('bible', { ref })}
             onNavigateTab={handleNavigateTab}
             onOpenPrayerWall={() => setIsPrayerWallOpen(true)}
+            onSongSelect={handleSongSelect}
             kidSafeLocked={kidSafeLocked}
             onSetKidSafeLocked={setKidSafeLocked}
             initialTarget={pendingDiscoverTarget}
@@ -933,6 +935,7 @@ function AppShell() {
           forceOpenSermon={triggerSermonOpen}
           onSermonOpened={() => setTriggerSermonOpen(false)}
           lowPowerMode={lowPowerMode}
+          effectiveThemeMode={effectiveThemeMode}
           hasUnreadUpdates={hasUnreadUpdates}
           onOpenWhatsNew={() => setShowWhatsNew(true)}
           onAddCustomBook={() => setActiveTab('add-custom-book')}
@@ -964,9 +967,11 @@ function AppShell() {
           background:
             lowPowerMode
               ? 'rgba(0, 0, 0, 0.96)'
-              : effectiveThemeMode === 'light'
-                ? 'linear-gradient(180deg, rgba(227, 217, 247, 0.98) 0%, rgba(239, 234, 249, 0.96) 100%)'
-                : 'linear-gradient(180deg, rgba(33, 28, 53, 0.98) 0%, rgba(22, 20, 33, 0.96) 100%)',
+              : activeTab === 'home'
+                ? 'color-mix(in srgb, var(--fc-home-sky-top, #211C35) 96%, transparent)'
+                : effectiveThemeMode === 'light'
+                  ? 'linear-gradient(180deg, rgba(227, 217, 247, 0.98) 0%, rgba(239, 234, 249, 0.96) 100%)'
+                  : 'linear-gradient(180deg, rgba(33, 28, 53, 0.98) 0%, rgba(22, 20, 33, 0.96) 100%)',
           backdropFilter: 'blur(12px)',
           WebkitBackdropFilter: 'blur(12px)',
         }}

@@ -3,7 +3,6 @@ import { createPortal } from 'react-dom';
 import {
   X,
   Download,
-  Check,
   Trash2,
   Globe,
   RefreshCw,
@@ -79,10 +78,18 @@ const VersionPickerModal = ({
     };
     window.addEventListener('app:bible_registry_updated', onRegistryUpdated);
     window.addEventListener('app:back_requested', onBack);
+
+    const prevHtmlOverflow = document.documentElement.style.overflow;
+    const prevBodyOverflow = document.body.style.overflow;
+    document.documentElement.style.overflow = 'hidden';
+    document.body.style.overflow = 'hidden';
+
     return () => {
       cancelled = true;
       window.removeEventListener('app:bible_registry_updated', onRegistryUpdated);
       window.removeEventListener('app:back_requested', onBack);
+      document.documentElement.style.overflow = prevHtmlOverflow;
+      document.body.style.overflow = prevBodyOverflow;
     };
   }, [isOpen]);
 
@@ -249,6 +256,23 @@ const VersionPickerModal = ({
                   <span className="px-2.5 py-1 rounded-full fc-card text-xs font-bold text-text-muted">
                     In Use
                   </span>
+                ) : isSelected ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onSelectTranslation?.(tr.id);
+                      onClose?.();
+                    }}
+                    className="px-1.5 py-1 text-xs font-bold text-accent-violet inline-flex items-center gap-1.5"
+                  >
+                    <span
+                      aria-hidden="true"
+                      className="w-3.5 h-3.5 rounded-full border-[1.5px] border-[var(--accent-violet)] flex items-center justify-center shrink-0"
+                    >
+                      <span className="w-1.5 h-1.5 rounded-full bg-[var(--accent-violet)]" />
+                    </span>
+                    <span>Selected</span>
+                  </button>
                 ) : (
                   <button
                     type="button"
@@ -256,14 +280,9 @@ const VersionPickerModal = ({
                       onSelectTranslation?.(tr.id);
                       onClose?.();
                     }}
-                    className={`px-2.5 py-1 rounded-full text-xs font-bold inline-flex items-center gap-1 ${
-                      isSelected
-                        ? 'fc-accent-bg'
-                        : 'bg-emerald-500/15 text-emerald-600'
-                    }`}
+                    className="px-3 py-1.5 rounded-full fc-accent-soft text-accent-violet text-xs font-bold active:scale-95 transition"
                   >
-                    {isSelected && <Check size={11} />}
-                    {isSelected ? 'Selected' : 'Select'}
+                    Select
                   </button>
                 )}
                 {(!isBundledOnly || hasDownloadedOverride) && (
@@ -352,40 +371,41 @@ const VersionPickerModal = ({
   };
 
   const modalUi = (
-    <div className="fixed inset-0 z-[1650] bg-black/70 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4 animate-fade-in">
-      <div className="w-full max-w-md fc-solid rounded-t-[28px] sm:rounded-[28px] max-h-[86vh] flex flex-col overflow-hidden shadow-2xl">
-        <div className="px-5 py-4 border-b border-[var(--surface-border)] flex items-center justify-between gap-2">
+    <div className="fixed inset-0 z-[1650] bg-black/70 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4 animate-fade-in overscroll-none">
+      <div className="w-full max-w-md fc-canvas rounded-t-[28px] sm:rounded-[28px] max-h-[86vh] flex flex-col overflow-hidden overscroll-contain shadow-2xl border border-[var(--surface-border)]">
+        <div className="fc-hero px-5 py-3.5 border-b border-[var(--surface-border)] flex items-center justify-between gap-3 shrink-0">
           <div className="min-w-0">
-            <h2 className="text-base font-extrabold text-text-main">
+            <h2 className="text-[17px] font-extrabold tracking-tight leading-tight">
               {selectionTarget === 'secondary' ? 'Compare Bible' : 'Select Bible'}
             </h2>
-            <p className="text-xs text-text-muted truncate">
+            <p className="text-xs fc-hero-subtitle truncate mt-0.5">
               {installedList.length} {installedList.length === 1 ? 'Bible' : 'Bibles'} ready offline
               {catalogStatus.offline ? ' · No internet' : ''}
             </p>
           </div>
-          <div className="flex items-center gap-1.5 shrink-0">
+          <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
               onClick={handleRefreshCatalog}
               disabled={isRefreshing}
-              className="px-2.5 h-9 rounded-full fc-card flex items-center gap-1 text-xs font-bold text-text-main active:scale-95 disabled:opacity-60"
+              aria-label="Refresh Bible catalog"
               title="Check for Bible updates"
+              className="w-9 h-9 rounded-full fc-hero-control flex items-center justify-center active:scale-90 transition disabled:opacity-60"
             >
-              <RefreshCw size={13} className={isRefreshing ? 'animate-spin' : ''} />
-              Refresh
+              <RefreshCw size={15} className={isRefreshing ? 'animate-spin' : ''} />
             </button>
             <button
               type="button"
               onClick={onClose}
-              className="w-9 h-9 rounded-full fc-card flex items-center justify-center text-text-main"
+              aria-label="Close Bible picker"
+              className="w-9 h-9 rounded-full fc-hero-control flex items-center justify-center active:scale-90 transition"
             >
               <X size={17} />
             </button>
           </div>
         </div>
 
-        <div className="p-4 space-y-4 overflow-y-auto">
+        <div className="p-4 space-y-4 overflow-y-auto overscroll-contain">
           <section className="space-y-2">
             <p className="text-xs font-extrabold uppercase tracking-wider text-text-muted px-1">
               Installed Bibles

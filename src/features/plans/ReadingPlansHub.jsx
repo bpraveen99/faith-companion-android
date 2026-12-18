@@ -30,7 +30,7 @@ import PlanOverviewView from './PlanOverviewView';
 import PlanReaderView from './PlanReaderView';
 import PlanCompletionView from './PlanCompletionView';
 
-const ReadingPlansHub = ({ isOpen, initialPlanId = null, onClose, onReadVerseInBible }) => {
+const ReadingPlansHub = ({ isOpen, initialPlanId = null, initialLandingTab = null, onClose, onReadVerseInBible }) => {
   const [plansState, setPlansState] = useState(() => loadPlansState());
   const [catalog, setCatalog] = useState(() => getCachedPlansCatalogSnapshot());
   const [isRefreshingCatalog, setIsRefreshingCatalog] = useState(false);
@@ -70,14 +70,18 @@ const ReadingPlansHub = ({ isOpen, initialPlanId = null, onClose, onReadVerseInB
       setView('overview');
     } else {
       setView('landing');
-      const hasActive = Object.values(latest.activePlans || {}).some((e) => e?.started);
-      setLandingTab(hasActive ? 'my' : 'find');
+      if (initialLandingTab === 'find' || initialLandingTab === 'my') {
+        setLandingTab(initialLandingTab);
+      } else {
+        const hasActive = Object.values(latest.activePlans || {}).some((e) => e?.started);
+        setLandingTab(hasActive ? 'my' : 'find');
+      }
     }
 
     return () => {
       alive = false;
     };
-  }, [isOpen, initialPlanId]);
+  }, [isOpen, initialPlanId, initialLandingTab]);
 
   const [isAppLight, setIsAppLight] = useState(
     () =>

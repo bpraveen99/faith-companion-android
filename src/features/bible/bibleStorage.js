@@ -396,12 +396,22 @@ export const getBiblePrefs = () => {
       translationId = 'nkjv';
     }
     const compareEnabled = Boolean(parsed?.compareEnabled) && Boolean(installed[parsed?.secondaryTranslationId]);
+    const lightPaper =
+      parsed?.lightPaper === 'light' || parsed?.lightPaper === 'parchment'
+        ? parsed.lightPaper
+        : 'default';
+    const darkPaper =
+      parsed?.darkPaper === 'dark' || parsed?.darkPaper === 'midnight'
+        ? parsed.darkPaper
+        : 'default';
     return {
       translationId,
       secondaryTranslationId: parsed?.secondaryTranslationId || 'nkjv',
       compareEnabled,
       fontSize: Number(parsed?.fontSize) || 19,
       useSerif: parsed?.useSerif !== undefined ? Boolean(parsed.useSerif) : true,
+      lightPaper,
+      darkPaper,
       userSelectedTranslation: Boolean(parsed?.userSelectedTranslation),
       lastPosition: parsed?.lastPosition || { osis: 'PSA', chapter: 23 },
     };
@@ -412,6 +422,8 @@ export const getBiblePrefs = () => {
       compareEnabled: false,
       fontSize: 19,
       useSerif: true,
+      lightPaper: 'default',
+      darkPaper: 'default',
       userSelectedTranslation: false,
       lastPosition: { osis: 'PSA', chapter: 23 },
     };

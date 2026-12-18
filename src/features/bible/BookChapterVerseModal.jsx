@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowRight, ChevronLeft, Clock, Search, X } from 'lucide-react';
+import { ArrowRight, BookOpen, ChevronLeft, Clock, Search, X } from 'lucide-react';
 import {
   BIBLE_BOOKS,
   BOOKS_BY_OSIS,
@@ -9,10 +9,10 @@ import {
 } from './bibleStorage';
 
 /**
- * Two-pane Bible Book, Chapter & Verse Picker:
- * - Top: Book/shorthand quick jump + last 10 recent passages strip
- * - Left pane: Scrollable OT / NT distinguished books with instant OT & NT jump tabs
- * - Right pane: Chapter grid -> Verse grid (with 1-tap "Open Ch. X" option)
+ * Two-pane Bible Book, Chapter & Verse Picker ("Go to Scripture"):
+ * - Top (.fc-hero): Title, search/shorthand jump, horizontal Recent pills, and full-width OT/NT switch
+ * - Left pane: Clean selectable book list with active checkmark pill
+ * - Right pane: 4-column Chapter grid -> Verse grid (with 1-tap "Open Ch. X" option)
  */
 const BookChapterVerseModal = ({
   isOpen,
@@ -31,28 +31,59 @@ const BookChapterVerseModal = ({
   const [loadingBook, setLoadingBook] = useState(false);
   const [recentRefs, setRecentRefs] = useState([]);
   const [viewTestament, setViewTestament] = useState('OT');
+  const [testamentJumpNonce, setTestamentJumpNonce] = useState(0);
 
   const onCloseRef = useRef(onClose);
+  const animateCloseRef = useRef(null);
   const rightModeRef = useRef(rightMode);
   const leftPaneRef = useRef(null);
   const rightPaneRef = useRef(null);
-  const ntSectionRef = useRef(null);
-  const scrollLockUntilRef = useRef(0);
-  const activeBookBtnRef = useRef(null);
-  const activeChapterBtnRef = useRef(null);
-  const activeVerseBtnRef = useRef(null);
+  const backdropRef = useRef(null);
+  const sheetRef = useRef(null);
+  const dragStateRef = useRef(null);
+  const isClosingRef = useRef(false);
+  const closeTimerRef = useRef(null);
+  const ntDividerRef = useRef(null);
+  const pendingScrollActionRef = useRef('center'); // 'center' | 'pick' | 'jump-OT' | 'jump-NT'
+  const ignoreScrollSyncUntilRef = useRef(0);
   const hadSmartJumpRef = useRef(false);
 
   onCloseRef.current = onClose;
   rightModeRef.current = rightMode;
 
-  const centerInScrollPane = (paneEl, itemEl) => {
-    if (!paneEl || !itemEl) return;
-    if (paneEl === leftPaneRef.current) {
-      scrollLockUntilRef.current = Date.now() + 400;
+  const animateClose = () => {
+    if (isClosingRef.current) return;
+    isClosingRef.current = true;
+    const sheetEl = sheetRef.current;
+    const backdropEl = backdropRef.current;
+    if (sheetEl) {
+      sheetEl.style.transition = 'transform 220ms cubic-bezier(0.22, 1, 0.36, 1)';
+      sheetEl.style.transform = 'translateY(100%)';
     }
+    if (backdropEl) {
+      backdropEl.style.transition = 'opacity 220ms ease-out';
+      backdropEl.style.opacity = '0';
+    }
+    if (closeTimerRef.current) clearTimeout(closeTimerRef.current);
+    closeTimerRef.current = setTimeout(() => {
+      closeTimerRef.current = null;
+      isClosingRef.current = false;
+      onCloseRef.current?.();
+    }, 220);
+  };
+  animateCloseRef.current = animateClose;
+
+  const centerInScrollPane = (paneEl, itemEl, { onlyIfOutside = false } = {}) => {
+    if (!paneEl || !itemEl || paneEl.clientHeight <= 0) return;
     const paneRect = paneEl.getBoundingClientRect();
     const itemRect = itemEl.getBoundingClientRect();
+    if (
+      onlyIfOutside &&
+      itemRect.top >= paneRect.top + 8 &&
+      itemRect.bottom <= paneRect.bottom - 8
+    ) {
+      return;
+    }
     const offsetTop = itemRect.top - paneRect.top + paneEl.scrollTop;
     const targetTop = offsetTop - paneEl.clientHeight / 2 + itemEl.offsetHeight / 2;
     paneEl.scrollTop = Math.max(0, targetTop);
@@ -60,6 +91,7 @@ const BookChapterVerseModal = ({
 
   useEffect(() => {
     if (!isOpen) return undefined;
+    pendingScrollActionRef.current = 'center';
     setBookFilter('');
     const initOsis = currentOsis || 'PSA';
     setDraftOsis(initOsis);
@@ -67,23 +99,11 @@ const BookChapterVerseModal = ({
     setViewTestament(BOOKS_BY_OSIS[initOsis]?.t || 'OT');
     setRightMode('ch');
     setRecentRefs(getRecentBibleRefs());
-
-    let raf2 = 0;
-    const raf1 = requestAnimationFrame(() => {
-      raf2 = requestAnimationFrame(() => {
-        centerInScrollPane(leftPaneRef.current, activeBookBtnRef.current);
-        centerInScrollPane(rightPaneRef.current, activeChapterBtnRef.current);
-      });
-    });
-    return () => {
-      cancelAnimationFrame(raf1);
-      cancelAnimationFrame(raf2);
-    };
+    return undefined;
   }, [isOpen, currentOsis, currentChapter]);
 
   const smartJump = useMemo(() => parseBibleReference(bookFilter), [bookFilter]);
 
-  // Auto-select, switch pane, and scroll/highlight when typing shorthand refs like "isa 43 1"
   useEffect(() => {
     if (!isOpen) {
       hadSmartJumpRef.current = false;
@@ -91,6 +111,7 @@ const BookChapterVerseModal = ({
     }
     if (smartJump) {
       hadSmartJumpRef.current = true;
+      pendingScrollActionRef.current = 'center';
       setDraftOsis(smartJump.osis);
       setDraftChapter(smartJump.chapter);
       setViewTestament(BOOKS_BY_OSIS[smartJump.osis]?.t || 'OT');
@@ -99,6 +120,7 @@ const BookChapterVerseModal = ({
     }
     if (hadSmartJumpRef.current && !bookFilter.trim()) {
       hadSmartJumpRef.current = false;
+      pendingScrollActionRef.current = 'center';
       const initOsis = currentOsis || 'PSA';
       setDraftOsis(initOsis);
       setDraftChapter(currentChapter || 1);
@@ -117,36 +139,98 @@ const BookChapterVerseModal = ({
     currentChapter,
   ]);
 
-  // Center active book & active chapter/verse cleanly on smart filter or book switch
+  // Left book list: honor explicit OT/NT jumps or keep active book centered (never fight manual scrolling)
   useEffect(() => {
     if (!isOpen) return undefined;
-    const raf = requestAnimationFrame(() => {
-      if (activeBookBtnRef.current) {
-        centerInScrollPane(leftPaneRef.current, activeBookBtnRef.current);
-      }
-      if (rightMode === 'ch') {
-        if (smartJump?.osis === draftOsis || draftOsis === currentOsis) {
-          centerInScrollPane(rightPaneRef.current, activeChapterBtnRef.current);
-        } else if (rightPaneRef.current) {
-          rightPaneRef.current.scrollTop = 0;
-        }
-      }
-    });
-    return () => cancelAnimationFrame(raf);
-  }, [isOpen, rightMode, draftOsis, currentOsis, smartJump?.osis, smartJump?.chapter, bookFilter]);
+    const action = pendingScrollActionRef.current || 'center';
+    pendingScrollActionRef.current = null;
 
-  // Center smart-matched verse inside the verse grid once chapter verses load
+    let raf2 = 0;
+    const raf1 = requestAnimationFrame(() => {
+      raf2 = requestAnimationFrame(() => {
+        const leftPane = leftPaneRef.current;
+        if (!leftPane) return;
+
+        ignoreScrollSyncUntilRef.current = Date.now() + 180;
+        if (action === 'jump-OT') {
+          leftPane.scrollTop = 0;
+          return;
+        }
+        if (action === 'jump-NT') {
+          const ntEl =
+            ntDividerRef.current || leftPane.querySelector('[data-book-osis="MAT"]');
+          if (ntEl) {
+            const offset =
+              ntEl.getBoundingClientRect().top -
+              leftPane.getBoundingClientRect().top +
+              leftPane.scrollTop;
+            leftPane.scrollTop = Math.max(0, offset - 4);
+          }
+          return;
+        }
+
+        const bookEl = Array.from(leftPane.querySelectorAll('[data-book-osis]')).find(
+          (el) => el.getAttribute('data-book-osis') === draftOsis
+        );
+        if (bookEl) {
+          centerInScrollPane(leftPane, bookEl, { onlyIfOutside: action === 'pick' });
+        } else {
+          leftPane.scrollTop = 0;
+        }
+      });
+    });
+    return () => {
+      cancelAnimationFrame(raf1);
+      cancelAnimationFrame(raf2);
+    };
+  }, [isOpen, draftOsis, smartJump?.osis, bookFilter, testamentJumpNonce]);
+
+  // Right pane chapter centering
+  useEffect(() => {
+    if (!isOpen || rightMode !== 'ch') return undefined;
+    let raf2 = 0;
+    const raf1 = requestAnimationFrame(() => {
+      raf2 = requestAnimationFrame(() => {
+        const rightPane = rightPaneRef.current;
+        if (!rightPane) return;
+        const targetCh =
+          smartJump?.osis === draftOsis
+            ? smartJump.chapter
+            : draftOsis === currentOsis
+              ? currentChapter
+              : null;
+        if (targetCh != null) {
+          const chEl = rightPane.querySelector(`[data-chapter="${Number(targetCh)}"]`);
+          centerInScrollPane(rightPane, chEl);
+        } else {
+          rightPane.scrollTop = 0;
+        }
+      });
+    });
+    return () => {
+      cancelAnimationFrame(raf1);
+      cancelAnimationFrame(raf2);
+    };
+  }, [isOpen, rightMode, draftOsis, currentOsis, currentChapter, smartJump?.osis, smartJump?.chapter]);
+
   useEffect(() => {
     if (!isOpen || rightMode !== 'v' || loadingBook || !smartJump?.verse) return undefined;
-    const raf = requestAnimationFrame(() => {
-      if (activeVerseBtnRef.current) {
-        centerInScrollPane(rightPaneRef.current, activeVerseBtnRef.current);
-      }
+    let raf2 = 0;
+    const raf1 = requestAnimationFrame(() => {
+      raf2 = requestAnimationFrame(() => {
+        const rightPane = rightPaneRef.current;
+        const verseEl = rightPane?.querySelector(`[data-verse="${Number(smartJump.verse)}"]`);
+        if (verseEl) {
+          centerInScrollPane(rightPane, verseEl);
+        }
+      });
     });
-    return () => cancelAnimationFrame(raf);
+    return () => {
+      cancelAnimationFrame(raf1);
+      cancelAnimationFrame(raf2);
+    };
   }, [isOpen, rightMode, loadingBook, draftOsis, draftChapter, smartJump?.verse]);
 
-  // Load selected draft book chapters so verse numbers populate reliably
   useEffect(() => {
     if (!isOpen || !draftOsis) return undefined;
     let active = true;
@@ -163,45 +247,104 @@ const BookChapterVerseModal = ({
     };
   }, [isOpen, translationId, draftOsis]);
 
-  // Android hardware back goes back from Verse -> Chapter before closing
+  useEffect(() => {
+    if (!isOpen) {
+      isClosingRef.current = false;
+      if (closeTimerRef.current) {
+        clearTimeout(closeTimerRef.current);
+        closeTimerRef.current = null;
+      }
+      return undefined;
+    }
+    isClosingRef.current = false;
+    const sheetEl = sheetRef.current;
+    const backdropEl = backdropRef.current;
+    if (sheetEl) {
+      sheetEl.style.transition = 'none';
+      sheetEl.style.transform = 'translateY(100%)';
+    }
+    if (backdropEl) {
+      backdropEl.style.transition = 'none';
+      backdropEl.style.opacity = '0';
+    }
+    const raf = requestAnimationFrame(() => {
+      if (sheetRef.current) {
+        sheetRef.current.style.transition = 'transform 260ms cubic-bezier(0.22, 1, 0.36, 1)';
+        sheetRef.current.style.transform = 'translateY(0px)';
+      }
+      if (backdropRef.current) {
+        backdropRef.current.style.transition = 'opacity 220ms ease-out';
+        backdropRef.current.style.opacity = '1';
+      }
+    });
+    return () => {
+      cancelAnimationFrame(raf);
+      if (closeTimerRef.current) {
+        clearTimeout(closeTimerRef.current);
+        closeTimerRef.current = null;
+      }
+    };
+  }, [isOpen]);
+
+  useEffect(() => {
+    if (!isOpen) return undefined;
+    const prevHtmlOverflow = document.documentElement.style.overflow;
+    const prevBodyOverflow = document.body.style.overflow;
+    const prevHtmlOverscroll = document.documentElement.style.overscrollBehavior;
+    const prevBodyOverscroll = document.body.style.overscrollBehavior;
+    document.documentElement.style.overflow = 'hidden';
+    document.body.style.overflow = 'hidden';
+    document.documentElement.style.overscrollBehavior = 'none';
+    document.body.style.overscrollBehavior = 'none';
+    return () => {
+      document.documentElement.style.overflow = prevHtmlOverflow;
+      document.body.style.overflow = prevBodyOverflow;
+      document.documentElement.style.overscrollBehavior = prevHtmlOverscroll;
+      document.body.style.overscrollBehavior = prevBodyOverscroll;
+    };
+  }, [isOpen]);
+
   useEffect(() => {
     if (!isOpen) return undefined;
     const onBack = (e) => {
       e.preventDefault();
       if (rightModeRef.current === 'v') setRightMode('ch');
-      else onCloseRef.current?.();
+      else animateCloseRef.current?.();
     };
     window.addEventListener('app:back_requested', onBack);
     return () => window.removeEventListener('app:back_requested', onBack);
   }, [isOpen]);
 
-  const { otBooks, ntBooks } = useMemo(() => {
+  const { visibleBooks, isFiltering } = useMemo(() => {
     const rawQ = bookFilter.trim().toLowerCase();
+    if (!rawQ) {
+      return {
+        visibleBooks: BIBLE_BOOKS,
+        isFiltering: false,
+      };
+    }
+
     const bookOnlyQ = smartJump
       ? rawQ.replace(/\s*\d{1,3}(?:[.:\s-]+\d{1,3})*\s*$/, '').trim()
       : rawQ;
     const tokenQ = bookOnlyQ.replace(/\s+/g, '');
 
-    const matches = rawQ
-      ? BIBLE_BOOKS.filter((b) => {
-          if (smartJump?.osis === b.osis) return true;
-          if (!bookOnlyQ) return false;
-          const enNorm = b.name.toLowerCase().replace(/\s+/g, '');
-          const teNorm = b.te.toLowerCase().replace(/\s+/g, '');
-          return (
-            b.name.toLowerCase().includes(bookOnlyQ) ||
-            enNorm.includes(tokenQ) ||
-            b.te.toLowerCase().includes(bookOnlyQ) ||
-            teNorm.includes(tokenQ) ||
-            b.osis.toLowerCase().includes(tokenQ) ||
-            (Array.isArray(b.a) && b.a.some((alias) => alias.startsWith(tokenQ)))
-          );
-        })
-      : BIBLE_BOOKS;
-    return {
-      otBooks: matches.filter((b) => b.t === 'OT'),
-      ntBooks: matches.filter((b) => b.t === 'NT'),
-    };
+    const matches = BIBLE_BOOKS.filter((b) => {
+      if (smartJump?.osis === b.osis) return true;
+      if (!bookOnlyQ) return false;
+      const enNorm = b.name.toLowerCase().replace(/\s+/g, '');
+      const teNorm = b.te.toLowerCase().replace(/\s+/g, '');
+      return (
+        b.name.toLowerCase().includes(bookOnlyQ) ||
+        enNorm.includes(tokenQ) ||
+        b.te.toLowerCase().includes(bookOnlyQ) ||
+        teNorm.includes(tokenQ) ||
+        b.osis.toLowerCase().includes(tokenQ) ||
+        (Array.isArray(b.a) && b.a.some((alias) => alias.startsWith(tokenQ)))
+      );
+    });
+
+    return { visibleBooks: matches, isFiltering: true };
   }, [bookFilter, smartJump]);
 
   const verseNumbers = useMemo(() => {
@@ -216,33 +359,26 @@ const BookChapterVerseModal = ({
   const selectedBookLabel =
     language === 'te' ? selectedBookMeta?.te || selectedBookMeta?.name : selectedBookMeta?.name;
 
-  const jumpLeftPaneTo = (testament) => {
+  const switchTestament = (testament) => {
+    hadSmartJumpRef.current = false;
+    pendingScrollActionRef.current = testament === 'NT' ? 'jump-NT' : 'jump-OT';
     setViewTestament(testament);
+    setTestamentJumpNonce((n) => n + 1);
     if (bookFilter.trim()) setBookFilter('');
-    scrollLockUntilRef.current = Date.now() + 500;
-    requestAnimationFrame(() => {
-      const pane = leftPaneRef.current;
-      if (!pane) return;
-      if (testament === 'OT') {
-        pane.scrollTo({ top: 0, behavior: 'smooth' });
-      } else if (ntSectionRef.current) {
-        const targetTop = Math.max(0, ntSectionRef.current.offsetTop - 6);
-        pane.scrollTo({ top: targetTop, behavior: 'smooth' });
-      }
-    });
   };
 
   const handleLeftPaneScroll = () => {
-    if (Date.now() < scrollLockUntilRef.current) return;
-    const pane = leftPaneRef.current;
-    const ntEl = ntSectionRef.current;
-    if (!pane || !ntEl) return;
-    const midpoint = pane.scrollTop + pane.clientHeight * 0.45;
-    const next = midpoint >= ntEl.offsetTop ? 'NT' : 'OT';
-    setViewTestament((prev) => (prev === next ? prev : next));
+    if (isFiltering || Date.now() < ignoreScrollSyncUntilRef.current) return;
+    const leftPane = leftPaneRef.current;
+    const ntEl = ntDividerRef.current || leftPane?.querySelector('[data-book-osis="MAT"]');
+    if (!leftPane || !ntEl) return;
+    const ntRelTop = ntEl.getBoundingClientRect().top - leftPane.getBoundingClientRect().top;
+    const nextTestament = ntRelTop <= leftPane.clientHeight * 0.45 ? 'NT' : 'OT';
+    setViewTestament((prev) => (prev === nextTestament ? prev : nextTestament));
   };
 
   const handlePickBook = (b) => {
+    pendingScrollActionRef.current = 'pick';
     setDraftOsis(b.osis);
     setDraftChapter(b.osis === currentOsis ? currentChapter : 1);
     setViewTestament(b.t || 'OT');
@@ -279,89 +415,184 @@ const BookChapterVerseModal = ({
     onClose?.();
   };
 
-  const renderBookRow = (b) => {
-    const isSelected = b.osis === draftOsis;
-    const isReadingCurrent = b.osis === currentOsis;
-    const isOT = b.t === 'OT';
-    return (
-      <button
-        key={b.osis}
-        ref={isSelected ? activeBookBtnRef : undefined}
-        type="button"
-        onClick={() => handlePickBook(b)}
-        className={`w-full rounded-xl px-2.5 py-2.5 text-left transition flex items-center gap-2 ${
-          isSelected
-            ? 'fc-accent-bg shadow-sm'
-            : isReadingCurrent
-              ? 'fc-card ring-1 ring-[var(--accent-violet)] text-text-main'
-              : 'hover:bg-[var(--surface-elevated)] text-text-main'
-        }`}
-      >
-        <span
-          className={`w-1 self-stretch rounded-full shrink-0 ${
-            isSelected
-              ? 'bg-white/80'
-              : isOT
-                ? 'bg-amber-400/75'
-                : 'bg-sky-400/80'
-          }`}
-        />
-        <div className="min-w-0 flex-1">
-          <p className="text-[15px] font-bold truncate leading-snug">
-            {language === 'te' ? b.te : b.name}
-          </p>
-          {language === 'te' && (
-            <p className={`text-[11px] truncate mt-0.5 ${isSelected ? 'text-white/80' : 'text-text-muted'}`}>
-              {b.name}
-            </p>
-          )}
-        </div>
-      </button>
-    );
+  const isLight =
+    typeof document !== 'undefined' &&
+    document.documentElement.getAttribute('data-mode') === 'light';
+
+  const startSheetDrag = (clientY, target) => {
+    if (isClosingRef.current) return false;
+    if (target?.closest('button, input, textarea, [data-no-sheet-drag="true"]')) {
+      return false;
+    }
+    const now = performance.now();
+    dragStateRef.current = {
+      startY: clientY,
+      lastY: clientY,
+      lastTime: now,
+      velocityY: 0,
+      dy: 0,
+    };
+    if (sheetRef.current) sheetRef.current.style.transition = 'none';
+    if (backdropRef.current) backdropRef.current.style.transition = 'none';
+    return true;
+  };
+
+  const moveSheetDrag = (clientY) => {
+    const state = dragStateRef.current;
+    if (!state || isClosingRef.current) return;
+    const now = performance.now();
+    const dt = Math.max(1, now - state.lastTime);
+    state.velocityY = (clientY - state.lastY) / dt;
+    state.lastY = clientY;
+    state.lastTime = now;
+
+    const rawDy = clientY - state.startY;
+    const dy = rawDy < 0 ? Math.max(-14, rawDy * 0.16) : rawDy;
+    state.dy = dy;
+
+    const sheetEl = sheetRef.current;
+    const backdropEl = backdropRef.current;
+    if (sheetEl) {
+      sheetEl.style.transform = `translateY(${dy}px)`;
+    }
+    if (backdropEl) {
+      const sheetH = sheetEl?.offsetHeight || 500;
+      const fade = Math.max(0, Math.min(1, Math.max(0, dy) / (sheetH * 0.8)));
+      backdropEl.style.opacity = String(1 - fade * 0.85);
+    }
+  };
+
+  const endSheetDrag = () => {
+    const state = dragStateRef.current;
+    dragStateRef.current = null;
+    if (!state || isClosingRef.current) return;
+
+    const shouldClose = state.dy > 96 || (state.dy > 32 && state.velocityY > 0.35);
+    if (shouldClose) {
+      animateClose();
+      return;
+    }
+    if (sheetRef.current) {
+      sheetRef.current.style.transition = 'transform 240ms cubic-bezier(0.22, 1, 0.36, 1)';
+      sheetRef.current.style.transform = 'translateY(0px)';
+    }
+    if (backdropRef.current) {
+      backdropRef.current.style.transition = 'opacity 220ms ease-out';
+      backdropRef.current.style.opacity = '1';
+    }
+  };
+
+  const handleHeaderTouchStart = (e) => {
+    if (e.touches.length !== 1) return;
+    startSheetDrag(e.touches[0].clientY, e.target);
+  };
+
+  const handleHeaderTouchMove = (e) => {
+    if (!dragStateRef.current || e.touches.length !== 1) return;
+    moveSheetDrag(e.touches[0].clientY);
+  };
+
+  const handleHeaderMouseDown = (e) => {
+    if (e.button !== 0) return;
+    if (!startSheetDrag(e.clientY, e.target)) return;
+    const onMouseMove = (ev) => moveSheetDrag(ev.clientY);
+    const onMouseUp = () => {
+      window.removeEventListener('mousemove', onMouseMove);
+      window.removeEventListener('mouseup', onMouseUp);
+      endSheetDrag();
+    };
+    window.addEventListener('mousemove', onMouseMove);
+    window.addEventListener('mouseup', onMouseUp);
   };
 
   return (
-    <div className="fixed inset-0 z-[1650] bg-black/70 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4 animate-fade-in">
-      <div className="w-full max-w-md fc-solid rounded-t-[28px] sm:rounded-[28px] h-[84vh] max-h-[86vh] flex flex-col overflow-hidden shadow-2xl">
-        {/* Top Bar: Filter + Close */}
-        <div className="px-4 pt-3.5 pb-2.5 border-b border-[var(--surface-border)] space-y-2.5 shrink-0">
-          <div className="flex items-center gap-2">
-            <div className="flex-1 fc-card rounded-full px-3.5 py-2 flex items-center gap-2">
-              <Search size={14} className="text-text-muted shrink-0" />
-              <input
-                type="text"
-                value={bookFilter}
-                onChange={(e) => setBookFilter(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' && smartJump) {
-                    e.preventDefault();
-                    handleTriggerSmartJump();
-                  }
+    <div
+      ref={backdropRef}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) animateClose();
+      }}
+      className="fixed inset-0 z-[1650] bg-black/70 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4 overscroll-none"
+    >
+      <div
+        ref={sheetRef}
+        className="w-full max-w-md fc-canvas rounded-t-[28px] sm:rounded-[28px] h-[88vh] max-h-[88vh] sm:h-[84vh] flex flex-col overflow-hidden overscroll-contain shadow-2xl border border-[var(--surface-border)] will-change-transform"
+      >
+        {/* Top Atmospheric Picker Header */}
+        <div className="fc-hero px-4 pt-1 pb-3.5 shrink-0 space-y-2.5 border-b border-[var(--surface-border)]">
+          {/* Swipe-Down Handle + Title Bar */}
+          <div
+            onTouchStart={handleHeaderTouchStart}
+            onTouchMove={handleHeaderTouchMove}
+            onTouchEnd={endSheetDrag}
+            onTouchCancel={endSheetDrag}
+            onMouseDown={handleHeaderMouseDown}
+            style={{ touchAction: 'none' }}
+            className="space-y-1.5 select-none"
+          >
+            {/* Drag Handle (generous touch zone around pill) */}
+            <div className="flex justify-center pt-2 pb-1 cursor-grab active:cursor-grabbing">
+              <span
+                aria-hidden="true"
+                className="w-10 h-1 rounded-full opacity-25"
+                style={{
+                  backgroundColor: 'var(--fc-header-text)',
                 }}
-                placeholder="Find book or jump (Jn 3 16, కీర్తనలు)..."
-                className="flex-1 bg-transparent text-xs text-text-main placeholder:text-text-muted focus:outline-none min-w-0"
               />
-              {bookFilter && (
-                <button
-                  type="button"
-                  onClick={() => setBookFilter('')}
-                  className="text-text-muted shrink-0"
-                >
-                  <X size={13} />
-                </button>
-              )}
             </div>
-            <button
-              type="button"
-              onClick={onClose}
-              className="w-9 h-9 rounded-full fc-card flex items-center justify-center text-text-main shrink-0"
-              aria-label="Close picker"
-            >
-              <X size={16} />
-            </button>
+
+            {/* Title + Close */}
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 min-w-0">
+                <BookOpen
+                  size={19}
+                  aria-hidden="true"
+                  className="text-accent-violet shrink-0"
+                />
+                <h2 className="text-[18px] font-extrabold tracking-tight truncate">
+                  Go to Scripture
+                </h2>
+              </div>
+              <button
+                type="button"
+                onClick={animateClose}
+                aria-label="Close picker"
+                className="w-9 h-9 rounded-full flex items-center justify-center shrink-0 active:scale-90 transition fc-hero-subtitle"
+              >
+                <X size={18} />
+              </button>
+            </div>
           </div>
 
-          {/* Direct Shorthand Reference Suggestion ("isa 43 1" -> Jump straight there) */}
+          {/* Search Input */}
+          <div className="fc-hero-control rounded-2xl px-3.5 py-2.5 flex items-center gap-2.5">
+            <Search size={15} className="fc-hero-subtitle shrink-0" aria-hidden="true" />
+            <input
+              type="text"
+              value={bookFilter}
+              onChange={(e) => setBookFilter(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && smartJump) {
+                  e.preventDefault();
+                  handleTriggerSmartJump();
+                }
+              }}
+              placeholder="Find a book or verse (Jn 3 16, కీర్తనలు)"
+              className="flex-1 bg-transparent text-sm focus:outline-none min-w-0"
+              style={{ color: 'var(--fc-header-text)' }}
+            />
+            {bookFilter && (
+              <button
+                type="button"
+                onClick={() => setBookFilter('')}
+                aria-label="Clear search"
+                className="fc-hero-subtitle shrink-0 p-0.5"
+              >
+                <X size={14} />
+              </button>
+            )}
+          </div>
+
+          {/* Direct Shorthand Jump Chip */}
           {smartJump && (() => {
             const jBook = BOOKS_BY_OSIS[smartJump.osis];
             const jLabel = language === 'te' ? jBook?.te || jBook?.name : jBook?.name;
@@ -376,7 +607,7 @@ const BookChapterVerseModal = ({
               <button
                 type="button"
                 onClick={handleTriggerSmartJump}
-                className="w-full px-3.5 py-2 rounded-2xl fc-accent-bg flex items-center justify-between gap-2 text-left shadow-sm active:scale-[0.98] transition"
+                className="w-full px-3.5 py-2 rounded-2xl fc-accent-bg fc-hero-keep-white flex items-center justify-between gap-2 text-left shadow-sm active:scale-[0.98] transition"
               >
                 <div className="min-w-0 flex items-center gap-2">
                   <span className="text-[10px] font-extrabold uppercase tracking-wider opacity-85 shrink-0">
@@ -392,23 +623,21 @@ const BookChapterVerseModal = ({
             );
           })()}
 
-          {/* Up to 10 Recent Verses / Passages (horizontally scrollable) */}
+          {/* Recent Passages Strip */}
           {recentRefs.length > 0 && (
             <div
               className="flex items-center gap-1.5 overflow-x-auto pb-0.5 [&::-webkit-scrollbar]:hidden"
               style={{ scrollbarWidth: 'none' }}
             >
-              <span
-                className="inline-flex items-center justify-center text-text-muted shrink-0 pr-0.5"
-                aria-label="Recent passages"
-                title="Recent passages"
-              >
-                <Clock size={14} />
+              <span className="inline-flex items-center gap-1 text-xs font-medium fc-hero-subtitle shrink-0 pr-1">
+                <Clock size={13} aria-hidden="true" />
+                <span>Recent</span>
               </span>
               {recentRefs.map((refItem, idx) => {
                 const meta = BOOKS_BY_OSIS[refItem.osis];
                 if (!meta) return null;
                 const label = language === 'te' ? meta.te : meta.name;
+                const isFirst = idx === 0;
                 return (
                   <button
                     key={`${refItem.osis}-${refItem.chapter}-${refItem.verse || 'all'}-${idx}`}
@@ -417,11 +646,20 @@ const BookChapterVerseModal = ({
                       onSelectLocation?.(refItem.osis, refItem.chapter, refItem.verse || null);
                       onClose?.();
                     }}
-                    className={`px-3 py-1 rounded-full text-[13px] font-bold whitespace-nowrap shrink-0 transition active:scale-95 ${
-                      idx === 0
-                        ? 'bg-amber-500/15 border border-amber-500/30 text-amber-600'
-                        : 'fc-card text-text-main'
-                    }`}
+                    className="px-3 py-1 rounded-full text-xs font-semibold whitespace-nowrap shrink-0 transition active:scale-95 border"
+                    style={
+                      isFirst
+                        ? {
+                            backgroundColor: 'var(--picker-pill-bg)',
+                            borderColor: 'var(--picker-pill-border)',
+                            color: 'var(--picker-pill-text)',
+                          }
+                        : {
+                            backgroundColor: 'var(--fc-header-control-fill)',
+                            borderColor: 'var(--fc-header-control-outline)',
+                            color: 'var(--fc-header-text)',
+                          }
+                    }
                   >
                     {label} {refItem.chapter}
                     {refItem.verse ? `:${refItem.verse}` : ''}
@@ -430,73 +668,127 @@ const BookChapterVerseModal = ({
               })}
             </div>
           )}
+
+          {/* Full-Width Old Testament / New Testament Switch */}
+          <div className="fc-hero-switch p-1 rounded-full grid grid-cols-2 gap-1 text-xs">
+            {[
+              { id: 'OT', label: 'Old Testament' },
+              { id: 'NT', label: 'New Testament' },
+            ].map((tab) => {
+              const active = !isFiltering && viewTestament === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => switchTestament(tab.id)}
+                  className="py-1.5 rounded-full text-center font-bold transition-all"
+                  style={
+                    active
+                      ? {
+                          backgroundColor: 'var(--picker-tab-bg)',
+                          color: 'var(--picker-tab-text)',
+                          boxShadow: isLight
+                            ? '0 1px 4px rgba(22, 24, 41, 0.10)'
+                            : '0 1px 4px rgba(0, 0, 0, 0.25)',
+                        }
+                      : {
+                          color: 'var(--fc-header-muted)',
+                        }
+                  }
+                >
+                  {tab.label}
+                </button>
+              );
+            })}
+          </div>
         </div>
 
-        {/* Two-Pane Instant Split */}
-        <div className="flex-1 grid grid-cols-[46%_54%] min-h-0">
-          {/* Left Column: OT / NT Distinguished Books */}
-          <div className="border-r border-[var(--surface-border)] flex flex-col min-h-0 bg-[var(--surface-card)]/40">
-            {/* Quick OT / NT Jump Strip */}
-            <div className="grid grid-cols-2 gap-1 p-1.5 border-b border-[var(--surface-border)] shrink-0">
-              <button
-                type="button"
-                onClick={() => jumpLeftPaneTo('OT')}
-                className={`py-1.5 rounded-lg text-[14px] font-extrabold inline-flex items-center justify-center gap-1.5 transition ${
-                  viewTestament === 'OT'
-                    ? 'bg-amber-500 text-slate-950 shadow-sm'
-                    : 'fc-card text-text-muted opacity-75'
-                }`}
-              >
-                <span className={`w-2 h-2 rounded-full ${viewTestament === 'OT' ? 'bg-slate-950/70' : 'bg-amber-400'}`} />
-                OT
-              </button>
-              <button
-                type="button"
-                onClick={() => jumpLeftPaneTo('NT')}
-                className={`py-1.5 rounded-lg text-[14px] font-extrabold inline-flex items-center justify-center gap-1.5 transition ${
-                  viewTestament === 'NT'
-                    ? 'bg-sky-400 text-slate-950 shadow-sm'
-                    : 'fc-card text-text-muted opacity-75'
-                }`}
-              >
-                <span className={`w-2 h-2 rounded-full ${viewTestament === 'NT' ? 'bg-slate-950/70' : 'bg-sky-400'}`} />
-                NT
-              </button>
+        {/* Two-Pane Body */}
+        <div className="flex-1 grid grid-cols-[44%_56%] min-h-0 fc-canvas">
+          {/* Left Column: Clean Book List */}
+          <div className="border-r border-[var(--surface-border)] flex flex-col min-h-0">
+            <div className="px-3.5 pt-3 pb-1.5 text-xs font-bold text-text-muted shrink-0">
+              {isFiltering ? 'Matches' : 'Books'}
             </div>
 
             <div
               ref={leftPaneRef}
               onScroll={handleLeftPaneScroll}
-              className="relative flex-1 overflow-y-auto p-1.5 space-y-1"
+              className="flex-1 overflow-y-auto overscroll-contain px-2 pb-[max(1.25rem,env(safe-area-inset-bottom))] space-y-0.5"
             >
-              {otBooks.length === 0 && ntBooks.length === 0 ? (
-                <p className="text-center text-[11px] text-text-muted py-8 px-2">
+              {visibleBooks.length === 0 ? (
+                <p className="text-center text-xs text-text-muted py-8 px-2">
                   No matching books.
                 </p>
               ) : (
-                <>
-                  {otBooks.length > 0 && (
-                    <div>
-                      <div className="px-2 py-1 mb-1 rounded-md fc-card border-l-2 border-amber-400">
-                        <span className="text-[10px] font-extrabold uppercase tracking-wider text-amber-500">
-                          Old Testament
-                        </span>
-                      </div>
-                      <div className="space-y-0.5">{otBooks.map(renderBookRow)}</div>
-                    </div>
-                  )}
-
-                  {ntBooks.length > 0 && (
-                    <div ref={ntSectionRef} className={otBooks.length > 0 ? 'pt-2' : ''}>
-                      <div className="px-2 py-1 mb-1 rounded-md fc-card border-l-2 border-sky-400">
-                        <span className="text-[10px] font-extrabold uppercase tracking-wider text-sky-400">
-                          New Testament
-                        </span>
-                      </div>
-                      <div className="space-y-0.5">{ntBooks.map(renderBookRow)}</div>
-                    </div>
-                  )}
-                </>
+                visibleBooks.map((b) => {
+                  const isSelected = b.osis === draftOsis;
+                  const isReadingCurrent = b.osis === currentOsis;
+                  return (
+                    <React.Fragment key={b.osis}>
+                      {!isFiltering && b.osis === 'MAT' && (
+                        <div
+                          ref={ntDividerRef}
+                          className="pt-2.5 pb-1 px-2.5 flex items-center gap-1.5"
+                          aria-hidden="true"
+                        >
+                          <span className="text-[10px] font-bold uppercase tracking-wider text-text-muted/75 whitespace-nowrap">
+                            New Testament
+                          </span>
+                          <div className="h-px flex-1 bg-[var(--surface-border)]" />
+                        </div>
+                      )}
+                      <button
+                        data-book-osis={b.osis}
+                        type="button"
+                        onClick={() => handlePickBook(b)}
+                        className={`w-full rounded-xl px-2.5 py-2 text-left transition flex items-center gap-2 border ${
+                          isSelected
+                            ? 'border-[var(--picker-pill-border)]'
+                            : 'border-transparent'
+                        }`}
+                        style={
+                          isSelected
+                            ? {
+                                backgroundColor: 'var(--picker-book-bg)',
+                                color: 'var(--picker-book-text)',
+                              }
+                            : isReadingCurrent
+                              ? {
+                                  backgroundColor: 'var(--surface-elevated)',
+                                  color: 'var(--text-main)',
+                                }
+                              : { color: 'var(--text-main)' }
+                        }
+                      >
+                        {isSelected && (
+                          <span
+                            aria-hidden="true"
+                            className="w-[3px] h-4 rounded-full shrink-0"
+                            style={{ backgroundColor: 'var(--accent-violet)' }}
+                          />
+                        )}
+                        <div className="min-w-0 flex-1">
+                          <p
+                            className={`text-[14px] truncate leading-snug ${
+                              isSelected ? 'font-bold' : 'font-medium'
+                            }`}
+                          >
+                            {language === 'te' ? b.te : b.name}
+                          </p>
+                          {language === 'te' && (
+                            <p
+                              className="text-[11px] truncate mt-0.5"
+                              style={{ opacity: isSelected ? 0.85 : 0.6 }}
+                            >
+                              {b.name}
+                            </p>
+                          )}
+                        </div>
+                      </button>
+                    </React.Fragment>
+                  );
+                })
               )}
             </div>
           </div>
@@ -505,16 +797,20 @@ const BookChapterVerseModal = ({
           <div className="flex flex-col min-h-0">
             {rightMode === 'ch' ? (
               <>
-                <div className="px-3 py-2 border-b border-[var(--surface-border)] flex items-center justify-between gap-1.5 shrink-0 min-h-[42px]">
+                <div className="px-3.5 pt-3 pb-2 flex items-center justify-between gap-2 shrink-0">
                   <p className="text-sm font-extrabold text-text-main truncate">
                     {selectedBookLabel}
                   </p>
-                  <span className="text-[11px] font-bold text-text-muted shrink-0">
-                    Chapters
+                  <span className="text-xs font-medium text-text-muted shrink-0">
+                    {selectedBookMeta?.ch || 1}{' '}
+                    {(selectedBookMeta?.ch || 1) === 1 ? 'chapter' : 'chapters'}
                   </span>
                 </div>
 
-                <div ref={rightPaneRef} className="flex-1 overflow-y-auto p-3 grid grid-cols-4 gap-2 content-start">
+                <div
+                  ref={rightPaneRef}
+                  className="flex-1 overflow-y-auto overscroll-contain px-3.5 pb-[max(1.25rem,env(safe-area-inset-bottom))] grid grid-cols-4 gap-2 content-start"
+                >
                   {Array.from({ length: selectedBookMeta?.ch || 1 }).map((_, idx) => {
                     const chNum = idx + 1;
                     const isSmartChapter = Boolean(
@@ -525,16 +821,23 @@ const BookChapterVerseModal = ({
                     return (
                       <button
                         key={chNum}
-                        ref={isActive ? activeChapterBtnRef : undefined}
+                        data-chapter={chNum}
                         type="button"
                         onClick={() => handlePickChapter(chNum)}
-                        className={`min-h-[44px] rounded-xl text-sm font-extrabold transition active:scale-95 ${
+                        className="min-h-[44px] rounded-xl text-sm font-bold transition active:scale-95"
+                        style={
                           isActive
-                            ? 'fc-accent-bg shadow-sm'
-                            : isCurrentReading
-                              ? 'fc-card ring-1 ring-[var(--accent-violet)] text-text-main'
-                              : 'fc-card text-text-main hover:ring-1 hover:ring-[var(--accent-violet)]'
-                        }`}
+                            ? {
+                                backgroundColor: 'var(--picker-active-bg)',
+                                color: 'var(--picker-active-text)',
+                                fontWeight: 800,
+                                boxShadow: '0 2px 8px rgba(0, 0, 0, 0.18)',
+                              }
+                            : {
+                                backgroundColor: 'var(--picker-tile-bg)',
+                                color: 'var(--picker-tile-text)',
+                              }
+                        }
                       >
                         {chNum}
                       </button>
@@ -544,7 +847,7 @@ const BookChapterVerseModal = ({
               </>
             ) : (
               <>
-                <div className="px-3 py-2 border-b border-[var(--surface-border)] flex items-center justify-between gap-1.5 shrink-0">
+                <div className="px-3 pt-2.5 pb-2 border-b border-[var(--surface-border)] flex items-center justify-between gap-1.5 shrink-0">
                   <button
                     type="button"
                     onClick={() => setRightMode('ch')}
@@ -558,13 +861,17 @@ const BookChapterVerseModal = ({
                   <button
                     type="button"
                     onClick={() => handlePickVerse(null)}
-                    className="px-2.5 py-1.5 rounded-full fc-accent-bg text-[11px] font-bold shrink-0 active:scale-95"
+                    className="px-3 py-1.5 rounded-full text-[11px] font-bold shrink-0 active:scale-95"
+                    style={{
+                      backgroundColor: 'var(--picker-active-bg)',
+                      color: 'var(--picker-active-text)',
+                    }}
                   >
                     Open Ch. {draftChapter}
                   </button>
                 </div>
 
-                <div ref={rightPaneRef} className="flex-1 overflow-y-auto p-3">
+                <div ref={rightPaneRef} className="flex-1 overflow-y-auto overscroll-contain px-3.5 py-3">
                   {loadingBook ? (
                     <p className="text-center text-xs text-text-muted py-10">Loading verses...</p>
                   ) : verseNumbers.length === 0 ? (
@@ -575,7 +882,11 @@ const BookChapterVerseModal = ({
                       <button
                         type="button"
                         onClick={() => handlePickVerse(null)}
-                        className="px-3.5 py-2 rounded-full fc-accent-bg text-xs font-bold"
+                        className="px-4 py-2 rounded-full text-xs font-bold"
+                        style={{
+                          backgroundColor: 'var(--picker-active-bg)',
+                          color: 'var(--picker-active-text)',
+                        }}
                       >
                         Open {selectedBookLabel} {draftChapter}
                       </button>
@@ -595,14 +906,23 @@ const BookChapterVerseModal = ({
                         return (
                           <button
                             key={vNum}
-                            ref={n === smartJump?.verse ? activeVerseBtnRef : undefined}
+                            data-verse={n}
                             type="button"
                             onClick={() => handlePickVerse(vNum)}
-                            className={`min-h-[44px] rounded-xl text-sm font-extrabold transition active:scale-95 ${
+                            className="min-h-[44px] rounded-xl text-sm font-bold transition active:scale-95"
+                            style={
                               isSmartVerse
-                                ? 'fc-accent-bg shadow-sm ring-2 ring-[var(--accent-glow)]'
-                                : 'fc-card text-text-main hover:ring-1 hover:ring-[var(--accent-violet)]'
-                            }`}
+                                ? {
+                                    backgroundColor: 'var(--picker-active-bg)',
+                                    color: 'var(--picker-active-text)',
+                                    fontWeight: 800,
+                                    boxShadow: '0 2px 8px rgba(0, 0, 0, 0.18)',
+                                  }
+                                : {
+                                    backgroundColor: 'var(--picker-tile-bg)',
+                                    color: 'var(--picker-tile-text)',
+                                  }
+                            }
                           >
                             {vNum}
                           </button>
