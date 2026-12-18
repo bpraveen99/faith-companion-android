@@ -35,7 +35,7 @@ const Onboarding = ({ onComplete }) => {
         },
         {
             title: "Customizable View",
-            description: "Adjust the font size or switch themes to make reading your favorite lyrics comfortable for your eyes.",
+            description: "Adjust the font size or switch between Light and Dark mode to make reading comfortable for your eyes.",
             icon: <Type size={48} className="text-indigo-400 mb-6 mx-auto" />,
             content: null
         },

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { Sun, Play, Search, History, Star, PlayCircle, BookOpen, Music, X, Home as HomeIcon, ChevronRight, ChevronDown, Share2, Heart, User, Settings as SettingsIcon, Bell, Music2, Book, Bookmark, Compass, Globe, Type, ArrowLeft, ArrowRight, Calendar, Download, Check, AlertCircle, Guitar, Flame, Users, Tent, Sparkles, Zap, Shield, Mountain, Crown, Plus, SlidersHorizontal, Headphones, Image as ImageIcon, RefreshCw } from 'lucide-react';
 import { Share } from '@capacitor/share';
 import { AppUpdate } from '@capawesome/capacitor-app-update';
@@ -1007,14 +1007,68 @@ const Home = ({ onSongClick, userName, onProfileClick, onSongSelect, lastReadSon
         return () => window.removeEventListener('app:back_requested', handleBack);
     }, [isTodaysWalkOpen, isVerseArchiveOpen, isSermonOpen, isStreamsOpen, isDevotionalCalOpen, updateModalInfo, showAddBookOptions, isStreakModalOpen, celebrationBadge]);
 
-    const getGreeting = () => {
-        const hour = new Date().getHours();
-        if (hour < 12) return 'Good Morning';
-        if (hour < 18) return 'Good Afternoon';
-        return 'Good Evening';
+    const [clockNow, setClockNow] = useState(() => new Date());
+
+    useEffect(() => {
+        const refreshClock = () => setClockNow(new Date());
+        const intervalId = window.setInterval(refreshClock, 60_000);
+        const onVisible = () => {
+            if (!document.hidden) refreshClock();
+        };
+        document.addEventListener('visibilitychange', onVisible);
+        return () => {
+            window.clearInterval(intervalId);
+            document.removeEventListener('visibilitychange', onVisible);
+        };
+    }, []);
+
+    const getGreeting = (now = clockNow) => {
+        const hour = now.getHours();
+        if (hour >= 5 && hour < 12) return 'Good Morning';
+        if (hour >= 12 && hour < 17) return 'Good Afternoon';
+        if (hour >= 17 && hour < 21) return 'Good Evening';
+        return 'Peaceful Night';
     };
-    const greeting = getGreeting();
+    const greeting = getGreeting(clockNow);
     const displayName = userName ? `, ${userName}` : '';
+
+    const celestialSky = useMemo(() => {
+        const h24 = clockNow.getHours() + clockNow.getMinutes() / 60;
+        const isDay = h24 >= 5.5 && h24 <= 18.5;
+        let sunOpacity = 0;
+        let sunX = 100;
+        let sunY = 82;
+        let moonOpacity = 0;
+        let moonX = 100;
+        let moonY = 82;
+        let starsOpacity = 0;
+
+        if (isDay) {
+            const p = (h24 - 5.5) / 13.0;
+            const arc = Math.sin(p * Math.PI);
+            sunX = 182 + p * 92;
+            sunY = 84 - arc * 50;
+            sunOpacity = Math.min(1, arc * 3.2);
+            if (h24 < 6.2) starsOpacity = ((6.2 - h24) / 0.7) * 0.65;
+            else if (h24 > 17.6) starsOpacity = ((h24 - 17.6) / 0.9) * 0.75;
+        } else {
+            const wrapped = h24 < 5.5 ? h24 + 24 : h24;
+            const np = (wrapped - 18.5) / 11.0;
+            const arc = Math.sin(np * Math.PI);
+            moonX = 182 + np * 92;
+            moonY = 84 - arc * 50;
+            moonOpacity = Math.min(1, arc * 2.8);
+            starsOpacity = Math.min(1, 0.55 + arc * 0.45);
+        }
+
+        return {
+            sunOpacity: Number(sunOpacity.toFixed(2)),
+            sunTransform: `translate(${sunX.toFixed(1)}, ${sunY.toFixed(1)})`,
+            moonOpacity: Number(moonOpacity.toFixed(2)),
+            moonTransform: `translate(${moonX.toFixed(1)}, ${moonY.toFixed(1)})`,
+            starsOpacity: Number(starsOpacity.toFixed(2)),
+        };
+    }, [clockNow]);
 
     // Determine what to show in the "Continue Reading" slot
     const displayedSong = lastReadSong;
@@ -1740,7 +1794,7 @@ const Home = ({ onSongClick, userName, onProfileClick, onSongSelect, lastReadSon
                                 onClick={() => setIsDevotionalCalOpen(true)}
                                 aria-label="Open Past Devotionals archive"
                                 className="min-h-[40px] px-3 py-1.5 rounded-full fc-card border border-[var(--surface-border)] inline-flex items-center gap-1.5 text-xs font-bold shrink-0 active:scale-95 transition focus:outline-none"
-                                style={{ color: 'var(--accent-primary)' }}
+                                style={{ color: 'var(--accent-violet)' }}
                             >
                                 <Calendar size={14} aria-hidden="true" />
                                 <span>{todayDateLabel}</span>
@@ -1925,7 +1979,7 @@ const Home = ({ onSongClick, userName, onProfileClick, onSongSelect, lastReadSon
                                     <div className="min-w-0">
                                         <div
                                             className="text-xs font-bold leading-tight"
-                                            style={{ color: 'var(--accent-primary)' }}
+                                            style={{ color: 'var(--accent-violet)' }}
                                         >
                                             Daily Bread
                                         </div>
@@ -1957,7 +2011,7 @@ const Home = ({ onSongClick, userName, onProfileClick, onSongSelect, lastReadSon
                                                     ? 'var(--text-muted)'
                                                     : breadDoneToday
                                                         ? 'var(--mint-ink)'
-                                                        : 'var(--accent-primary)',
+                                                        : 'var(--accent-violet)',
                                             }}
                                         >
                                             {!dailySermon ? (
@@ -2093,14 +2147,14 @@ const Home = ({ onSongClick, userName, onProfileClick, onSongSelect, lastReadSon
                     journeyItems.push({
                         id: `lit-${lastBookResume.id}`,
                         category: 'Literature',
-                        categoryColor: 'var(--accent-primary)',
+                        categoryColor: 'var(--accent-violet)',
                         title: lastBookResume.title,
                         meta:
                             lastBookResume.pct !== null
                                 ? `Chapter ${lastBookResume.ch} · ${lastBookResume.pct}% read`
                                 : `Chapter ${lastBookResume.ch}`,
                         progressPct: lastBookResume.pct,
-                        progressColor: 'var(--accent-primary)',
+                        progressColor: 'var(--accent-violet)',
                         thumbnail: (
                             <div className="w-11 h-14 rounded-lg overflow-hidden shrink-0 shadow-sm border border-[var(--surface-border)]">
                                 <BookCover
@@ -2157,11 +2211,11 @@ const Home = ({ onSongClick, userName, onProfileClick, onSongSelect, lastReadSon
                     journeyItems.push({
                         id: `song-${displayedSong.id || displayedSong.number || 'last'}`,
                         category: 'Songbook',
-                        categoryColor: 'var(--accent-primary)',
+                        categoryColor: 'var(--accent-violet)',
                         title: currentDisplayTitle,
                         meta: `${displayedSong.category || 'Song'}${displayedSong.number ? ` · #${displayedSong.number}` : ''}`,
                         progressPct: null,
-                        progressColor: 'var(--accent-primary)',
+                        progressColor: 'var(--accent-violet)',
                         thumbnail: (
                             <span
                                 className="w-12 h-12 rounded-xl fc-accent-soft flex items-center justify-center shrink-0"
@@ -2195,7 +2249,7 @@ const Home = ({ onSongClick, userName, onProfileClick, onSongSelect, lastReadSon
                                     type="button"
                                     onClick={() => setShowAllJourney((v) => !v)}
                                     className="min-h-[36px] px-3 py-1 rounded-full fc-card border border-[var(--surface-border)] text-xs font-bold shrink-0 active:scale-95 transition focus:outline-none"
-                                    style={{ color: 'var(--accent-primary)' }}
+                                    style={{ color: 'var(--accent-violet)' }}
                                 >
                                     {showAllJourney ? 'Show less' : 'View all'}
                                 </button>
@@ -2467,11 +2521,65 @@ const Home = ({ onSongClick, userName, onProfileClick, onSongSelect, lastReadSon
 
             {/* Style 1: Calm Daily Hub */}
             <div className="min-h-screen flex flex-col animate-fade-in">
-                {/* Atmospheric Twilight Morning Hero */}
+                {/* Atmospheric Living Celestial Sky Hero */}
                 <div
-                    className="fc-hero pb-10 px-5"
+                    className="fc-hero relative overflow-hidden pb-10 px-5"
                     style={{ paddingTop: 'calc(1.25rem + env(safe-area-inset-top, 0px))' }}
                 >
+                    {/* Full-bleed Living Celestial Sky Watermark (Sun arc / Moon arc / Stars / Layered Hills) */}
+                    <svg
+                        aria-hidden="true"
+                        className="fc-header-watermark absolute inset-x-0 bottom-0 w-full pointer-events-none"
+                        style={{
+                            top: 'env(safe-area-inset-top, 0px)',
+                            height: 'calc(100% - env(safe-area-inset-top, 0px))',
+                        }}
+                        viewBox="0 0 400 180"
+                        preserveAspectRatio="xMidYMid slice"
+                        fill="none"
+                    >
+                        <defs>
+                            <clipPath id="fcHomeSkyClip">
+                                <rect x="0" y="0" width="400" height="118" />
+                            </clipPath>
+                        </defs>
+
+                        {/* Pinpoint stars positioned cleanly in open sky and below top-right controls */}
+                        <g opacity={celestialSky.starsOpacity}>
+                            <circle className="fc-star-twinkle" cx="196" cy="24" r="1.7" fill="currentColor" />
+                            <circle className="fc-star-twinkle-slow" cx="232" cy="18" r="1.4" fill="currentColor" />
+                            <path className="fc-star-twinkle-slow" d="M254 21 L255.5 24.5 L259 26 L255.5 27.5 L254 31 L252.5 27.5 L249 26 L252.5 24.5 Z" fill="currentColor" />
+                            <circle className="fc-star-twinkle" cx="202" cy="62" r="1.4" fill="currentColor" />
+                            <circle className="fc-star-twinkle-slow" cx="276" cy="68" r="1.6" fill="currentColor" />
+                            <circle className="fc-star-twinkle" cx="322" cy="82" r="1.5" fill="currentColor" />
+                            <circle className="fc-star-twinkle-slow" cx="362" cy="76" r="1.3" fill="currentColor" />
+                            <circle className="fc-star-twinkle" cx="248" cy="88" r="1.3" fill="currentColor" />
+                        </g>
+
+                        {/* Moving Sun & Crescent Moon */}
+                        <g clipPath="url(#fcHomeSkyClip)">
+                            <g transform={celestialSky.sunTransform} opacity={celestialSky.sunOpacity}>
+                                <circle cx="0" cy="0" r="24" fill="currentColor" opacity="0.16" />
+                                <circle cx="0" cy="0" r="14" fill="currentColor" opacity="0.46" />
+                                <g stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" opacity="0.46">
+                                    <line x1="0" y1="-22" x2="0" y2="-18" />
+                                    <line x1="0" y1="18" x2="0" y2="22" />
+                                    <line x1="-22" y1="0" x2="-18" y2="0" />
+                                    <line x1="18" y1="0" x2="22" y2="0" />
+                                    <line x1="-15" y1="-15" x2="-12" y2="-12" />
+                                    <line x1="12" y1="-12" x2="15" y2="-15" />
+                                </g>
+                            </g>
+
+                            <g transform={celestialSky.moonTransform} opacity={celestialSky.moonOpacity}>
+                                <path d="M5 -14 A14.5 14.5 0 1 0 15 9.5 A11.5 11.5 0 1 1 5 -14 Z" fill="currentColor" opacity="0.68" />
+                            </g>
+                        </g>
+
+                        {/* Full-bleed layered rolling hills */}
+                        <path d="M0 132 Q95 96 205 120 T400 100 L400 180 H0 Z" fill="currentColor" opacity="0.14" />
+                        <path d="M0 148 Q120 116 235 132 T400 114 L400 180 H0 Z" fill="currentColor" opacity="0.22" />
+                    </svg>
                     {appUpdateInfo && (
                         <div
                             onClick={async () => {
@@ -2506,12 +2614,12 @@ const Home = ({ onSongClick, userName, onProfileClick, onSongSelect, lastReadSon
                         </div>
                     )}
 
-                    <div className="flex items-start justify-between gap-3">
+                    <div className="relative z-10 flex items-start justify-between gap-3">
                         <div className="min-w-0 flex-1">
                             <h1 className="text-lg font-extrabold leading-snug text-white break-words">
                                 {greeting}{displayName}
                             </h1>
-                            <p className="text-xs text-white/80 mt-0.5">Walk in peace today</p>
+                            <p className="text-xs fc-hero-subtitle mt-0.5">Walk in peace today</p>
 
                             <div className="mt-2 flex flex-wrap items-center gap-2">
                                 <button
@@ -2540,7 +2648,7 @@ const Home = ({ onSongClick, userName, onProfileClick, onSongSelect, lastReadSon
                                 type="button"
                                 onClick={() => onNavigateTab?.('search')}
                                 aria-label="Search"
-                                className="w-9 h-9 rounded-full bg-white/15 border border-white/20 text-white flex items-center justify-center focus:outline-none active:scale-95"
+                                className="w-9 h-9 rounded-full fc-hero-control text-white flex items-center justify-center focus:outline-none active:scale-95"
                             >
                                 <Search size={15} />
                             </button>
@@ -2549,7 +2657,7 @@ const Home = ({ onSongClick, userName, onProfileClick, onSongSelect, lastReadSon
                                 type="button"
                                 onClick={() => setIsCustomizeOpen(true)}
                                 aria-label="Customize Home"
-                                className="w-9 h-9 rounded-full bg-white/15 border border-white/20 text-white flex items-center justify-center focus:outline-none active:scale-95"
+                                className="w-9 h-9 rounded-full fc-hero-control text-white flex items-center justify-center focus:outline-none active:scale-95"
                             >
                                 <SlidersHorizontal size={15} />
                             </button>
@@ -2557,11 +2665,11 @@ const Home = ({ onSongClick, userName, onProfileClick, onSongSelect, lastReadSon
                     </div>
 
                     {/* 4 Frosted Quick-Launch Tiles */}
-                    <div className="pt-4 grid grid-cols-4 gap-2 text-xs">
+                    <div className="relative z-10 pt-4 grid grid-cols-4 gap-2 text-xs">
                         <button
                             type="button"
                             onClick={() => onNavigateTab?.('bible')}
-                            className="bg-white/12 hover:bg-white/18 border border-white/20 text-white rounded-2xl py-2.5 flex flex-col items-center gap-1 font-semibold transition active:scale-95 focus:outline-none"
+                            className="fc-hero-control text-white rounded-2xl py-2.5 flex flex-col items-center gap-1 font-semibold transition active:scale-95 focus:outline-none"
                         >
                             <Book size={15} className="text-violet-300" />
                             <span>Bible</span>
@@ -2569,7 +2677,7 @@ const Home = ({ onSongClick, userName, onProfileClick, onSongSelect, lastReadSon
                         <button
                             type="button"
                             onClick={() => onNavigateTab?.('songs', { mode: 'songbooks' })}
-                            className="bg-white/12 hover:bg-white/18 border border-white/20 text-white rounded-2xl py-2.5 flex flex-col items-center gap-1 font-semibold transition active:scale-95 focus:outline-none"
+                            className="fc-hero-control text-white rounded-2xl py-2.5 flex flex-col items-center gap-1 font-semibold transition active:scale-95 focus:outline-none"
                         >
                             <Music size={15} className="text-sky-300" />
                             <span>Songs</span>
@@ -2577,7 +2685,7 @@ const Home = ({ onSongClick, userName, onProfileClick, onSongSelect, lastReadSon
                         <button
                             type="button"
                             onClick={() => onNavigateTab?.('songs', { mode: 'audio' })}
-                            className="bg-white/12 hover:bg-white/18 border border-white/20 text-white rounded-2xl py-2.5 flex flex-col items-center gap-1 font-semibold transition active:scale-95 focus:outline-none"
+                            className="fc-hero-control text-white rounded-2xl py-2.5 flex flex-col items-center gap-1 font-semibold transition active:scale-95 focus:outline-none"
                         >
                             <Headphones size={15} className="text-amber-300" />
                             <span>Audio</span>
@@ -2585,7 +2693,7 @@ const Home = ({ onSongClick, userName, onProfileClick, onSongSelect, lastReadSon
                         <button
                             type="button"
                             onClick={() => onNavigateTab?.('discover', { section: 'prayer' })}
-                            className="bg-white/12 hover:bg-white/18 border border-white/20 text-white rounded-2xl py-2.5 flex flex-col items-center gap-1 font-semibold transition active:scale-95 focus:outline-none"
+                            className="fc-hero-control text-white rounded-2xl py-2.5 flex flex-col items-center gap-1 font-semibold transition active:scale-95 focus:outline-none"
                         >
                             <Heart size={15} className="text-rose-300" />
                             <span>Prayer</span>

@@ -48,6 +48,7 @@ const BookDetailsView = ({
 }) => {
   const [heroArtUrl, setHeroArtUrl] = useState('');
   const [showStickyBar, setShowStickyBar] = useState(false);
+  const [scrolledPastHero, setScrolledPastHero] = useState(false);
   const [showMenu, setShowMenu] = useState(false);
   const [confirmRemoveOffline, setConfirmRemoveOffline] = useState(false);
   const [isSlowLoad, setIsSlowLoad] = useState(false);
@@ -198,7 +199,27 @@ const BookDetailsView = ({
       className="w-full h-full flex flex-col overflow-hidden"
       style={{ backgroundColor: 'var(--plan-canvas)', color: 'var(--plan-text)' }}
     >
-      <div ref={scrollContainerRef} className="flex-1 overflow-y-auto no-scrollbar">
+      {/* Top status-bar protector once scrolled past blurred cover hero */}
+      <div
+        aria-hidden="true"
+        className={`fixed top-0 left-0 right-0 z-30 pointer-events-none transition-opacity duration-200 ${
+          scrolledPastHero ? 'opacity-100' : 'opacity-0'
+        }`}
+        style={{
+          height: 'env(safe-area-inset-top, 0px)',
+          background: 'rgba(18, 17, 22, 0.94)',
+          backdropFilter: 'blur(12px)',
+          WebkitBackdropFilter: 'blur(12px)',
+        }}
+      />
+      <div
+        ref={scrollContainerRef}
+        onScroll={(e) => {
+          const next = e.currentTarget.scrollTop > 180;
+          setScrolledPastHero((prev) => (prev !== next ? next : prev));
+        }}
+        className="flex-1 overflow-y-auto no-scrollbar"
+      >
         {/* Step 2 Immersive Cover-Tinted Header */}
         <header
           className="relative px-4 pb-7 text-white isolate overflow-hidden"
@@ -709,11 +730,24 @@ const BookDetailsView = ({
                         <p className="font-serif text-[16px] font-bold leading-snug truncate">
                           {ch.title}
                         </p>
-                        <p className="text-[11.5px] mt-0.5" style={{ color: 'var(--plan-muted)' }}>
-                          {isChapterBlocked
-                            ? 'Connect to read this chapter'
-                            : `${ch.readMinutes || 1} min read${isCurrent ? ' · Reading now' : ''}`}
-                        </p>
+                        <div className="flex items-center gap-2 mt-0.5 flex-wrap">
+                          <span className="text-[11.5px]" style={{ color: 'var(--plan-muted)' }}>
+                            {isChapterBlocked
+                              ? 'Connect to read this chapter'
+                              : `${ch.readMinutes || 1} min read`}
+                          </span>
+                          {isCurrent && !isChapterBlocked && (
+                            <span
+                              className="px-2 py-0.5 rounded-full text-[10px] font-bold"
+                              style={{
+                                backgroundColor: 'var(--plan-accent)',
+                                color: 'var(--plan-accent-text)',
+                              }}
+                            >
+                              Reading now
+                            </span>
+                          )}
+                        </div>
                       </div>
 
                       {isChapterBlocked ? (

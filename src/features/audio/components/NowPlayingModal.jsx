@@ -248,7 +248,7 @@ const NowPlayingModal = ({ onOpenBibleRef, onOpenLinkedSong, onOpenArtist }) => 
         {lyricsExpanded ? (
           <div
             className="my-3 rounded-3xl p-4 text-white shadow-2xl flex-1 flex flex-col justify-between min-h-[240px] overflow-hidden"
-            style={{ background: currentTrack.gradient || 'var(--hero-bg)' }}
+            style={{ background: currentTrack.gradient || 'var(--fc-dark-hero-bg)' }}
           >
             <div className="flex items-center justify-between gap-2 pb-2 border-b border-white/15">
               <span className="px-2.5 py-0.5 rounded-full bg-black/25 text-xs font-bold">
@@ -333,7 +333,7 @@ const NowPlayingModal = ({ onOpenBibleRef, onOpenLinkedSong, onOpenArtist }) => 
               className={`${
                 playerStyle === 'halo' ? 'w-40 h-40' : 'w-36 h-36'
               } rounded-full shadow-2xl border-4 border-white/20 flex flex-col items-center justify-center text-white relative z-10 overflow-hidden transition-all`}
-              style={{ background: currentTrack.gradient || 'var(--hero-bg)' }}
+              style={{ background: currentTrack.gradient || 'var(--fc-dark-hero-bg)' }}
             >
               {currentTrack.artworkUrl ? (
                 <img
@@ -642,7 +642,7 @@ const NowPlayingModal = ({ onOpenBibleRef, onOpenLinkedSong, onOpenArtist }) => 
                   <div className="flex items-center gap-2.5 min-w-0">
                     <div
                       className="w-8 h-8 rounded-lg shrink-0 flex items-center justify-center text-white"
-                      style={{ background: nextUp.gradient || 'var(--hero-bg)' }}
+                      style={{ background: nextUp.gradient || 'var(--fc-dark-hero-bg)' }}
                     >
                       <Music2 size={14} />
                     </div>

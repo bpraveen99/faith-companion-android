@@ -25,7 +25,7 @@ import WhatsNewModal from './components/WhatsNewModal';
 import { addToSearchHistory, clearSearchHistory } from './utils/history';
 import { initializeNotifications, scheduleDailyReminder, cancelAllReminders } from './services/notifications';
 import { checkForBookUpdates } from './services/sync';
-import { setSystemBarsImmersive } from './utils/systemBars';
+import { setSystemBarsImmersive, syncSystemBarsAppearance } from './utils/systemBars';
 import { KeepAwake } from '@capacitor-community/keep-awake';
 
 // Constants
@@ -47,6 +47,17 @@ function AppShell() {
   const [pendingBibleRef, setPendingBibleRef] = useState(null);
   const [kidSafeLocked, setKidSafeLocked] = useState(false);
   const [isPrayerWallOpen, setIsPrayerWallOpen] = useState(false);
+  const [scrolledPastTop, setScrolledPastTop] = useState(false);
+
+  useEffect(() => {
+    const onScroll = () => {
+      const next = window.scrollY > 8;
+      setScrolledPastTop((prev) => (prev !== next ? next : prev));
+    };
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, [activeTab]);
   const [isReaderImmersive, setIsReaderImmersive] = useState(false);
   const [bibleDockState, setBibleDockState] = useState(null);
   const previousMainTabRef = React.useRef(startOnSongbooks ? 'songs' : 'home');
@@ -131,15 +142,26 @@ function AppShell() {
   const [favorites, setFavorites] = useState(() => JSON.parse(localStorage.getItem('favorites')) || []);
   const [playlists, setPlaylists] = useState(() => JSON.parse(localStorage.getItem('playlists')) || []);
   const [fontSize, setFontSize] = useState(() => JSON.parse(localStorage.getItem('fontSize')) || 22);
-  const [theme, setTheme] = useState(() => {
-    const savedTheme = localStorage.getItem('appTheme');
-    const removed = ['bethlehem-night', 'holly-pine', 'silent-night', 'manger-glow', 'frost-berry'];
-    return savedTheme && !removed.includes(savedTheme) ? savedTheme : 'divine-deep';
-  });
+  const theme = 'divine-deep';
   const [themeMode, setThemeMode] = useState(() => localStorage.getItem('appThemeMode') || 'light');
+  const [systemPrefersDark, setSystemPrefersDark] = useState(() =>
+    typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+      ? window.matchMedia('(prefers-color-scheme: dark)').matches
+      : false
+  );
+  const effectiveThemeMode = themeMode === 'system' ? (systemPrefersDark ? 'dark' : 'light') : themeMode;
   const [triggerSermonOpen, setTriggerSermonOpen] = useState(false);
   const [pendingDiscoverTarget, setPendingDiscoverTarget] = useState(null);
   const [lowPowerMode, setLowPowerMode] = useState(() => JSON.parse(localStorage.getItem('lowPowerMode')) ?? false);
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return undefined;
+    const mq = window.matchMedia('(prefers-color-scheme: dark)');
+    const onChange = (e) => setSystemPrefersDark(Boolean(e.matches));
+    setSystemPrefersDark(Boolean(mq.matches));
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
 
   // UI State
   const [showWhatsNew, setShowWhatsNew] = useState(false);
@@ -147,11 +169,13 @@ function AppShell() {
 
   // Apply theme & light/dark surface mode on mount and whenever they change
   useEffect(() => {
+    const effectiveMode = lowPowerMode ? 'dark' : effectiveThemeMode;
     document.documentElement.setAttribute('data-theme', lowPowerMode ? 'pure-amoled' : theme);
-    document.documentElement.setAttribute('data-mode', lowPowerMode ? 'dark' : themeMode);
+    document.documentElement.setAttribute('data-mode', effectiveMode);
+    syncSystemBarsAppearance(effectiveMode === 'light');
     localStorage.setItem('appTheme', theme);
     localStorage.setItem('appThemeMode', themeMode);
-  }, [theme, themeMode, lowPowerMode]);
+  }, [theme, themeMode, effectiveThemeMode, lowPowerMode]);
 
   useEffect(() => {
     // Check if we need to show the What's New modal
@@ -338,7 +362,7 @@ function AppShell() {
 
   useEffect(() => {
     const onToggleTheme = () => {
-      const effectiveIsDark = lowPowerMode || themeMode === 'dark';
+      const effectiveIsDark = lowPowerMode || effectiveThemeMode === 'dark';
       const nextMode = effectiveIsDark ? 'light' : 'dark';
       if (effectiveIsDark && lowPowerMode) {
         setLowPowerMode(false);
@@ -358,7 +382,7 @@ function AppShell() {
     return () => {
       window.removeEventListener('app:toggle_theme_mode', onToggleTheme);
     };
-  }, [themeMode, lowPowerMode]);
+  }, [themeMode, effectiveThemeMode, lowPowerMode]);
 
   // Initialize Notifications
   useEffect(() => {
@@ -869,9 +893,8 @@ function AppShell() {
           onToggleDailyReminder={setDailyReminderEnabled}
           dailyReminderTime={dailyReminderTime}
           onDailyReminderTimeChange={setDailyReminderTime}
-          theme={theme}
-          onThemeChange={setTheme}
           themeMode={themeMode}
+          effectiveThemeMode={effectiveThemeMode}
           onThemeModeChange={setThemeMode}
           keepScreenOn={keepScreenOn}
           onToggleKeepScreenOn={setKeepScreenOn}
@@ -928,6 +951,27 @@ function AppShell() {
     >
       {showWhatsNew && <WhatsNewModal version={WHATS_NEW_VERSION} onClose={handleDismissWhatsNew} />}
 
+      {/* Top status-bar scrim protector matching hero dark top so Light & Dark icons stay crisp on scroll */}
+      <div
+        aria-hidden="true"
+        className={`fixed top-0 left-0 right-0 z-[100] pointer-events-none transition-opacity duration-200 ${
+          scrolledPastTop && !kidSafeLocked && activeTab !== 'bible'
+            ? 'opacity-100'
+            : 'opacity-0'
+        }`}
+        style={{
+          height: 'env(safe-area-inset-top, 0px)',
+          background:
+            lowPowerMode
+              ? 'rgba(0, 0, 0, 0.96)'
+              : effectiveThemeMode === 'light'
+                ? 'linear-gradient(180deg, rgba(227, 217, 247, 0.98) 0%, rgba(239, 234, 249, 0.96) 100%)'
+                : 'linear-gradient(180deg, rgba(33, 28, 53, 0.98) 0%, rgba(22, 20, 33, 0.96) 100%)',
+          backdropFilter: 'blur(12px)',
+          WebkitBackdropFilter: 'blur(12px)',
+        }}
+      />
+
       <main className="max-w-md mx-auto min-h-screen relative">
         {renderContent()}
       </main>
@@ -940,9 +984,9 @@ function AppShell() {
             : 'opacity-100'
         }`}
         style={{
-          height: 'calc(env(safe-area-inset-bottom, 0px) + 18px)',
+          height: 'calc(var(--bottom-dock-height, 4.75rem) + 14px)',
           background:
-            'linear-gradient(180deg, transparent 0%, var(--surface-canvas) 58%, var(--surface-canvas) 100%)',
+            'linear-gradient(180deg, transparent 0%, color-mix(in srgb, var(--surface-canvas) 82%, transparent) 46%, var(--surface-canvas) 72%, var(--surface-canvas) 100%)',
         }}
       />
       <BottomNav

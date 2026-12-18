@@ -386,7 +386,11 @@ const PlanReaderView = ({
       </header>
 
       {/* Main Scroll Area */}
-      <main ref={scrollContainerRef} className="flex-1 overflow-y-auto px-4 pt-4 pb-28">
+      <main
+        ref={scrollContainerRef}
+        className="flex-1 overflow-y-auto px-4 pt-4"
+        style={{ paddingBottom: 'calc(6.5rem + env(safe-area-inset-bottom, 0px))' }}
+      >
         {/* ======================== STEP 1: DAILY DEVOTIONAL ======================== */}
         {stepNumber === 1 && (
           <article className="max-w-2xl mx-auto space-y-5">

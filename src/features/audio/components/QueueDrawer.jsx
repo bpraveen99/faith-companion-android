@@ -127,9 +127,8 @@ const QueueDrawer = ({ isOpen, onClose, onOpenArtist }) => {
                         <p className="text-[11px] text-text-muted">{pl.trackIds.length} songs</p>
                       </div>
                       <span
-                        className={`w-7 h-7 rounded-full flex items-center justify-center ${
-                          added ? 'fc-accent-bg' : 'fc-accent-soft text-accent-violet'
-                        }`}
+                        className={`w-7 h-7 rounded-full flex items-center justify-center ${added ? 'fc-accent-bg' : 'fc-accent-soft text-accent-violet'
+                          }`}
                       >
                         {added ? <Check size={13} /> : <Plus size={13} />}
                       </span>
@@ -165,7 +164,7 @@ const QueueDrawer = ({ isOpen, onClose, onOpenArtist }) => {
                 <div className="flex items-center gap-2.5 min-w-0">
                   <div
                     className="w-11 h-11 rounded-xl shrink-0 flex items-center justify-center text-white"
-                    style={{ background: currentTrack.gradient || 'var(--hero-bg)' }}
+                    style={{ background: currentTrack.gradient || 'var(--fc-dark-hero-bg)' }}
                   >
                     <Music2 size={18} />
                   </div>
@@ -259,9 +258,8 @@ const QueueDrawer = ({ isOpen, onClose, onOpenArtist }) => {
             <button
               type="button"
               onClick={() => setEditMode((v) => !v)}
-              className={`px-3 py-1 rounded-full text-xs font-bold ${
-                editMode ? 'fc-accent-bg' : 'fc-card text-text-muted'
-              }`}
+              className={`px-3 py-1 rounded-full text-xs font-bold ${editMode ? 'fc-accent-bg' : 'fc-card text-text-muted'
+                }`}
             >
               {editMode ? 'Done' : 'Edit'}
             </button>
@@ -286,7 +284,7 @@ const QueueDrawer = ({ isOpen, onClose, onOpenArtist }) => {
                   >
                     <div
                       className="w-10 h-10 rounded-xl shrink-0 flex items-center justify-center text-white"
-                      style={{ background: tr.gradient || 'var(--hero-bg)' }}
+                      style={{ background: tr.gradient || 'var(--fc-dark-hero-bg)' }}
                     >
                       <Music2 size={15} />
                     </div>
@@ -345,14 +343,12 @@ const QueueDrawer = ({ isOpen, onClose, onOpenArtist }) => {
           <button
             type="button"
             onClick={() => setAutoplayRadio(!autoplayRadio)}
-            className={`w-11 h-6 rounded-full relative transition-colors ${
-              autoplayRadio ? 'bg-[var(--accent-violet)]' : 'bg-black/20'
-            }`}
+            className={`w-11 h-6 rounded-full relative transition-colors ${autoplayRadio ? 'bg-[var(--accent-violet)]' : 'bg-black/20'
+              }`}
           >
             <div
-              className={`absolute top-1 left-1 w-4 h-4 rounded-full bg-white transition-transform ${
-                autoplayRadio ? 'translate-x-5' : 'translate-x-0'
-              }`}
+              className={`absolute top-1 left-1 w-4 h-4 rounded-full bg-white transition-transform ${autoplayRadio ? 'translate-x-5' : 'translate-x-0'
+                }`}
             />
           </button>
         </div>

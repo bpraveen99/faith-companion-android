@@ -72,12 +72,12 @@ const DiscoverTab = ({
   }, [initialTarget, onConsumeTarget]);
 
   const shortcuts = [
-    { id: 'prayer', label: 'Prayer', icon: HeartHandshake, grad: 'linear-gradient(135deg, #7c3aed, #ec4899)' },
-    { id: 'topics', label: 'Topics', icon: Compass, grad: 'linear-gradient(135deg, #2563eb, #38bdf8)' },
-    { id: 'literature', label: 'Books', icon: BookOpen, grad: 'linear-gradient(135deg, #d97706, #ea580c)' },
-    { id: 'plans', label: 'Plans', icon: CalendarDays, grad: 'linear-gradient(135deg, #059669, #10b981)' },
-    { id: 'devotionals', label: 'Devotions', icon: Sunrise, grad: 'linear-gradient(135deg, #f59e0b, #b45309)' },
-    { id: 'kids', label: 'Kids', icon: Baby, grad: 'linear-gradient(135deg, #db2777, #9333ea)' },
+    { id: 'prayer', label: 'Prayer', icon: HeartHandshake, grad: 'linear-gradient(135deg, #6d28d9, #a855f7)' },
+    { id: 'topics', label: 'Topics', icon: Compass, grad: 'linear-gradient(135deg, #4338ca, #6366f1)' },
+    { id: 'literature', label: 'Books', icon: BookOpen, grad: 'linear-gradient(135deg, #91601C, #c88a2e)' },
+    { id: 'plans', label: 'Plans', icon: CalendarDays, grad: 'linear-gradient(135deg, #3d4f32, #556e46)' },
+    { id: 'devotionals', label: 'Devotions', icon: Sunrise, grad: 'linear-gradient(135deg, #b45309, #d97706)' },
+    { id: 'kids', label: 'Kids', icon: Baby, grad: 'linear-gradient(135deg, #be185d, #ec4899)' },
   ];
 
   const openTopics = (topicId = null) => {
@@ -92,35 +92,34 @@ const DiscoverTab = ({
 
   return (
     <div className="min-h-screen animate-fade-in">
-      {/* Cross Sunrise Hero + Swipeable Quick-Jump Strip */}
+      {/* Shared Signature Header + Swipeable Quick-Jump Strip */}
       <div
-        className="relative overflow-hidden text-white pb-10"
+        className="fc-hero relative overflow-hidden text-white pb-10"
         style={{
           paddingTop: 'calc(1.25rem + env(safe-area-inset-top, 0px))',
-          background:
-            'radial-gradient(circle at 80% 35%, rgba(251, 191, 36, 0.42) 0%, rgba(180, 108, 72, 0.18) 32%, transparent 62%), linear-gradient(160deg, #0c1228 0%, #161d3f 65%, #231c42 100%)',
         }}
       >
-        {/* Subtle Hill + Cross Silhouette */}
+        {/* Subtle Hill + Cross Silhouette (low-contrast watermark below status bar) */}
         <svg
-          className="absolute right-12 top-3 w-40 h-24 opacity-35 pointer-events-none"
+          className="fc-discover-cross absolute right-10 w-40 h-24 opacity-30 pointer-events-none"
+          style={{ top: 'calc(0.45rem + env(safe-area-inset-top, 0px))' }}
           viewBox="0 0 180 110"
           fill="none"
         >
-          <circle cx="96" cy="46" r="24" fill="#fde68a" opacity="0.4" />
-          <path d="M96 18 V66 M82 32 H110" stroke="#101325" strokeWidth="4" strokeLinecap="round" />
-          <path d="M10 110 Q95 58 175 88 L175 110 Z" fill="#0d1124" opacity="0.82" />
+          <circle cx="96" cy="46" r="24" fill="currentColor" opacity="0.14" className="text-[#c8c4d2]" />
+          <path d="M96 18 V66 M82 32 H110" stroke="var(--fc-discover-cross, #0e0c14)" strokeWidth="4" strokeLinecap="round" />
+          <path d="M10 110 Q95 58 175 88 L175 110 Z" fill="var(--fc-discover-cross, #0e0c14)" opacity="0.72" />
         </svg>
 
         <div className="relative z-10 px-5 pb-3 flex items-center justify-between gap-2">
           <div>
             <h1 className="text-xl font-extrabold tracking-tight text-white">Discover</h1>
-            <p className="text-xs text-white/80">Grow daily in Scripture, prayer &amp; truth</p>
+            <p className="text-xs fc-hero-subtitle">Grow daily in Scripture, prayer &amp; truth</p>
           </div>
           <button
             type="button"
             onClick={() => openTopics(null)}
-            className="w-9 h-9 rounded-full bg-white/15 border border-white/20 flex items-center justify-center text-white shrink-0 active:scale-95 transition"
+            className="w-9 h-9 rounded-full fc-hero-control flex items-center justify-center text-white shrink-0 active:scale-95 transition"
             aria-label="Search Topics"
           >
             <Search size={16} />
@@ -141,10 +140,10 @@ const DiscoverTab = ({
                   else if (s.id === 'devotionals') openDevotional('hub');
                   else setActiveHub(s.id);
                 }}
-                className="min-w-[74px] bg-white/12 border border-white/15 backdrop-blur-md rounded-2xl py-2 px-1.5 flex flex-col items-center gap-1.5 shrink-0 active:scale-95 transition"
+                className="min-w-[74px] fc-hero-control backdrop-blur-md rounded-2xl py-2 px-1.5 flex flex-col items-center gap-1.5 shrink-0 active:scale-95 transition"
               >
                 <div
-                  className="w-9 h-9 rounded-xl flex items-center justify-center text-white shadow"
+                  className="w-9 h-9 rounded-xl flex items-center justify-center text-white fc-hero-keep-white shadow"
                   style={{ background: s.grad }}
                 >
                   <Icon size={17} />
@@ -271,11 +270,11 @@ const DiscoverTab = ({
             onClick={() => setActiveHub('plans')}
             className="rounded-3xl p-3.5 text-white space-y-2 shadow relative overflow-hidden text-left active:scale-[0.98] transition"
             style={{
-              background: 'linear-gradient(145deg, #064e3b 0%, #141a33 100%)',
+              background: 'linear-gradient(145deg, #324229 0%, #1c2419 100%)',
               border: '1px solid rgba(255,255,255,0.1)',
             }}
           >
-            <div className="w-8 h-8 rounded-xl bg-emerald-500/25 text-emerald-300 flex items-center justify-center">
+            <div className="w-8 h-8 rounded-xl bg-[#A3C98C]/20 text-[#CDE3BC] flex items-center justify-center">
               <CalendarDays size={16} />
             </div>
             <div>
@@ -284,7 +283,7 @@ const DiscoverTab = ({
                 Guided Scripture &amp; devotionals
               </div>
             </div>
-            <span className="inline-block px-2.5 py-1 rounded-full bg-emerald-500/25 text-emerald-200 text-xs font-bold">
+            <span className="inline-block px-2.5 py-1 rounded-full bg-[#A3C98C]/20 text-[#DCECD0] text-xs font-bold">
               Choose →
             </span>
           </button>
@@ -308,22 +307,25 @@ const DiscoverTab = ({
             <button
               type="button"
               onClick={() => openDevotional('bread')}
-              className="rounded-2xl p-3 text-white space-y-1 text-left active:scale-[0.98] transition"
-              style={{ background: 'linear-gradient(135deg, #92400e 0%, #451a03 100%)' }}
+              className="fc-card border border-[var(--surface-border)] rounded-2xl p-3 space-y-1 text-left active:scale-[0.98] transition"
+              style={{ background: 'var(--accent-soft)' }}
             >
-              <div className="text-sm font-extrabold text-white">Daily Bread</div>
-              <div className="text-xs text-white/85">Read Today →</div>
+              <div className="text-sm font-extrabold text-text-main">Daily Bread</div>
+              <div className="text-xs font-bold" style={{ color: 'var(--accent-violet)' }}>
+                English · Read →
+              </div>
             </button>
             <button
               type="button"
               onClick={() => openDevotional('streams')}
-              className="rounded-2xl p-3 text-white space-y-1 text-left active:scale-[0.98] transition"
-              style={{ background: 'linear-gradient(135deg, #0f766e 0%, #1e293b 100%)' }}
+              className="fc-streams rounded-2xl p-3 space-y-1 text-left active:scale-[0.98] transition"
             >
-              <div className="text-sm font-extrabold text-white leading-tight">
+              <div className="text-sm font-extrabold text-text-main leading-tight">
                 Streams in the Desert
               </div>
-              <div className="text-xs text-white/85">EN &amp; తెలుగు →</div>
+              <div className="text-xs font-bold" style={{ color: 'var(--gold-ink)' }}>
+                EN &amp; తెలుగు →
+              </div>
             </button>
           </div>
         </div>

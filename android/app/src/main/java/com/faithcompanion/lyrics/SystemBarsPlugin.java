@@ -50,4 +50,31 @@ public class SystemBarsPlugin extends Plugin {
             call.resolve(ret);
         });
     }
+
+    @PluginMethod
+    public void setAppearance(PluginCall call) {
+        boolean lightStatusBar = Boolean.TRUE.equals(call.getBoolean("lightStatusBar", false));
+        Activity activity = getActivity();
+        if (activity == null) {
+            call.resolve();
+            return;
+        }
+
+        activity.runOnUiThread(() -> {
+            Window window = activity.getWindow();
+            if (window == null) {
+                call.resolve();
+                return;
+            }
+            WindowInsetsControllerCompat controller =
+                WindowCompat.getInsetsController(window, window.getDecorView());
+            if (controller != null) {
+                controller.setAppearanceLightStatusBars(lightStatusBar);
+                controller.setAppearanceLightNavigationBars(lightStatusBar);
+            }
+            JSObject ret = new JSObject();
+            ret.put("lightStatusBar", lightStatusBar);
+            call.resolve(ret);
+        });
+    }
 }

@@ -504,92 +504,36 @@ const AppTutorial = () => {
             )
         },
         {
-            title: "Custom Themes",
-            description: "Personalize your reading experience! Head over to Settings to choose from a variety of beautiful, curated themes.",
+            title: "Light & Dark Appearance",
+            description: "Switch between crisp Daylight Light mode, Dark Sanctuary mode, and comfortable lyrics sizing in Settings.",
             renderMock: () => (
                 <div className="bg-[#0f0c1a] rounded-xl border border-white/10 p-5 h-full relative overflow-hidden flex flex-col justify-start">
                     <div className="flex justify-between items-center mb-6">
                         <div className="flex items-center gap-3">
                             <ChevronLeft size={20} className="text-white" />
-                            <h2 className="text-white font-bold text-xl font-serif">Theme</h2>
+                            <h2 className="text-white font-bold text-xl font-serif">Appearance</h2>
                         </div>
                     </div>
 
-                    <p className="text-white/50 text-xs mb-4">Choose your preferred color theme</p>
+                    <p className="text-white/50 text-xs mb-4">Choose your display comfort</p>
 
-                    <div className="grid grid-cols-4 gap-y-6 gap-x-3 mt-4">
-                        {/* Theme 1 - Active (Divine Deep) */}
-                        <div className="flex flex-col items-center gap-2 relative">
-                            <div className="w-12 h-12 rounded-full bg-[#8B5CF6] flex items-center justify-center relative z-10 scale-110 shadow-[0_0_0_2px_#0f0c1a,0_0_0_4px_#8B5CF6]">
-                                <div className="absolute -bottom-1 -right-1 w-4 h-4 rounded-full bg-white flex items-center justify-center">
-                                    <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#8B5CF6" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
-                                </div>
-                            </div>
-                            <div className="absolute inset-0 bg-[#8B5CF6]/30 rounded-full animate-ping opacity-50 z-0"></div>
-                            <span className="text-[9px] text-white font-bold text-center leading-tight">Divine<br/>Deep</span>
+                    <div className="grid grid-cols-2 gap-3 mt-2">
+                        <div className="rounded-xl p-3 bg-[#f4f2f8] text-[#161829] flex flex-col items-center gap-2 border border-white/20">
+                            <Sun size={20} className="text-[#7655B5]" />
+                            <span className="text-xs font-bold">Light Mode</span>
                         </div>
-
-                        {/* Theme 2 (Royal Gold) */}
-                        <div className="flex flex-col items-center gap-2">
-                            <div className="w-12 h-12 rounded-full bg-[#F59E0B] opacity-80"></div>
-                            <span className="text-[9px] text-white/50 font-medium text-center leading-tight">Royal<br/>Gold</span>
-                        </div>
-
-                        {/* Theme 3 (Sacred Crimson) */}
-                        <div className="flex flex-col items-center gap-2">
-                            <div className="w-12 h-12 rounded-full bg-[#E11D48] opacity-80"></div>
-                            <span className="text-[9px] text-white/50 font-medium text-center leading-tight">Sacred<br/>Crimson</span>
-                        </div>
-
-                        {/* Theme 4 (Holy Azure) */}
-                        <div className="flex flex-col items-center gap-2">
-                            <div className="w-12 h-12 rounded-full bg-[#3B82F6] opacity-80"></div>
-                            <span className="text-[9px] text-white/50 font-medium text-center leading-tight">Holy<br/>Azure</span>
-                        </div>
-
-                        {/* Theme 5 (Forest Altar) */}
-                        <div className="flex flex-col items-center gap-2">
-                            <div className="w-12 h-12 rounded-full bg-[#10B981] opacity-80"></div>
-                            <span className="text-[9px] text-white/50 font-medium text-center leading-tight">Forest<br/>Altar</span>
-                        </div>
-
-                        {/* Theme 6 (Midnight Rose) */}
-                        <div className="flex flex-col items-center gap-2">
-                            <div className="w-12 h-12 rounded-full bg-[#EC4899] opacity-80"></div>
-                            <span className="text-[9px] text-white/50 font-medium text-center leading-tight">Midnight<br/>Rose</span>
-                        </div>
-                        
-                        {/* Theme 7 (Ocean Depths) */}
-                        <div className="flex flex-col items-center gap-2">
-                            <div className="w-12 h-12 rounded-full bg-[#06B6D4] opacity-80"></div>
-                            <span className="text-[9px] text-white/50 font-medium text-center leading-tight">Ocean<br/>Depths</span>
-                        </div>
-
-                        {/* Theme 8 (Pure Amoled) */}
-                        <div className="flex flex-col items-center gap-2">
-                            <div className="w-12 h-12 rounded-full bg-[#333333] opacity-80 border border-white/10"></div>
-                            <span className="text-[9px] text-white/50 font-medium text-center leading-tight">Pure<br/>Amoled</span>
+                        <div className="rounded-xl p-3 bg-[#15131c] text-white flex flex-col items-center gap-2 border-2 border-[#8B5CF6]">
+                            <Palette size={20} className="text-[#a78bfa]" />
+                            <span className="text-xs font-bold">Dark Mode</span>
                         </div>
                     </div>
 
                     <div className="mt-auto">
-                        <div className="bg-[#1a1b2e]/60 p-4 rounded-xl flex gap-3 items-start border border-white/5 mb-4">
-                            <Palette size={16} className="text-white/50 shrink-0 mt-0.5" />
-                            <p className="text-[10px] text-white/70 leading-relaxed font-medium">Themes change the look and feel of the app including backgrounds, accents and highlights.</p>
+                        <div className="bg-[#1a1b2e]/60 p-4 rounded-xl flex gap-3 items-start border border-white/5">
+                            <Type size={16} className="text-[#a78bfa] shrink-0 mt-0.5" />
+                            <p className="text-[10px] text-white/70 leading-relaxed font-medium">Tip: Swipe down with two fingers anywhere to quickly toggle Light &amp; Dark mode.</p>
                         </div>
-                        <button className="w-full py-3.5 rounded-xl text-white font-bold text-sm bg-[#8B5CF6] shadow-lg shadow-[#8B5CF6]/20 relative overflow-hidden">
-                            <span className="relative z-10">Apply Theme</span>
-                            <div className="absolute inset-0 bg-white/20 w-1/2 -skew-x-12 -translate-x-full animate-[shimmer_2s_infinite]"></div>
-                        </button>
                     </div>
-                    
-                    <style>
-                    {`
-                        @keyframes shimmer {
-                            100% { transform: translateX(250%); }
-                        }
-                    `}
-                    </style>
                 </div>
             )
         },

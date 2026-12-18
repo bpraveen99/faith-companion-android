@@ -157,7 +157,7 @@ const AudioPlayerRoot = () => {
                 >
                   <div
                     className="w-full aspect-square rounded-xl flex items-center justify-center text-white"
-                    style={{ background: alb.gradient || 'var(--hero-bg)' }}
+                    style={{ background: alb.gradient || 'var(--fc-dark-hero-bg)' }}
                   >
                     <Disc3 size={28} />
                   </div>
@@ -181,7 +181,7 @@ const AudioPlayerRoot = () => {
               >
                 <div
                   className="w-10 h-10 rounded-xl shrink-0 flex items-center justify-center text-white"
-                  style={{ background: tr.gradient || 'var(--hero-bg)' }}
+                  style={{ background: tr.gradient || 'var(--fc-dark-hero-bg)' }}
                 >
                   <Music2 size={16} />
                 </div>
@@ -228,7 +228,7 @@ const AudioPlayerRoot = () => {
 
         <div
           className="rounded-3xl p-5 text-white shadow-xl space-y-4"
-          style={{ background: album.gradient || 'var(--hero-bg)' }}
+          style={{ background: album.gradient || 'var(--fc-dark-hero-bg)' }}
         >
           <div className="flex items-center gap-4">
             <div className="w-20 h-20 rounded-2xl bg-black/25 border border-white/15 flex items-center justify-center shrink-0">
@@ -359,7 +359,7 @@ const AudioPlayerRoot = () => {
 
         <div
           className="rounded-3xl p-5 text-white shadow-xl space-y-3"
-          style={{ background: artist.gradient || 'var(--hero-bg)' }}
+          style={{ background: artist.gradient || 'var(--fc-dark-hero-bg)' }}
         >
           <div className="flex items-center justify-between gap-3">
             <div>
@@ -396,7 +396,7 @@ const AudioPlayerRoot = () => {
             >
               <div
                 className="w-10 h-10 rounded-xl shrink-0 flex items-center justify-center text-white"
-                style={{ background: tr.gradient || 'var(--hero-bg)' }}
+                style={{ background: tr.gradient || 'var(--fc-dark-hero-bg)' }}
               >
                 <Music2 size={16} />
               </div>
@@ -435,7 +435,7 @@ const AudioPlayerRoot = () => {
 
         <div
           className="rounded-3xl p-5 text-white shadow-xl space-y-3.5"
-          style={{ background: playlist.gradient || 'var(--hero-bg)' }}
+          style={{ background: playlist.gradient || 'var(--fc-dark-hero-bg)' }}
         >
           <div>
             <span className="text-[10px] font-bold uppercase tracking-wider bg-black/25 px-2.5 py-0.5 rounded-full">
@@ -586,7 +586,7 @@ const AudioPlayerRoot = () => {
               >
                 <div
                   className="w-full aspect-square rounded-xl flex items-center justify-center text-white shadow-sm overflow-hidden"
-                  style={{ background: alb.gradient || 'var(--hero-bg)' }}
+                  style={{ background: alb.gradient || 'var(--fc-dark-hero-bg)' }}
                 >
                   {alb.artworkUrl ? (
                     <img src={alb.artworkUrl} alt={alb.title} className="w-full h-full object-cover" />
@@ -622,7 +622,7 @@ const AudioPlayerRoot = () => {
               >
                 <div
                   className="w-16 h-16 rounded-full flex items-center justify-center text-white font-extrabold text-sm shadow"
-                  style={{ background: art.gradient || 'var(--hero-bg)' }}
+                  style={{ background: art.gradient || 'var(--fc-dark-hero-bg)' }}
                 >
                   {art.name.slice(0, 2).toUpperCase()}
                 </div>
@@ -656,7 +656,7 @@ const AudioPlayerRoot = () => {
               >
                 <div
                   className="w-full aspect-square rounded-xl flex items-center justify-center text-white"
-                  style={{ background: pl.gradient || 'var(--hero-bg)' }}
+                  style={{ background: pl.gradient || 'var(--fc-dark-hero-bg)' }}
                 >
                   <ListMusic size={26} />
                 </div>
@@ -721,7 +721,7 @@ const AudioPlayerRoot = () => {
               >
                 <div
                   className="w-full aspect-square rounded-xl flex items-center justify-center text-white"
-                  style={{ background: pl.gradient || 'var(--hero-bg)' }}
+                  style={{ background: pl.gradient || 'var(--fc-dark-hero-bg)' }}
                 >
                   <FileSpreadsheet size={24} />
                 </div>
@@ -766,7 +766,7 @@ const AudioPlayerRoot = () => {
                   >
                     <div
                       className="w-11 h-11 rounded-xl shrink-0 flex items-center justify-center text-white shadow"
-                      style={{ background: tr.gradient || 'var(--hero-bg)' }}
+                      style={{ background: tr.gradient || 'var(--fc-dark-hero-bg)' }}
                     >
                       <Music2 size={17} />
                     </div>

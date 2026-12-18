@@ -40,6 +40,7 @@ const MeTab = (props) => {
   const {
     userName,
     themeMode = 'light',
+    effectiveThemeMode = themeMode === 'system' ? 'light' : themeMode,
     onThemeModeChange,
     favorites = [],
     onNavigate,
@@ -178,11 +179,11 @@ const MeTab = (props) => {
           {/* 1-Tap Sun / Moon Mode Toggle */}
           <button
             type="button"
-            onClick={() => onThemeModeChange?.(themeMode === 'light' ? 'dark' : 'light')}
+            onClick={() => onThemeModeChange?.(effectiveThemeMode === 'light' ? 'dark' : 'light')}
             className="w-10 h-10 rounded-full bg-white/15 border border-white/20 flex items-center justify-center text-white active:scale-95 shrink-0"
-            title={themeMode === 'light' ? 'Switch to Dark Mode' : 'Switch to Light Mode'}
+            title={effectiveThemeMode === 'light' ? 'Switch to Dark Mode' : 'Switch to Light Mode'}
           >
-            {themeMode === 'light' ? <Moon size={18} /> : <Sun size={18} className="text-amber-300" />}
+            {effectiveThemeMode === 'light' ? <Moon size={18} /> : <Sun size={18} className="text-amber-300" />}
           </button>
         </div>
       </div>
@@ -327,7 +328,7 @@ const MeTab = (props) => {
               <SettingsIcon size={19} />
             </div>
             <div>
-              <p className="text-sm font-extrabold text-text-main">App Preferences &amp; 20 Themes</p>
+              <p className="text-sm font-extrabold text-text-main">App Preferences &amp; Appearance</p>
               <p className="text-[11px] text-text-muted">
                 Light/Dark, Font Size, Reminders, Custom Books, Admin &amp; Reset
               </p>

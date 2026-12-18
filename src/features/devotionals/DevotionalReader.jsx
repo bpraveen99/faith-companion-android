@@ -1069,7 +1069,7 @@ const DevotionalReader = ({
           <div className="w-full max-w-sm space-y-3">
             <div
               ref={shareCardRef}
-              className="fc-hero rounded-3xl p-6 text-white shadow-2xl space-y-4 border border-white/15"
+              className="fc-hero-dark rounded-3xl p-6 text-white shadow-2xl space-y-4 border border-white/15"
             >
               <div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-[0.14em] text-white/75">
                 <span>{headerTitle}</span>

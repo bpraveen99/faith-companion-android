@@ -1644,7 +1644,7 @@ const LiteratureHub = ({ isOpen, onClose, onReadVerseInBible, initialTarget = nu
             paddingTop: penMode
               ? 'calc(8.7rem + env(safe-area-inset-top, 0px))'
               : 'calc(4.6rem + env(safe-area-inset-top, 0px))',
-            paddingBottom: 'calc(6.5rem + env(safe-area-inset-bottom, 0px))',
+            paddingBottom: 'calc(7.25rem + env(safe-area-inset-bottom, 0px))',
           }}
         >
           <div className="max-w-2xl mx-auto">

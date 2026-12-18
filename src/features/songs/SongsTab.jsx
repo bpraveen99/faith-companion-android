@@ -115,13 +115,28 @@ const SongsTab = ({
     <div className="min-h-screen animate-fade-in">
       {/* Shared Songs Hero + Top Frosted Switch */}
       <div
-        className="fc-hero px-4 pb-10 text-white"
+        className="fc-hero relative overflow-hidden px-4 pb-10 text-white"
         style={{ paddingTop: 'calc(1.1rem + env(safe-area-inset-top, 0px))' }}
       >
-        <div className="px-1 pb-3 flex items-center justify-between gap-2">
+        {/* Subtle Worship Note & Soundwaves Watermark */}
+        <svg
+          aria-hidden="true"
+          className="fc-header-watermark absolute right-20 w-36 h-24 pointer-events-none"
+          style={{ top: 'calc(0.35rem + env(safe-area-inset-top, 0px))' }}
+          viewBox="0 0 180 110"
+          fill="none"
+        >
+          <circle cx="96" cy="52" r="24" fill="currentColor" opacity="0.16" />
+          <path d="M78 72 V34 L118 26 V64" stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" opacity="0.55" />
+          <circle cx="70" cy="72" r="8" fill="currentColor" opacity="0.55" />
+          <circle cx="110" cy="64" r="8" fill="currentColor" opacity="0.55" />
+          <path d="M132 34 C140 42, 140 56, 132 64 M142 26 C154 38, 154 60, 142 72" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" opacity="0.38" />
+        </svg>
+
+        <div className="relative z-10 px-1 pb-3 flex items-center justify-between gap-2">
           <div>
             <h1 className="text-xl font-extrabold text-white leading-tight">Songs</h1>
-            <p className="text-xs text-white/75">Songbooks &amp; Worship Audio</p>
+            <p className="text-xs fc-hero-subtitle">Songbooks &amp; Worship Audio</p>
           </div>
 
           <div className="flex items-center gap-2">
@@ -131,7 +146,7 @@ const SongsTab = ({
                 setMode('songbooks');
                 setSongSubTab('playlists');
               }}
-              className="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white active:scale-95 transition"
+              className="w-9 h-9 rounded-full fc-hero-control flex items-center justify-center text-white active:scale-95 transition"
               title="Playlists & Setlists"
             >
               <ListMusic size={16} />
@@ -139,7 +154,7 @@ const SongsTab = ({
             <button
               type="button"
               onClick={onOpenSearch}
-              className="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white active:scale-95 transition"
+              className="w-9 h-9 rounded-full fc-hero-control flex items-center justify-center text-white active:scale-95 transition"
               aria-label="Search Songs"
             >
               <SearchIcon size={16} />
@@ -148,14 +163,14 @@ const SongsTab = ({
         </div>
 
         {/* Songbooks (Lyrics) | Audio Streaming Switch */}
-        <div className="bg-white/10 p-1 rounded-full grid grid-cols-2 gap-1 text-xs border border-white/15">
+        <div className="relative z-10 fc-hero-switch p-1 rounded-full grid grid-cols-2 gap-1 text-xs">
           <button
             type="button"
             onClick={() => setMode('songbooks')}
             className={`py-1.5 rounded-full text-center transition-all ${
               mode === 'songbooks'
-                ? 'bg-white text-[#171c36] font-bold shadow'
-                : 'text-white/75 font-semibold hover:text-white'
+                ? 'bg-white text-[#15131C] font-bold shadow'
+                : 'fc-hero-subtitle font-semibold hover:text-white'
             }`}
           >
             Songbooks (Lyrics)
@@ -165,8 +180,8 @@ const SongsTab = ({
             onClick={() => setMode('audio')}
             className={`py-1.5 rounded-full text-center transition-all ${
               mode === 'audio'
-                ? 'bg-white text-[#171c36] font-bold shadow'
-                : 'text-white/75 font-semibold hover:text-white'
+                ? 'bg-white text-[#15131C] font-bold shadow'
+                : 'fc-hero-subtitle font-semibold hover:text-white'
             }`}
           >
             Audio Streaming

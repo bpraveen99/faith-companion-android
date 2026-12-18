@@ -22,34 +22,34 @@ const getIconComponent = (iconId) => {
 
 const CATEGORY_CHIP_STYLES = {
     hymns: {
-        chip: 'bg-blue-500/12 border-blue-500/25 text-blue-500 hover:bg-blue-500/20',
-        badge: 'bg-blue-500/15 text-blue-500 border border-blue-500/30',
-        activePill: 'bg-blue-500 text-white border-blue-400',
+        chip: 'fc-cat-hymns hover:opacity-90',
+        badge: 'fc-cat-hymns',
+        activePill: 'bg-blue-600 text-white border-blue-500',
     },
     choruses: {
-        chip: 'bg-purple-500/12 border-purple-500/25 text-purple-500 hover:bg-purple-500/20',
-        badge: 'bg-purple-500/15 text-purple-500 border border-purple-500/30',
-        activePill: 'bg-purple-500 text-white border-purple-400',
+        chip: 'fc-cat-choruses hover:opacity-90',
+        badge: 'fc-cat-choruses',
+        activePill: 'bg-purple-600 text-white border-purple-500',
     },
     supplement: {
-        chip: 'bg-orange-500/12 border-orange-500/25 text-orange-500 hover:bg-orange-500/20',
-        badge: 'bg-orange-500/15 text-orange-500 border border-orange-500/30',
-        activePill: 'bg-orange-500 text-white border-orange-400',
+        chip: 'fc-cat-supplement hover:opacity-90',
+        badge: 'fc-cat-supplement',
+        activePill: 'bg-orange-600 text-white border-orange-500',
     },
     'Aradhana Geethalu': {
-        chip: 'bg-teal-500/12 border-teal-500/25 text-teal-500 hover:bg-teal-500/20',
-        badge: 'bg-teal-500/15 text-teal-500 border border-teal-500/30',
-        activePill: 'bg-teal-500 text-white border-teal-400',
+        chip: 'fc-cat-telugu hover:opacity-90',
+        badge: 'fc-cat-telugu',
+        activePill: 'bg-teal-600 text-white border-teal-500',
     },
     christmasCarols: {
-        chip: 'bg-rose-500/12 border-rose-500/25 text-rose-500 hover:bg-rose-500/20',
-        badge: 'bg-rose-500/15 text-rose-500 border border-rose-500/30',
-        activePill: 'bg-rose-500 text-white border-rose-400',
+        chip: 'fc-cat-christmas hover:opacity-90',
+        badge: 'fc-cat-christmas',
+        activePill: 'bg-rose-600 text-white border-rose-500',
     },
     custom: {
-        chip: 'bg-fuchsia-500/12 border-fuchsia-500/25 text-fuchsia-500 hover:bg-fuchsia-500/20',
-        badge: 'bg-fuchsia-500/15 text-fuchsia-500 border border-fuchsia-500/30',
-        activePill: 'bg-fuchsia-500 text-white border-fuchsia-400',
+        chip: 'fc-cat-custom hover:opacity-90',
+        badge: 'fc-cat-custom',
+        activePill: 'bg-fuchsia-600 text-white border-fuchsia-500',
     },
 };
 
@@ -283,7 +283,7 @@ const Search = ({ onBack, onSongSelect }) => {
             {/* Search Header matching 2.0.0 Atmospheric Hero */}
             <div className="fc-hero pb-6 px-4 flex flex-col gap-3 sticky top-0 z-20" style={{ paddingTop: 'calc(1.25rem + env(safe-area-inset-top, 0px))' }}>
                 <div className="flex items-center gap-3">
-                    <button onClick={onBack} className="w-9 h-9 rounded-full bg-white/15 border border-white/20 flex items-center justify-center text-white active:scale-95 transition">
+                    <button onClick={onBack} className="w-9 h-9 rounded-full fc-hero-control flex items-center justify-center text-white active:scale-95 transition" aria-label="Back">
                         <ArrowLeft size={20} />
                     </button>
                     <h1 className="text-xl font-extrabold text-white">Search</h1>
@@ -303,7 +303,7 @@ const Search = ({ onBack, onSongSelect }) => {
                                 else updateHistory(query.trim());
                             }
                         }}
-                        className="w-full bg-white/15 backdrop-blur-md border border-white/20 text-base text-white placeholder-white/65 pl-4 pr-20 py-3.5 rounded-2xl focus:outline-none focus:ring-2 focus:ring-white/40 transition-all duration-300"
+                        className="w-full fc-hero-control backdrop-blur-md text-base text-white placeholder-[#C8C4D2]/75 pl-4 pr-20 py-3.5 rounded-2xl focus:outline-none focus:ring-1 focus:ring-white/45 transition-all duration-300"
                     />
 
                     <div className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-1">

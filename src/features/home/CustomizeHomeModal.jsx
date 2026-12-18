@@ -38,7 +38,7 @@ const CustomizeHomeModal = ({ widgets, onChange, onClose, onSavedToast }) => {
     return (
         <div className="fixed inset-0 z-[1500] fc-canvas flex flex-col max-w-md mx-auto animate-fade-in">
             <div className="fc-hero pb-6" style={{ paddingTop: 'calc(1rem + env(safe-area-inset-top, 0px))' }}>
-                <div className="flex items-center justify-between px-5 pb-2 text-xs text-white/75">
+                <div className="flex items-center justify-between px-5 pb-2 text-xs fc-hero-subtitle">
                     <span className="font-semibold">Layout Settings</span>
                     <span>{activeCount} of {widgets.length} active</span>
                 </div>
@@ -48,19 +48,19 @@ const CustomizeHomeModal = ({ widgets, onChange, onClose, onSavedToast }) => {
                             type="button"
                             onClick={onClose}
                             aria-label="Back to Home"
-                            className="w-8 h-8 rounded-full bg-white/15 border border-white/20 flex items-center justify-center text-white focus:outline-none"
+                            className="w-8 h-8 rounded-full fc-hero-control flex items-center justify-center text-white focus:outline-none"
                         >
                             <ArrowLeft size={15} />
                         </button>
                         <div className="min-w-0">
                             <h1 className="text-base font-extrabold leading-tight truncate">Customize Home</h1>
-                            <p className="text-xs text-white/75">Show, hide &amp; reorder widgets</p>
+                            <p className="text-xs fc-hero-subtitle">Show, hide &amp; reorder widgets</p>
                         </div>
                     </div>
                     <button
                         type="button"
                         onClick={handleReset}
-                        className="px-2.5 py-1 rounded-full bg-white/15 border border-white/20 text-xs font-semibold text-white inline-flex items-center gap-1 focus:outline-none"
+                        className="px-2.5 py-1 rounded-full fc-hero-control text-xs font-semibold text-white inline-flex items-center gap-1 focus:outline-none"
                     >
                         <RefreshCw size={12} />
                         <span>Reset</span>
@@ -129,7 +129,7 @@ const CustomizeHomeModal = ({ widgets, onChange, onClose, onSavedToast }) => {
                     }}
                     className="w-full py-3 rounded-full fc-accent-bg text-xs font-bold shadow-lg mt-2 focus:outline-none active:scale-[0.99]"
                 >
-                    Done · Preview Home →
+                    Done
                 </button>
             </div>
         </div>

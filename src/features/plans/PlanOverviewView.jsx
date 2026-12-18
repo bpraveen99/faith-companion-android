@@ -524,7 +524,7 @@ const PlanOverviewView = ({
             <div className="h-1.5 w-full rounded-full bg-white/25 overflow-hidden">
               <div
                 className="h-full rounded-full transition-all"
-                style={{ width: `${Math.max(3, pct)}%`, backgroundColor: '#A3C98C' }}
+                style={{ width: `${pct > 0 ? Math.max(3, pct) : 0}%`, backgroundColor: '#A3C98C' }}
               />
             </div>
           </div>

@@ -19,3 +19,21 @@ export const setSystemBarsImmersive = async (immersive) => {
     // Fallback safely on web or unsupported environments
   }
 };
+
+let lastLightStatusBar = null;
+
+/**
+ * Syncs Android system status-bar and navigation-bar icon contrast with the active mode.
+ */
+export const syncSystemBarsAppearance = async (isLightMode) => {
+  const next = Boolean(isLightMode);
+  if (lastLightStatusBar === next) return;
+  lastLightStatusBar = next;
+
+  try {
+    if (!Capacitor.isNativePlatform()) return;
+    await SystemBars.setAppearance({ lightStatusBar: next });
+  } catch {
+    // Fallback safely on web or unsupported environments
+  }
+};

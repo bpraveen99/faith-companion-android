@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Browser } from '@capacitor/browser';
 import { Share } from '@capacitor/share';
-import { Type, Trash2, HelpCircle, Heart, Shield, BookPlus, User, Palette, Home, Bell, Battery, Folder, ChevronRight, ChevronLeft, Share2, Star, Mountain, Crown, Lock, Download, FileText, Edit3, Sun, Moon } from 'lucide-react';
+import { Type, Trash2, HelpCircle, Heart, Shield, BookPlus, User, Palette, Home, Bell, Battery, Folder, ChevronRight, ChevronLeft, Share2, Star, Mountain, Crown, Lock, Download, FileText, Edit3, Sun, Moon, Smartphone } from 'lucide-react';
 import { getStreakData, MILESTONES } from '../utils/streakStorage';
 import Toast from '../components/Toast';
 import BadgeCelebrationModal from '../components/BadgeCelebrationModal';
@@ -42,24 +42,6 @@ const SubView = ({ title, onBack, children }) => (
     </div>
 );
 
-const APP_THEMES = [
-    { id: 'divine-deep', label: 'Divine Deep', bgColor: '#0f0c1a', c1: '#8b5cf6', glow: '#a78bfa', foot: 'rgba(30,25,50,0.9)', text: '#a78bfa', muted: '#a0a0c0' },
-    { id: 'royal-gold', label: 'Royal Gold', bgColor: '#0d0a00', c1: '#f59e0b', glow: '#fcd34d', foot: 'rgba(40,30,5,0.9)', text: '#fcd34d', muted: '#b8a87a' },
-    { id: 'sacred-crimson', label: 'Sacred Crimson', bgColor: '#0e0208', c1: '#e11d48', glow: '#fb7185', foot: 'rgba(45,5,15,0.9)', text: '#fb7185', muted: '#c08898' },
-    { id: 'holy-azure', label: 'Holy Azure', bgColor: '#020b18', c1: '#0ea5e9', glow: '#7dd3fc', foot: 'rgba(5,25,55,0.9)', text: '#7dd3fc', muted: '#7aa8cc' },
-    { id: 'forest-altar', label: 'Forest Altar', bgColor: '#030f08', c1: '#10b981', glow: '#6ee7b7', foot: 'rgba(5,35,20,0.9)', text: '#6ee7b7', muted: '#6daa8f' },
-    { id: 'midnight-rose', label: 'Midnight Rose', bgColor: '#0d0010', c1: '#c026d3', glow: '#e879f9', foot: 'rgba(35,0,45,0.9)', text: '#e879f9', muted: '#c08ab8' },
-    { id: 'desert-ember', label: 'Desert Ember', bgColor: '#0f0700', c1: '#ea580c', glow: '#fb923c', foot: 'rgba(45,18,0,0.9)', text: '#fb923c', muted: '#c09070' },
-    { id: 'celestial-teal', label: 'Celestial Teal', bgColor: '#00100f', c1: '#0d9488', glow: '#5eead4', foot: 'rgba(0,35,32,0.9)', text: '#5eead4', muted: '#6aada8' },
-    { id: 'lavender-dusk', label: 'Lavender Dusk', bgColor: '#08060f', c1: '#9333ea', glow: '#d8b4fe', foot: 'rgba(20,10,40,0.9)', text: '#d8b4fe', muted: '#a890c8' },
-    { id: 'copper-dusk', label: 'Copper Dusk', bgColor: '#100a00', c1: '#b45309', glow: '#fbbf24', foot: 'rgba(38,20,0,0.9)', text: '#fbbf24', muted: '#b89a60' },
-    { id: 'orix-violet', label: 'Orix Violet', bgColor: '#312C51', c1: '#C8922A', glow: '#D4A84B', foot: 'rgba(49,44,81,0.95)', text: '#C8922A', muted: '#b8b0d8' },
-    { id: 'starry-night', label: 'Starry Night', bgColor: '#0a0e1a', c1: '#6366f1', glow: '#c7d2fe', foot: 'rgba(15,20,45,0.9)', text: '#c7d2fe', muted: '#8890c0' },
-    { id: 'rosewater', label: 'Rosewater', bgColor: '#120008', c1: '#f43f5e', glow: '#fda4af', foot: 'rgba(40,5,25,0.9)', text: '#fda4af', muted: '#c890a8' },
-    { id: 'autumn-harvest', label: 'Autumn Harvest', bgColor: '#100800', c1: '#f97316', glow: '#fde68a', foot: 'rgba(40,20,0,0.9)', text: '#fde68a', muted: '#c09060' },
-    { id: 'ocean-depths', label: 'Ocean Depths', bgColor: '#010d1a', c1: '#0e7490', glow: '#67e8f9', foot: 'rgba(2,30,55,0.9)', text: '#67e8f9', muted: '#67a8b8' },
-];
-
 const SpinnerOverlay = ({ message = "Importing..." }) => (
     <div className="fixed inset-0 bg-black/60 z-[3000] backdrop-blur-sm flex flex-col items-center justify-center gap-4 animate-fade-in">
         <div className="w-12 h-12 border-4 border-accent-blue/30 border-t-accent-blue rounded-full animate-spin shadow-[0_0_15px_rgba(14,165,233,0.5)]" />
@@ -85,8 +67,6 @@ const Settings = ({
     onToggleDailyReminder,
     dailyReminderTime,
     onDailyReminderTimeChange,
-    theme = 'divine-deep',
-    onThemeChange,
     themeMode = 'light',
     onThemeModeChange,
     keepScreenOn = false,
@@ -100,10 +80,6 @@ const Settings = ({
         else sessionStorage.removeItem('settings_active_section');
         _setActiveSection(section);
     };
-    const isValidTheme = (t) => APP_THEMES.some(themeObj => themeObj.id === t);
-    const safeTheme = isValidTheme(theme) ? theme : 'divine-deep';
-
-    const [previewTheme, setPreviewTheme] = useState(safeTheme);
     const [isEditingName, setIsEditingName] = useState(false);
     const [newName, setNewName] = useState(userName || '');
     const [selectedBadge, setSelectedBadge] = useState(null);
@@ -112,12 +88,7 @@ const Settings = ({
     const [buildClicks, setBuildClicks] = useState(0);
     const [developerMode, setDeveloperMode] = useState(() => localStorage.getItem('developerMode') === 'true');
     const [isImporting, setIsImporting] = useState(false);
-    const themeContainerRef = useRef(null);
     const fileInputRef = useRef(null);
-
-    useEffect(() => {
-        setPreviewTheme(isValidTheme(theme) ? theme : 'divine-deep');
-    }, [theme]);
 
     useEffect(() => {
         window.scrollTo({ top: 0, behavior: 'instant' });
@@ -285,7 +256,7 @@ const Settings = ({
                     onClick={() => setActiveSection('profile')}
                 />
                 <SettingsCard
-                    icon={Palette} title="Appearance" description="Theme, lyrics font size and display preferences"
+                    icon={Palette} title="Appearance" description="Light/Dark mode, lyrics font size and display preferences"
                     iconBgClass="bg-fuchsia-500/20" iconColor="text-fuchsia-400"
                     onClick={() => setActiveSection('appearance')}
                 />
@@ -442,39 +413,8 @@ const Settings = ({
     };
 
     const renderAppearance = () => {
-        const activeT = APP_THEMES.find(t => t.id === previewTheme) || APP_THEMES[0];
-
-        const renderThemeSwatch = (t) => (
-            <button
-                key={t.id}
-                onClick={() => setPreviewTheme(t.id)}
-                className="flex flex-col items-center gap-2 group outline-none"
-            >
-                <div
-                    className={`w-12 h-12 rounded-full relative transition-all duration-300 flex items-center justify-center
-                    ${previewTheme === t.id ? 'scale-110' : 'hover:scale-105 opacity-80'}
-                `}
-                    style={{
-                        backgroundColor: t.c1,
-                        boxShadow: previewTheme === t.id ? `0 0 0 2px ${activeT.bgColor}, 0 0 0 4px ${t.c1}` : 'none'
-                    }}
-                >
-                    {previewTheme === t.id && (
-                        <div className="absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-white flex items-center justify-center shadow-sm">
-                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke={t.c1} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
-                        </div>
-                    )}
-                </div>
-                <span
-                    className={`text-[10px] text-center font-medium leading-tight ${previewTheme === t.id ? 'text-text-main font-bold' : 'text-text-muted'}`}
-                >
-                    {t.label.split(' ').map((word, i) => <React.Fragment key={i}>{word}<br /></React.Fragment>)}
-                </span>
-            </button>
-        );
-
         return (
-            <SubView title="Theme & Appearance" onBack={() => setActiveSection(null)}>
+            <SubView title="Appearance" onBack={() => setActiveSection(null)}>
                 <div className="space-y-6">
                     {/* Surface Mode Toggle (Daylight Light vs Dark Sanctuary) */}
                     {onThemeModeChange && (
@@ -482,20 +422,20 @@ const Settings = ({
                             <p className="text-xs font-bold uppercase tracking-wider text-text-muted mb-3">
                                 Display Mode
                             </p>
-                            <div className="grid grid-cols-2 gap-2.5">
+                            <div className="grid grid-cols-3 gap-2">
                                 <button
                                     type="button"
                                     onClick={() => {
                                         onThemeModeChange('light');
                                         showToast('Daylight Light mode enabled', 'success');
                                     }}
-                                    className={`flex items-center justify-center gap-2 py-3 rounded-xl font-bold text-sm border transition-all ${
+                                    className={`flex items-center justify-center gap-1.5 py-3 rounded-xl font-bold text-sm border transition-all ${
                                         themeMode === 'light'
                                             ? 'fc-accent-bg border-transparent shadow-md'
                                             : 'border-[var(--surface-border)] text-text-main hover:bg-black/5'
                                     }`}
                                 >
-                                    <Sun size={16} />
+                                    <Sun size={15} />
                                     Light
                                 </button>
                                 <button
@@ -504,112 +444,43 @@ const Settings = ({
                                         onThemeModeChange('dark');
                                         showToast('Dark Sanctuary mode enabled', 'success');
                                     }}
-                                    className={`flex items-center justify-center gap-2 py-3 rounded-xl font-bold text-sm border transition-all ${
+                                    className={`flex items-center justify-center gap-1.5 py-3 rounded-xl font-bold text-sm border transition-all ${
                                         themeMode === 'dark'
                                             ? 'fc-accent-bg border-transparent shadow-md'
                                             : 'border-[var(--surface-border)] text-text-main hover:bg-white/5'
                                     }`}
                                 >
-                                    <Moon size={16} />
+                                    <Moon size={15} />
                                     Dark
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        onThemeModeChange('system');
+                                        showToast('Following system appearance', 'success');
+                                    }}
+                                    className={`flex items-center justify-center gap-1.5 py-3 rounded-xl font-bold text-sm border transition-all ${
+                                        themeMode === 'system'
+                                            ? 'fc-accent-bg border-transparent shadow-md'
+                                            : 'border-[var(--surface-border)] text-text-main hover:bg-black/5'
+                                    }`}
+                                >
+                                    <Smartphone size={15} />
+                                    System
                                 </button>
                             </div>
                             <p className="text-[11px] text-text-muted mt-2.5">
-                                {themeMode === 'light'
-                                    ? 'Clean warm daylight paper canvas paired with your chosen accent palette.'
-                                    : 'Low-glare dark sanctuary canvas tailored for church halls and night reading.'}
+                                {themeMode === 'system'
+                                    ? 'Automatically follows your device’s Light or Dark appearance.'
+                                    : themeMode === 'light'
+                                        ? 'Clean warm daylight paper canvas paired with the Divine Deep palette.'
+                                        : 'Low-glare dark sanctuary canvas tailored for church halls and night reading.'}
                             </p>
                             <p className="text-[11px] font-semibold text-accent-violet mt-1.5">
                                 Tip: Swipe down with two fingers anywhere to quickly alternate Light &amp; Dark mode.
                             </p>
                         </div>
                     )}
-
-                    <p className="text-sm text-muted -mb-2">Choose your preferred color accent theme</p>
-
-                    {/* Live Preview Card */}
-                    <div
-                        className="rounded-[24px] overflow-hidden flex flex-col border border-white/5 shadow-2xl transition-all duration-300 relative pb-10"
-                        style={{ backgroundColor: activeT.bgColor }}
-                    >
-                        {/* Top Header Icons */}
-                        <div className="flex items-center justify-between p-4 text-white/80 relative z-10">
-                            <div className="w-8 h-8 rounded-full bg-black/20 flex items-center justify-center">
-                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M19 12H5M12 19l-7-7 7-7" /></svg>
-                            </div>
-                            <div className="flex gap-2">
-                                <div className="w-8 h-8 rounded-full bg-black/20 flex items-center justify-center">
-                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="4 7 4 4 20 4 20 7" /><line x1="9" y1="20" x2="15" y2="20" /><line x1="12" y1="4" x2="12" y2="20" /></svg>
-                                </div>
-                                <div className="w-8 h-8 rounded-full bg-black/20 flex items-center justify-center">
-                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="7 10 12 15 17 10" /><line x1="12" y1="15" x2="12" y2="3" /></svg>
-                                </div>
-                                <div className="w-8 h-8 rounded-full bg-black/20 flex items-center justify-center">
-                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="1" /><circle cx="12" cy="5" r="1" /><circle cx="12" cy="19" r="1" /></svg>
-                                </div>
-                            </div>
-                        </div>
-
-                        {/* Content */}
-                        <div className="flex-1 overflow-hidden px-6 pt-2 flex flex-col items-center relative z-10">
-                            {/* Badge */}
-                            <div className="flex items-center gap-2 mb-6">
-                                <span
-                                    className="px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider"
-                                    style={{ backgroundColor: activeT.c1, color: '#ffffff' }}
-                                >
-                                    Hymns
-                                </span>
-                                <span className="text-white font-bold text-xs">#4</span>
-                            </div>
-
-                            {/* Title */}
-                            <h3 className="text-white text-2xl font-serif font-bold mb-4">
-                                Amazing grace!
-                            </h3>
-                            <div className="w-24 h-px bg-white/20 mb-8" />
-
-                            {/* Lyrics */}
-                            <div className="text-center space-y-4 text-white/90 font-bold text-[15px] leading-relaxed">
-                                <p>1. Amazing grace! how sweet the<br />sound,</p>
-                                <p>That saved a wretch like me!</p>
-                                <p>I once was lost, but now am found,</p>
-                                <p>Was blind, but now I see.</p>
-                            </div>
-                        </div>
-                    </div>
-
-                    {/* Classic Swatch Grid */}
-                    <div>
-                        <h3 className="text-text-main font-semibold mb-4">Themes</h3>
-                        <div className="grid grid-cols-5 gap-y-6 gap-x-2">
-                            {APP_THEMES.map(renderThemeSwatch)}
-                        </div>
-                    </div>
-
-                    {/* Info Box */}
-                    <div className="fc-card p-4 rounded-[16px] flex gap-4 items-start">
-                        <div className="text-text-muted mt-0.5 flex-shrink-0">
-                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1.3.5 2.6 1.5 3.5.8.8 1.3 1.5 1.5 2.5" /><path d="M9 18h6" /><path d="M10 22h4" /></svg>
-                        </div>
-                        <p className="text-sm text-text-muted leading-relaxed">
-                            Themes change the accent highlights, headers, and full sanctuary palette across the app.
-                        </p>
-                    </div>
-
-                    {/* Apply Button */}
-                    <button
-                        onClick={() => {
-                            onThemeChange(previewTheme);
-                            showToast("Theme applied successfully.", "success");
-                        }}
-                        className="w-full py-4 rounded-xl text-white font-bold text-lg shadow-lg active:scale-[0.98] transition-all"
-                        style={{ backgroundColor: activeT.c1 }}
-                    >
-                        Apply Theme
-                    </button>
-
-                    <div className="w-full h-px bg-white/5 my-4" />
 
                     <div>
                         <label className="text-sm text-muted mb-4 block">Lyrics Font Size</label>

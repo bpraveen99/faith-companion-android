@@ -177,7 +177,7 @@ const VerseArchiveModal = ({
 
       <main
         className="flex-1 overflow-y-auto px-4 pt-2"
-        style={{ paddingBottom: 'calc(2rem + env(safe-area-inset-bottom, 0px))' }}
+        style={{ paddingBottom: 'calc(3.5rem + env(safe-area-inset-bottom, 0px))' }}
       >
         <div className="max-w-lg mx-auto space-y-5">
           {/* Month Navigation */}
